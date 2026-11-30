@@ -25,10 +25,9 @@
     },
     arenarigg: {
       name: 'Arenarigg',
-      lede: 'Stadion og soner',
-      desc: 'Nærkart over arenaen med start og mål, tidtakingssoner, løperflyt mellom etapper, sperringer, sekretariat og speaker.',
-      roles: ['admin', 'arrangor', 'partner'],
-      soon: true
+      lede: 'Arenakart og soner',
+      desc: 'Kartbibliotek for arenaen: Last opp arenakart og nærkart, og velg hvilket som gjelder. Rigging av start og mål, tidtaking og løperflyt på kartet kommer.',
+      roles: ['admin', 'arrangor', 'partner']
     }
   };
   // Moduler som kommer. Ligger utenfor TOOLS så de ikke påvirker tool_state, låsing eller events.tools.
@@ -85,7 +84,8 @@
   function demoResults() {
     const row = (n, f, l, nick, g, tot, rank, ur, t) => ({ registration_id: 'd' + n, first_name: f, last_name: l, nickname: nick, gender: g,
       class_label: (g === 'K' ? 'Kvinner' : 'Menn') + ' senior', total: tot, rank_gender: rank, stages_done: 5, complete: true, ur_score: ur,
-      stages: Object.fromEntries(STAGE_LIST.map(([k], i) => [k, { time_ms: t[i], points: tot / 5, jersey: rank === 1 ? 'svart' : 'rød', rank }])) });
+      stages: Object.fromEntries(STAGE_LIST.map(([k], i) => [k, { time_ms: t[i], points: tot / 5, jersey: rank === 1 ? 'svart' : 'rød', rank }])),
+      groups: n === 3 ? [] : [{ slug: 'sparebank-midt', name: 'Sparebank Midt' }] });
     return [row(1, 'Kari', 'Nordmann', 'Klatreren', 'K', 480.2, 1, 8.1, [312000, 24100, 262000, 301000, 128000]),
             row(2, 'Ola', 'Nordmann', null, 'M', 471.6, 1, 7.9, [262000, 19800, 214000, 266000, 121000]),
             row(3, 'Per', 'Hansen', 'Fjellgeita', 'M', 455.0, 2, 7.6, [270000, 20400, 219000, 259000, 130000])];
@@ -155,7 +155,9 @@
     partners() {
       return store.get('demo-partners', [{ id: 'demo-p-sparebank', slug: 'sparebank', name: 'Sparebank Midt', slogan: '', description: '', website_url: '', instagram: '', contact_email: '', logo_path: '', published: false }]);
     },
-    setPartners(list) { store.set('demo-partners', list); }
+    setPartners(list) { store.set('demo-partners', list); },
+    groups() { return store.get('demo-groups', [{ id: 'demo-g-ntnu', slug: 'ntnu', name: 'NTNU', kind: 'bedrift', partner_id: null },
+      { id: 'demo-g-sparebank', slug: 'sparebank-midt', name: 'Sparebank Midt', kind: 'bedrift', partner_id: 'demo-p-sparebank' }]); }
   };
   if (DEMO && qs.get('rolle')) store.set('demo-role', demo.role());
 
@@ -257,6 +259,81 @@
     async removeMember(evId, email) {
       if (DEMO) { demo.setMembers(evId, demo.members(evId).filter(x => x.email !== email)); return; }
       must(await sb.from('event_members').delete().eq('event_id', evId).eq('email', email));
+    },
+    // ---------- Filer per arrangement og verktøy (privat bøtte event-files) ----------
+    async uploadEventFile(evId, tool, file) {
+      if (file.size > 20 * 1024 * 1024) throw new Error('Filen kan være maks 20 MB');
+      if (DEMO) return null;
+      const safe = file.name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+      const path = `${evId}/${tool}/${Date.now()}-${safe}`;
+      must(await sb.storage.from('event-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false }));
+      return path;
+    },
+    async listEventFiles(evId, tool) {
+      if (DEMO) return [];
+      const rows = must(await sb.storage.from('event-files').list(`${evId}/${tool}`, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } }));
+      return rows.filter(f => f.id).map(f => ({ ...f, path: `${evId}/${tool}/${f.name}` }));
+    },
+    // Tidsbegrenset lenke (1 time) til en privat fil
+    async eventFileUrl(path, download) {
+      if (DEMO || !path) return '';
+      const r = must(await sb.storage.from('event-files').createSignedUrl(path, 3600, download ? { download } : undefined));
+      return r.signedUrl;
+    },
+    async removeEventFile(path) {
+      if (DEMO || !path) return;
+      must(await sb.storage.from('event-files').remove([path]));
+    },
+    // ---------- Grupper (bedrift, klubb) ----------
+    async allGroups() {
+      if (DEMO) return demo.groups();
+      return must(await sb.from('groups').select('*').order('name'));
+    },
+    async createGroup(g) {
+      const slug = g.name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'gruppe';
+      const row = { slug, name: g.name.trim(), kind: g.kind || 'bedrift', partner_id: g.partner_id || null };
+      if (DEMO) { const l = demo.groups(); const n = { id: 'demo-g-' + slug, ...row }; l.push(n); store.set('demo-groups', l); return n; }
+      return must(await sb.from('groups').insert(row).select().single());
+    },
+    async updateGroup(id, patch) {
+      if (DEMO) { store.set('demo-groups', demo.groups().map(g => g.id === id ? { ...g, ...patch } : g)); return; }
+      must(await sb.from('groups').update(patch).eq('id', id));
+    },
+    // Gruppene i et arrangement, med partnerens offentlige profil når gruppen er koblet til en partner
+    async eventGroups(evId) {
+      if (DEMO) { const all = demo.groups(), ps = demo.partners(); return store.get('demo-evgroups:' + evId, evId === 'demo-lm26' ? [{ group_id: 'demo-g-sparebank', self_select: true }, { group_id: 'demo-g-ntnu', self_select: false }] : []).map(x => { const g = all.find(a => a.id === x.group_id) || {}; return { ...x, ...g, group_id: x.group_id, partner: ps.find(p => p.id === g.partner_id) || null }; }); }
+      const rows = must(await sb.from('event_groups').select('group_id,self_select,groups(id,slug,name,kind,partner_id)').eq('event_id', evId));
+      const pids = [...new Set(rows.map(r => r.groups && r.groups.partner_id).filter(Boolean))];
+      const ps = pids.length ? must(await sb.from('partners').select('id,slug,name,slogan,description,website_url,logo_path,published').in('id', pids)) : [];
+      return rows.map(r => ({ ...r.groups, group_id: r.group_id, self_select: r.self_select, partner: ps.find(p => p.id === (r.groups || {}).partner_id) || null }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+    },
+    async addEventGroup(evId, groupId, selfSelect = false) {
+      if (DEMO) { const l = store.get('demo-evgroups:' + evId, []).filter(x => x.group_id !== groupId); l.push({ group_id: groupId, self_select: selfSelect }); store.set('demo-evgroups:' + evId, l); return; }
+      must(await sb.from('event_groups').upsert({ event_id: evId, group_id: groupId, self_select: selfSelect }, { onConflict: 'event_id,group_id' }));
+    },
+    async removeEventGroup(evId, groupId) {
+      if (DEMO) { store.set('demo-evgroups:' + evId, store.get('demo-evgroups:' + evId, []).filter(x => x.group_id !== groupId)); return; }
+      must(await sb.from('event_groups').delete().eq('event_id', evId).eq('group_id', groupId));
+    },
+    // Påmeldte med navn og gruppetilhørighet (for URC og arrangør)
+    async eventRegistrations(evId) {
+      if (DEMO) return store.get('demo-regs:' + evId, [
+        { id: 'r1', bib: 1, status: 'confirmed', nickname: 'Klatreren', runners: { first_name: 'Kari', last_name: 'Nordmann', gender: 'K' }, registration_groups: [] },
+        { id: 'r2', bib: 2, status: 'confirmed', nickname: null, runners: { first_name: 'Ola', last_name: 'Nordmann', gender: 'M' }, registration_groups: [] },
+        { id: 'r3', bib: 3, status: 'confirmed', nickname: 'Fjellgeita', runners: { first_name: 'Per', last_name: 'Hansen', gender: 'M' }, registration_groups: [] }]);
+      return must(await sb.from('registrations').select('id,bib,status,nickname,runners(first_name,last_name,gender),registration_groups(group_id)')
+        .eq('event_id', evId).order('created_at'));
+    },
+    async setRegistrationGroup(evId, regId, groupId, on) {
+      if (DEMO) {
+        const l = await api.eventRegistrations(evId);
+        l.forEach(r => { if (r.id !== regId) return; r.registration_groups = r.registration_groups.filter(x => x.group_id !== groupId); if (on) r.registration_groups.push({ group_id: groupId }); });
+        store.set('demo-regs:' + evId, l); return;
+      }
+      if (on) must(await sb.from('registration_groups').upsert({ registration_id: regId, group_id: groupId }, { onConflict: 'registration_id,group_id' }));
+      else must(await sb.from('registration_groups').delete().eq('registration_id', regId).eq('group_id', groupId));
     },
     // ---------- Partnerprofil ----------
     async myPartners() {
@@ -481,6 +558,15 @@
         bar.status('pending', 'Ulagrede endringer');
         clearTimeout(timer); timer = setTimeout(flush, 1200);
       }
+      // Lagre med en gang (f.eks. før verktøyet lastes på nytt etter bytte av løype)
+      async function saveNow(state) {
+        if (readOnly) return;
+        const j = JSON.stringify(state); clearTimeout(timer); baselined = true;
+        if (j === last) { pending = null; return; }
+        pending = j;
+        await flush();
+        if (pending) throw new Error('Kunne ikke lagre');
+      }
       let lastI = internal ? JSON.stringify(internal) : null;
       function saveInternal(state) {
         if (!isAdmin) return;
@@ -517,7 +603,7 @@
         event: ev, role: ev.role, isAdmin, readOnly, user,
         state: row ? row.state : null,
         internal,
-        save, saveInternal,
+        save, saveNow, saveInternal,
         status: bar.status, note: bar.note,
         demo: DEMO
       };

@@ -111,6 +111,18 @@ td{padding:6px 6px;border-bottom:1px solid rgba(30,58,95,.55);vertical-align:mid
 .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:5px;overflow:hidden}
 .seg button{font:600 12px var(--f-body);background:transparent;color:var(--muted);border:0;padding:6px 9px;cursor:pointer}
 .seg button.on{background:var(--line);color:var(--fg)}
+.routes td,.routes th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:13px}
+.routes th{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.routes .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:0}
+.routes select{max-width:340px}
+.routes a{color:var(--sage)}
+.rup{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(120px,.7fr) minmax(160px,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.rup label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.rup input[type=file]{font:500 12px var(--f-body);color:var(--muted)}
+@media (max-width:760px){.rup{grid-template-columns:1fr}}
+.rlist{margin:10px 0 0;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+.rlist li{display:flex;gap:8px;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.rlist button{font:600 11px var(--f-body);background:none;border:0;color:var(--bad);cursor:pointer}
 .zsel{font:500 12px var(--f-body);width:auto;max-width:100%;margin-top:6px;padding:4px 6px}
 .z.avk{opacity:.62}
 .pill.avklart{background:rgba(143,163,184,.12);color:var(--muted);border:1px solid rgba(143,163,184,.4)}
@@ -221,6 +233,20 @@ footer{font-size:12px;color:var(--dim);border-top:1px solid var(--line);padding-
         <div class="tblwrap"><table class="rot" id="rot"></table></div>
         <p class="note" id="rotnote" style="margin:10px 0 0"></p>
       </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-rt" id="routeCard">
+    <div class="card-h"><h2 id="h-rt">Løyper</h2><span class="muted" style="font-size:12px" id="rtsum"></span></div>
+    <div class="card-b">
+      <div class="tblwrap"><table class="routes" id="rtTbl"></table></div>
+      <form class="rup" id="rtForm">
+        <label>GPX-fil<input type="file" id="rtFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" required></label>
+        <label>Etappe<select id="rtStage"></select></label>
+        <label>Navn på løypa<input type="text" id="rtName" maxlength="60" placeholder="F.eks. Vertikal via skiskytterstadion"></label>
+        <button class="btn primary" type="submit" id="rtBtn">Last opp og bruk</button>
+      </form>
+      <p class="note" style="margin:12px 0 0" id="rtNote">Last opp en GPX for én etappe. Løypa blir aktiv med en gang, og krysninger, tider og høydeprofil regnes ut på nytt. Høyden hentes fra Kartverkets høydemodell (1 m) der den dekker arenaen, ellers fra GPX-filen. Originalfilen lagres og kan lastes ned igjen.</p>
     </div>
   </section>
 
@@ -483,6 +509,14 @@ const fmt = s => { const neg = s < 0; s = Math.round(Math.abs(s)); return (neg ?
 const parseT = v => { v = String(v).trim().replace(',', '.'); if (/^\d+(\.\d+)?$/.test(v)) return Math.round(parseFloat(v) * 60); const m = v.match(/^(\d+):([0-5]?\d)$/); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
 const nf = (x, d = 0) => x.toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+// ---- Opplastede løyper (GPX) erstatter standardløypa for etappen ----
+const STD_NAME = 'Standard (GPX 14.10.2026, LM27)';
+const ROUTES0 = (window.PORTAL && PORTAL.state && PORTAL.state.routes) || { list: [], active: {} };
+for (const [sid, rid] of Object.entries(ROUTES0.active || {})) {
+  const r = (ROUTES0.list || []).find(x => x.id === rid && x.stage === sid);
+  if (r && r.p && r.p.length > 1 && DATA.stages[sid]) { const ll = r.p.map(q => [q[0], q[1]]); DATA.stages[sid] = { v: ll, s: ll, z: r.p.map(q => q[2]) }; }
+}
+const activeRoute = sid => { const id = (ROUTES0.active || {})[sid]; return id ? (ROUTES0.list || []).find(x => x.id === id) || null : null; };
 const stages = buildStages(DATA);
 const torgXY = DATA.torg.map(p => proj(p[0], p[1]));
 const ZONES = findZones(stages, torgXY);
@@ -516,7 +550,8 @@ const DEFAULTS = {
     { off: 0, fast: 150, slow: 185, waves: 1, int: 0 },
   ],
   t0: H12, P: 12, size: 50, pause: 120, buf: 15, warn: 60, adj: true,
-  factors: DEF_LEVELS.slice(), jersey: Array(12).fill(null), iv: [], ovr: defOvr
+  factors: DEF_LEVELS.slice(), jersey: Array(12).fill(null), iv: [], ovr: defOvr,
+  routes: { list: [], active: {} }
 };
 let S = JSON.parse(JSON.stringify(DEFAULTS));
 { const saved = window.PORTAL && PORTAL.state; if (saved && saved.cfg && saved.cfg.length === 5) S = Object.assign(S, JSON.parse(JSON.stringify(saved))); }
@@ -896,7 +931,7 @@ function renderProfiles() {
     const steep = (s.maxG > -s.minG ? s.maxG : s.minG) * 100;
     let live = ''; for (let p = 0; p < PMAX; p++) live += `<rect class="fb" x="0" y="${mt}" width="0" height="${H - mt - mb}" fill="#f5a623" fill-opacity=".14"/><line class="fl" x1="0" x2="0" y1="${mt}" y2="${H - mb}" stroke="${s.color}" stroke-width="1.6" opacity="0"/>`;
     const div = document.createElement('div'); div.className = 'prof'; div.style.setProperty('--c', s.color);
-    div.innerHTML = `<h3>${s.name}<small>${s.id === 'vertikal' ? 'Torget → Smistadhaugen' : s.id === 'utfor' ? 'Smistadhaugen → Torget' : 'Torget → Torget'}</small></h3>
+    div.innerHTML = `<h3>${s.name}<small>${activeRoute(s.id) ? esc(activeRoute(s.id).name) : s.id === 'vertikal' ? 'Torget → Smistadhaugen' : s.id === 'utfor' ? 'Smistadhaugen → Torget' : 'Torget → Torget'}</small></h3>
       <div class="pstats"><span>Lengde <b>${nf(s.L)} m</b></span><span>Stigning <b>+${nf(s.gain)} m</b></span><span>Fall <b>${Math.round(s.loss) ? '−' : ''}${nf(s.loss)} m</b></span><span>Snitt <b>${nf((s.ze - s.zs) / s.L * 100, 1)} %</b></span><span>Brattest 50 m <b>${nf(steep, 1)} %</b></span></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Høydeprofil ${s.name}">
         ${ticks}
@@ -1029,8 +1064,115 @@ function update() {
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 5200); }
 
+
+// ---- Løyper: GPX inn, resampling, høyde fra høydemodellen ----
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function gridZ(lat, lon) {
+  const G = DATA.grid, fi = (lat - G.lat0) / G.dlat, fj = (lon - G.lon0) / G.dlon;
+  if (fi < 0 || fj < 0 || fi > G.nlat - 1 || fj > G.nlon - 1) return null;
+  const i = Math.min(G.nlat - 2, Math.floor(fi)), j = Math.min(G.nlon - 2, Math.floor(fj)), a = fi - i, b = fj - j, z = (y, x) => G.z[y * G.nlon + x] / 10;
+  return z(i, j) * (1 - a) * (1 - b) + z(i + 1, j) * a * (1 - b) + z(i, j + 1) * (1 - a) * b + z(i + 1, j + 1) * a * b;
+}
+function parseGpx(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Filen er ikke gyldig GPX.');
+  const pt = e => [parseFloat(e.getAttribute('lat')), parseFloat(e.getAttribute('lon')), (e.getElementsByTagName('ele')[0] ? parseFloat(e.getElementsByTagName('ele')[0].textContent) : null)];
+  const name = el => { const n = [...el.children].find(c => c.localName === 'name'); return n ? n.textContent.trim() : ''; };
+  let out = [...doc.getElementsByTagName('trk')].map(t => ({ name: name(t), pts: [...t.getElementsByTagName('trkpt')].map(pt) }));
+  if (!out.some(t => t.pts.length > 1)) out = [...doc.getElementsByTagName('rte')].map(t => ({ name: name(t), pts: [...t.getElementsByTagName('rtept')].map(pt) }));
+  out = out.filter(t => t.pts.length > 1 && t.pts.every(p => isFinite(p[0]) && isFinite(p[1])));
+  if (!out.length) throw new Error('Fant ingen spor (trk) eller rute (rte) med punkter i filen.');
+  return out;
+}
+function buildRoute(pts, step = 5) {
+  const xy = pts.map(p => proj(p[0], p[1])), c = cumDist(xy), L = c.at(-1);
+  if (L < 30) throw new Error('Løypa er kortere enn 30 meter.');
+  const n = Math.max(2, Math.round(L / step)), out = [];
+  let k = 0;
+  for (let i = 0; i <= n; i++) {
+    const d = L * i / n;
+    while (k < c.length - 2 && c[k + 1] < d) k++;
+    const f = c[k + 1] > c[k] ? (d - c[k]) / (c[k + 1] - c[k]) : 0, A = pts[k], B = pts[k + 1];
+    const e = A[2] != null && B[2] != null ? A[2] + f * (B[2] - A[2]) : (A[2] ?? B[2]);
+    out.push([A[0] + f * (B[0] - A[0]), A[1] + f * (B[1] - A[1]), e]);
+  }
+  const g = out.map(p => gridZ(p[0], p[1]));
+  let src;
+  if (g.every(z => z != null)) { src = 'dtm'; out.forEach((p, i) => p[2] = g[i]); }
+  else if (out.every(p => p[2] != null && isFinite(p[2]))) src = 'gpx';
+  else throw new Error('Løypa går utenfor høydemodellen, og GPX-filen mangler høyde. Eksporter GPX med høydedata.');
+  const p = out.map(q => [+q[0].toFixed(6), +q[1].toFixed(6), +q[2].toFixed(1)]);
+  let gain = 0; for (let i = 1; i < p.length; i++) gain += Math.max(0, p[i][2] - p[i - 1][2]);
+  return { p, L: Math.round(L), gain: Math.round(gain), src };
+}
+const canEditRoutes = !!(window.PORTAL && !PORTAL.readOnly && ['admin', 'arrangor'].includes(PORTAL.role)) || !window.PORTAL;
+async function switchRoutes() {
+  try { if (window.PORTAL && PORTAL.saveNow) await PORTAL.saveNow(S); location.reload(); }
+  catch (e) { toast('Kunne ikke lagre løypevalget. Prøv igjen.'); }
+}
+function renderRoutes() {
+  const R = S.routes || (S.routes = { list: [], active: {} });
+  const cnt = R.list.length;
+  $('#rtsum').textContent = cnt ? `${cnt} opplastet${cnt === 1 ? '' : 'e'} løype${cnt === 1 ? '' : 'r'}` : 'Standardløypene fra Granåsen';
+  $('#rtTbl').innerHTML = `<tr><th>Etappe</th><th>Aktiv løype</th><th>Lengde</th><th>Stigning</th><th>Høyde fra</th><th></th></tr>` + stages.map(st => {
+    const alts = R.list.filter(r => r.stage === st.id), a = activeRoute(st.id);
+    const opts = `<option value="">${STD_NAME}</option>` + alts.map(r => `<option value="${r.id}"${a && a.id === r.id ? ' selected' : ''}>${esc(r.name)} · ${nf(r.L)} m · ${esc((r.at || '').slice(0, 10))}</option>`).join('');
+    return `<tr><td><span class="sw" style="background:${st.color}"></span>${st.name}</td>
+      <td><select data-rstage="${st.id}"${canEditRoutes && alts.length ? '' : ' disabled'}>${opts}</select></td>
+      <td class="mono">${nf(st.L)} m</td><td class="mono">+${nf(st.gain)} m</td>
+      <td>${a ? (a.src === 'dtm' ? 'Høydemodell' : 'GPX-fil') : 'Høydemodell'}</td>
+      <td>${a && a.file ? `<a href="#" data-dl="${esc(a.file)}" data-fn="${esc(a.fileName || 'lop.gpx')}">Last ned GPX</a>` : ''}</td></tr>`;
+  }).join('') + (cnt ? `<tr><td colspan="6"><ul class="rlist">${R.list.map(r => `<li><span><b>${esc(r.name)}</b> (${STAGE_META.find(m => m.id === r.stage).name}) · ${nf(r.L)} m · lastet opp ${esc((r.at || '').slice(0, 10))}${r.by ? ' av ' + esc(r.by) : ''}</span>${canEditRoutes ? `<button type="button" data-rdel="${r.id}">Slett</button>` : ''}</li>`).join('')}</ul></td></tr>` : '');
+  $('#rtStage').innerHTML = STAGE_META.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  $('#rtForm').hidden = !canEditRoutes;
+  if (!canEditRoutes) $('#rtNote').textContent = 'Du kan se løypene, men ikke laste opp eller bytte. Det gjør URC og arrangøren.';
+}
+$('#rtTbl').addEventListener('change', e => {
+  const sel = e.target.closest('select[data-rstage]'); if (!sel) return;
+  if (sel.value) S.routes.active[sel.dataset.rstage] = sel.value; else delete S.routes.active[sel.dataset.rstage];
+  switchRoutes();
+});
+$('#rtTbl').addEventListener('click', async e => {
+  const dl = e.target.closest('[data-dl]');
+  if (dl) { e.preventDefault(); try { const u = await Portal.api.eventFileUrl(dl.dataset.dl, dl.dataset.fn); if (u) location.href = u; } catch (err) { toast('Fant ikke filen.'); } return; }
+  const del = e.target.closest('[data-rdel]'); if (!del) return;
+  const r = S.routes.list.find(x => x.id === del.dataset.rdel);
+  if (!confirm(`Slette løypa «${r.name}»? Originalfilen slettes også, og det kan ikke angres.`)) return;
+  try { if (r.file) await Portal.api.removeEventFile(r.file); } catch (err) { /* filen kan være borte allerede */ }
+  S.routes.list = S.routes.list.filter(x => x.id !== r.id);
+  if (S.routes.active[r.stage] === r.id) delete S.routes.active[r.stage];
+  switchRoutes();
+});
+$('#rtFile').addEventListener('change', async () => {
+  const f = $('#rtFile').files[0]; if (!f) return;
+  try {
+    const tr = parseGpx(await f.text());
+    if (!$('#rtName').value) $('#rtName').value = (tr[0].name || f.name.replace(/\.gpx$/i, '')).slice(0, 60);
+    const guess = STAGE_META.find(m => (tr[0].name + ' ' + f.name).toLowerCase().includes(m.id));
+    if (guess) $('#rtStage').value = guess.id;
+  } catch (err) { toast(err.message); }
+});
+$('#rtForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = $('#rtFile').files[0]; if (!f) return;
+  const btn = $('#rtBtn'); btn.disabled = true; btn.textContent = 'Laster opp …';
+  try {
+    const tracks = parseGpx(await f.text());
+    const pts = tracks.length === 1 ? tracks[0].pts : tracks.flatMap(t => t.pts);  // flere spor slås sammen i rekkefølge
+    const r = buildRoute(pts);
+    const ev = window.PORTAL && PORTAL.event;
+    const file = ev ? await Portal.api.uploadEventFile(ev.id, 'lopssimulator', f) : null;
+    const stage = $('#rtStage').value, id = 'r' + Date.now().toString(36);
+    S.routes.list.push({ id, stage, name: ($('#rtName').value || f.name).trim().slice(0, 60), file, fileName: f.name, at: new Date().toISOString(),
+      by: window.PORTAL && PORTAL.user ? PORTAL.user.email : null, ...r });
+    S.routes.active[stage] = id;
+    await switchRoutes();
+  } catch (err) { toast(err.message || String(err)); btn.disabled = false; btn.textContent = 'Last opp og bruk'; }
+});
+
 syncInputs();
 views.vAll();
+renderRoutes();
 renderProfiles();
 update();
 setT(T);

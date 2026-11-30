@@ -96,6 +96,22 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .rtbl .inc td{color:var(--dim)}
 .jd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;border:1px solid rgba(255,255,255,.35)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--dim);margin-top:12px}
+.gfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 14px}
+.gfilter span.l{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-right:4px}
+.gfilter button{background:none;border:1px solid var(--line-2);color:var(--muted);font:600 13px/1 var(--f-body);padding:8px 13px;border-radius:99px;cursor:pointer}
+.gfilter button.on{border-color:var(--sage);color:var(--fg);background:rgba(168,197,160,.12)}
+.pband{display:flex;gap:18px;align-items:center;padding:16px 18px;margin-bottom:14px}
+.pband .lg{flex:0 0 auto;width:140px;height:64px;background:#fff;border-radius:8px;display:grid;place-items:center;padding:8px}
+.pband .lg img{max-width:100%;max-height:100%;object-fit:contain}
+.pband .lg b{color:#0b1626;font-size:14px;text-align:center}
+.pband h3{margin:0}
+.pband p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.pband .sl{color:var(--sage);font-style:italic}
+.rtbl .ov{display:block;color:var(--dim);font-size:11px}
+.gtbl td.c,.gtbl th.c{text-align:center;width:1%;white-space:nowrap}
+.gtbl input[type=checkbox]{width:18px;height:18px;accent-color:var(--sage)}
+.gadd{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+.gadd .field{min-width:180px}
 .rtbl td:nth-child(2),.rtbl th:nth-child(2){position:sticky;left:0;background:var(--panel)}
 </style>
 </head>
@@ -153,7 +169,30 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           <div id="mMsg" class="flash" style="margin-top:12px" hidden></div>
         </div>
 
-        <div class="card panel">
+        <div class="card panel" id="groupsCard">
+          <h3>Grupper</h3>
+          <p class="sub muted">Bedrifter, klubber og vennegjenger. Resultatlista kan filtreres på gruppe, og en gruppe kan kobles til en partner, som da vises med logo over gruppens liste.</p>
+          <div class="scroll"><table class="tbl" id="evGroups"></table></div>
+          <div class="gadd">
+            <label class="field">Legg til eksisterende gruppe<select id="gExisting"></select></label>
+            <button class="btn" type="button" id="gAddExisting">Legg til</button>
+          </div>
+          <form class="gadd" id="gNew">
+            <label class="field">Ny gruppe<input id="gName" placeholder="Sulland Trondheim BMW" maxlength="60" required></label>
+            <label class="field">Type<select id="gKind"><option value="bedrift">Bedrift</option><option value="klubb">Klubb</option><option value="annet">Annet</option></select></label>
+            <label class="field">Partner<select id="gPartner"><option value="">Ingen</option></select></label>
+            <button class="btn primary" type="submit">Opprett og legg til</button>
+          </form>
+          <div id="gMsg" class="flash" style="margin-top:12px" hidden></div>
+          <div id="regGroupsWrap" hidden>
+            <h3 style="margin-top:26px">Deltakere og grupper</h3>
+            <p class="sub muted">Kryss av for å sette tilhørighet. Endringene lagres med en gang.</p>
+            <input id="rgSearch" placeholder="Søk etter navn" style="max-width:280px;margin-bottom:10px">
+            <div class="scroll"><table class="tbl gtbl" id="regGroups"></table></div>
+          </div>
+        </div>
+
+        <div class="card panel" id="lockCard">
           <h3>Låsing og versjoner</h3>
           <p class="sub muted">Lås et verktøy når planen er spikret. Arrangøren kan da se, men ikke lagre endringer. Tidligere versjoner kan hentes tilbake.</p>
           <div id="toolAdmin"></div>
@@ -248,15 +287,29 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     }
     renderTools();
     // ---- Resultater (gjennomførte arrangementer) ----
-    let resRows = null, resG = 'K';
+    let resRows = null, resG = 'K', resGroup = null, evGroups = [];
     async function renderResults() {
       const box = $('#results'); box.hidden = false;
-      if (!resRows) { box.innerHTML = '<p class="dim">Henter resultater …</p>'; resRows = await P.api.results(ev.slug); }
+      if (!resRows) {
+        box.innerHTML = '<p class="dim">Henter resultater …</p>';
+        [resRows, evGroups] = await Promise.all([P.api.results(ev.slug), P.api.eventGroups(ev.id).catch(() => [])]);
+      }
+      // Bare grupper som har minst én løper på lista
+      const used = evGroups.filter(g => resRows.some(r => (r.groups || []).some(x => x.slug === g.slug)));
+      if (resGroup && !used.some(g => g.slug === resGroup)) resGroup = null;
+      const inGroup = r => !resGroup || (r.groups || []).some(x => x.slug === resGroup);
+      const grp = used.find(g => g.slug === resGroup);
       const order = (ev.stages && ev.stages.length ? ev.stages.map(s => s.key) : P.STAGE_LIST.map(s => s[0]));
       const label = Object.fromEntries(P.STAGE_LIST);
-      const n = { K: resRows.filter(r => r.gender === 'K').length, M: resRows.filter(r => r.gender === 'M').length };
+      const n = { K: resRows.filter(r => r.gender === 'K' && inGroup(r)).length, M: resRows.filter(r => r.gender === 'M' && inGroup(r)).length };
       if (!n[resG]) resG = n.K ? 'K' : 'M';
-      const rows = resRows.filter(r => r.gender === resG).sort((a, b) => a.rank_gender - b.rank_gender);
+      const rows = resRows.filter(r => r.gender === resG && inGroup(r)).sort((a, b) => a.rank_gender - b.rank_gender);
+      // Intern plassering i gruppen: samme poeng som hovedlista, rangert innad
+      rows.forEach(r => { r._rank = resGroup ? 1 + rows.filter(x => x.total > r.total).length : r.rank_gender; });
+      const pr = grp && grp.partner;
+      const band = pr ? `<div class="card pband"><div class="lg">${pr.logo_path ? `<img src="${esc(P.api.logoUrl(pr.logo_path))}" alt="${esc(pr.name)}">` : `<b>${esc(pr.name)}</b>`}</div>
+        <div><h3>${esc(grp.name)}</h3>${pr.slogan ? `<p class="sl">${esc(pr.slogan)}</p>` : ''}${pr.description ? `<p>${esc(pr.description)}</p>` : ''}</div></div>` : '';
+      const filter = used.length ? `<div class="gfilter"><span class="l">Gruppe</span><button type="button" data-grp="" class="${resGroup ? '' : 'on'}">Alle</button>${used.map(g => `<button type="button" data-grp="${esc(g.slug)}" class="${g.slug === resGroup ? 'on' : ''}">${esc(g.name)}</button>`).join('')}</div>` : '';
       const cell = st => {
         if (!st || st.time_ms == null) return '<td class="st">–</td>';
         const c = P.JERSEY_COLOR[st.jersey] || 'transparent';
@@ -266,12 +319,13 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       box.innerHTML = `
         <div class="rhead">
           <div><h2>Resultater</h2>
-            <p class="note">${pub}${resRows.length} løpere stilte. Poeng per etappe er (vinnertid / egen tid)³ × 100 innenfor samme kjønn${ev.kind === 'mesterokt' ? ', og vinnertiden er referansetiden hvis ingen løp fortere' : ''}. Trøyefargen viser avstanden til vinnertiden.</p></div>
+            <p class="note">${pub}${grp ? `Viser ${n.K + n.M} løpere i ${esc(grp.name)}, rangert innad i gruppen med de samme poengene som i hovedlista.` : resRows.length + ' løpere stilte.'} Poeng per etappe er (vinnertid / egen tid)³ × 100 innenfor samme kjønn${ev.kind === 'mesterokt' ? ', og vinnertiden er referansetiden hvis ingen løp fortere' : ''}. Trøyefargen viser avstanden til vinnertiden.</p></div>
           <div class="tabs" role="tablist">${['K', 'M'].map(g => `<button type="button" data-g="${g}" class="${g === resG ? 'on' : ''}"${n[g] ? '' : ' disabled'}>${g === 'K' ? 'Kvinner' : 'Menn'} · ${n[g]}</button>`).join('')}</div>
         </div>
+        ${filter}${band}
         ${rows.length ? `<div class="card scroll"><table class="tbl rtbl">
           <thead><tr><th>#</th><th>Løper</th>${order.map(k => `<th>${label[k] || k}</th>`).join('')}<th>Totalt</th><th>UR-Score</th></tr></thead>
-          <tbody>${rows.map(r => `<tr class="${r.complete ? '' : 'inc'}"><td class="n">${r.rank_gender}</td>
+          <tbody>${rows.map(r => `<tr class="${r.complete ? '' : 'inc'}"><td class="n">${r._rank}${resGroup ? `<span class="ov" title="Plass i hovedlista">${r.rank_gender}</span>` : ''}</td>
             <td><span class="nm">${esc(r.first_name)} ${esc(r.last_name)}</span>${r.nickname ? `<span class="nk">«${esc(r.nickname)}»</span>` : ''}</td>
             ${order.map(k => cell((r.stages || {})[k])).join('')}
             <td class="tot">${r.total.toFixed(1)}</td><td class="tot">${r.ur_score != null ? r.ur_score.toFixed(2) : '–'}</td></tr>`).join('')}</tbody>
@@ -279,12 +333,89 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
         <div class="legend">${[['svart', 'Svart ≤ 10 %'], ['rod', 'Rød ≤ 25 %'], ['bla', 'Blå ≤ 50 %'], ['gronn', 'Grønn ≤ 75 %'], ['gul', 'Gul ≤ 100 %'], ['hvit', 'Hvit']].map(([k, t]) => `<span><span class="jd" style="background:${P.JERSEY_COLOR[k]}"></span>${t}</span>`).join('')}<span>Grå rad: Ikke fullført alle fem etapper (ingen UR-Score)</span></div>`
         : '<div class="card empty"><p>Ingen resultater å vise.</p></div>'}`;
       box.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { resG = b.dataset.g; renderResults(); });
+      box.querySelectorAll('.gfilter button').forEach(b => b.onclick = () => { resGroup = b.dataset.grp || null; renderResults(); });
     }
     if (P.isPast(ev)) await renderResults();
     trackPhase();
 
     if (admin) {
       $('#admin').hidden = false;
+      if (P.isPast(ev)) $('#lockCard').hidden = true;  // Ingen verktøy å låse på gjennomførte arrangementer
+      // ---- Grupper ----
+      const gMsg = $('#gMsg');
+      const gflash = (t, ok) => { gMsg.className = 'flash ' + (ok ? 'ok' : 'err'); gMsg.innerHTML = t; gMsg.hidden = false; };
+      const KIND = { bedrift: 'Bedrift', klubb: 'Klubb', annet: 'Annet' };
+      let allGroups = [], eg = [], regs = [], partners = [];
+      async function loadGroups() {
+        [allGroups, eg, regs, partners] = await Promise.all([P.api.allGroups(), P.api.eventGroups(ev.id), P.api.eventRegistrations(ev.id), P.api.allPartners().catch(() => [])]);
+        renderGroups();
+      }
+      function renderGroups() {
+        $('#evGroups').innerHTML = eg.length ? `<tr><th>Gruppe</th><th>Type</th><th>Partner</th><th class="c">Deltakere</th><th class="c">Løperen velger selv</th><th></th></tr>` + eg.map(g => `
+          <tr><td><b>${esc(g.name)}</b></td><td>${KIND[g.kind] || ''}</td>
+          <td><select data-gpartner="${g.group_id}" style="min-width:150px"><option value="">Ingen</option>${partners.map(p => `<option value="${p.id}"${p.id === g.partner_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></td>
+          <td class="c num">${regs.filter(r => (r.registration_groups || []).some(x => x.group_id === g.group_id)).length}</td>
+          <td class="c"><input type="checkbox" data-gself="${g.group_id}"${g.self_select ? ' checked' : ''}></td>
+          <td style="text-align:right"><button class="btn sm danger" data-grm="${g.group_id}">Fjern</button></td></tr>`).join('')
+          : '<tr><td class="dim">Ingen grupper i dette arrangementet ennå.</td></tr>';
+        const free = allGroups.filter(g => !eg.some(x => x.group_id === g.id));
+        $('#gExisting').innerHTML = free.length ? free.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('') : '<option value="">Ingen flere grupper</option>';
+        $('#gAddExisting').disabled = !free.length;
+        $('#gPartner').innerHTML = '<option value="">Ingen</option>' + partners.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+        renderRegGroups();
+      }
+      function renderRegGroups() {
+        $('#regGroupsWrap').hidden = !(eg.length && regs.length);
+        if (!eg.length || !regs.length) return;
+        const q = ($('#rgSearch').value || '').trim().toLowerCase();
+        const list = regs.filter(r => r.status !== 'cancelled' && (!q || `${r.runners.first_name} ${r.runners.last_name}`.toLowerCase().includes(q)))
+          .sort((a, b) => (a.runners.last_name + a.runners.first_name).localeCompare(b.runners.last_name + b.runners.first_name, 'nb'));
+        $('#regGroups').innerHTML = `<tr><th>Løper</th><th>Status</th>${eg.map(g => `<th class="c">${esc(g.name)}</th>`).join('')}</tr>` + list.map(r => `
+          <tr><td>${esc(r.runners.first_name)} ${esc(r.runners.last_name)}${r.nickname ? ` <span class="dim">«${esc(r.nickname)}»</span>` : ''}</td>
+          <td class="dim" style="font-size:13px">${r.status === 'confirmed' ? 'Stilte' : r.status === 'dns' ? 'Stilte ikke' : esc(r.status)}</td>
+          ${eg.map(g => `<td class="c"><input type="checkbox" data-reg="${r.id}" data-grp="${g.group_id}"${(r.registration_groups || []).some(x => x.group_id === g.group_id) ? ' checked' : ''} aria-label="${esc(g.name)}"></td>`).join('')}</tr>`).join('');
+      }
+      $('#rgSearch').addEventListener('input', renderRegGroups);
+      $('#regGroups').addEventListener('change', async e => {
+        const c = e.target.closest('input[data-reg]'); if (!c) return;
+        c.disabled = true;
+        try {
+          await P.api.setRegistrationGroup(ev.id, c.dataset.reg, c.dataset.grp, c.checked);
+          const r = regs.find(x => x.id === c.dataset.reg);
+          r.registration_groups = (r.registration_groups || []).filter(x => x.group_id !== c.dataset.grp);
+          if (c.checked) r.registration_groups.push({ group_id: c.dataset.grp });
+          renderGroups(); resRows = null; if (P.isPast(ev)) renderResults();
+        } catch (err) { c.checked = !c.checked; gflash('Kunne ikke lagre: ' + esc(err.message)); }
+        c.disabled = false;
+      });
+      $('#evGroups').addEventListener('change', async e => {
+        const t = e.target;
+        try {
+          if (t.dataset.gself) { await P.api.addEventGroup(ev.id, t.dataset.gself, t.checked); }
+          if (t.dataset.gpartner) { await P.api.updateGroup(t.dataset.gpartner, { partner_id: t.value || null }); }
+          await loadGroups(); resRows = null; if (P.isPast(ev)) renderResults();
+        } catch (err) { gflash('Kunne ikke lagre: ' + esc(err.message)); }
+      });
+      $('#evGroups').addEventListener('click', async e => {
+        const b = e.target.closest('[data-grm]'); if (!b) return;
+        const g = eg.find(x => x.group_id === b.dataset.grm);
+        if (!confirm(`Fjerne ${g.name} fra arrangementet? Tilhørigheten til løperne i dette arrangementet fjernes også. Gruppen finnes fortsatt.`)) return;
+        try { await P.api.removeEventGroup(ev.id, b.dataset.grm); await loadGroups(); resRows = null; if (P.isPast(ev)) renderResults(); gflash('Gruppen er fjernet fra arrangementet.', true); }
+        catch (err) { gflash('Kunne ikke fjerne: ' + esc(err.message)); }
+      });
+      $('#gAddExisting').addEventListener('click', async () => {
+        const id = $('#gExisting').value; if (!id) return;
+        try { await P.api.addEventGroup(ev.id, id, false); await loadGroups(); gflash('Gruppen er lagt til.', true); } catch (err) { gflash('Kunne ikke legge til: ' + esc(err.message)); }
+      });
+      $('#gNew').addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          const g = await P.api.createGroup({ name: $('#gName').value, kind: $('#gKind').value, partner_id: $('#gPartner').value || null });
+          await P.api.addEventGroup(ev.id, g.id, false);
+          $('#gName').value = ''; await loadGroups(); gflash(`${esc(g.name)} er opprettet og lagt til.`, true);
+        } catch (err) { gflash(/duplicate|unique/i.test(err.message) ? 'En gruppe med dette navnet finnes allerede. Velg den fra lista over.' : 'Kunne ikke opprette: ' + esc(err.message)); }
+      });
+      await loadGroups();
       // ---- Tilgang ----
       const mMsg = $('#mMsg');
       const flash = (t, ok) => { mMsg.className = 'flash ' + (ok ? 'ok' : 'err'); mMsg.innerHTML = t; mMsg.hidden = false; };
