@@ -162,6 +162,7 @@
       let r = pastRows.find(x => x.series && x.series.id === se.id);
       if (!r) pastRows.push(r = { kind: se.kind, name: se.name, venue: e.venue, when: String(se.season), sort: se.season + '-99', series: se, list: [], pub: se.is_public });
       r.list.push(e);
+      if (e.event_date && (r.sort.endsWith('-99') || e.event_date > r.sort)) r.sort = e.event_date;  // sorteres etter siste økt
     });
     pastRows.sort((a, b) => b.sort.localeCompare(a.sort) || a.name.localeCompare(b.name, 'nb'));
     function renderPast() {
