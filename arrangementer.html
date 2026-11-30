@@ -63,6 +63,9 @@
 .past{margin-top:56px}
 .past h2{margin-bottom:4px}
 .past .sub{margin-bottom:16px}
+.kf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kf button{background:none;border:1px solid var(--line-2);color:var(--muted);font:600 13px/1 var(--f-body);padding:8px 13px;border-radius:99px;cursor:pointer}
+.kf button.on{border-color:var(--sage);color:var(--fg);background:rgba(168,197,160,.12)}
 .ptbl a{color:var(--fg);font-weight:600;text-decoration:none}
 .ptbl a:hover{color:var(--sage)}
 .ptbl td.d{font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
@@ -92,6 +95,7 @@
       <div class="eyebrow">Historikk</div>
       <h2>Tidligere arrangementer</h2>
       <p class="sub">Gjennomførte arrangementer med deltakere og resultater.</p>
+      <div class="kf" id="pastFilter"></div>
       <div class="card scroll"><table class="tbl ptbl" id="pastList"></table></div>
     </section>
 
@@ -146,13 +150,18 @@
     const all = events.filter(e => e.role);
     const mine = all.filter(e => !P.isPast(e));
     const past = all.filter(e => P.isPast(e)).sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '') || a.name.localeCompare(b.name, 'nb'));
-    if (past.length) {
-      $('#pastSec').hidden = false;
-      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Dato</th><th></th></tr></thead><tbody>` + past.map(e => `<tr>
+    let pastKind = '';
+    function renderPast() {
+      const kinds = [...new Set(past.map(e => e.kind).filter(Boolean))];
+      $('#pastFilter').innerHTML = kinds.length > 1 ? [['', 'Alle'], ...kinds.map(k => [k, P.KIND_LABEL[k] || k])]
+        .map(([k, t]) => `<button type="button" data-kind="${k}" class="${k === pastKind ? 'on' : ''}">${t} · ${past.filter(e => !k || e.kind === k).length}</button>`).join('') : '';
+      $('#pastFilter').querySelectorAll('button').forEach(b => b.onclick = () => { pastKind = b.dataset.kind; renderPast(); });
+      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Dato</th><th></th></tr></thead><tbody>` + past.filter(e => !pastKind || e.kind === pastKind).map(e => `<tr>
         <td><a href="${P.href(e.slug)}">${P.esc(e.name)}</a>${e.is_public ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>'}</td>
-        <td>${P.KIND_LABEL[e.kind] || ''}</td><td>${P.esc(e.venue || '')}</td><td class="d">${P.fmtDate(e.event_date)}</td>
+        <td>${P.KIND_LABEL[e.kind] || ''}</td><td>${P.esc(e.venue || '')}</td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1] || ''}</td>
         <td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>';
     }
+    if (past.length) { $('#pastSec').hidden = false; renderPast(); }
     const partners = admin ? await P.api.allPartners() : myPartners;
     if (admin) $('#eyebrow').textContent = 'URC-admin · Alle arrangementer';
 

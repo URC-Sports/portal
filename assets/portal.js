@@ -71,7 +71,7 @@
   const STATUS_LABEL = { planlegging: 'Planlegging', bekreftet: 'Bekreftet', gjennomfort: 'Gjennomført', arkivert: 'Arkivert' };
   const PAST = ['gjennomfort', 'arkivert'];
   const isPast = e => PAST.includes(e.status);
-  const KIND_LABEL = { lopernes_mester: 'Løpernes Mester', mesterokt: 'Mesterøkta' };
+  const KIND_LABEL = { lopernes_mester: 'Løpernes Mester', mesterokt: 'Mesterøkta', virtuell: 'Virtuell' };
   // Etappene i fast rekkefølge, og trøyefargene (svart er best)
   const STAGE_LIST = [['gate', 'Gate'], ['sprint', 'Sprint'], ['teknisk', 'Teknisk'], ['vertikal', 'Vertikal'], ['utfor', 'Utfor']];
   const JERSEY_COLOR = { svart: '#0a0a0a', rod: '#e0463c', 'rød': '#e0463c', bla: '#3b7dd8', 'blå': '#3b7dd8', gronn: '#4caf6a', 'grønn': '#4caf6a', gul: '#f2c230', hvit: '#f4f4f4' };
@@ -332,7 +332,10 @@
         l.forEach(r => { if (r.id !== regId) return; r.registration_groups = r.registration_groups.filter(x => x.group_id !== groupId); if (on) r.registration_groups.push({ group_id: groupId }); });
         store.set('demo-regs:' + evId, l); return;
       }
-      if (on) must(await sb.from('registration_groups').upsert({ registration_id: regId, group_id: groupId }, { onConflict: 'registration_id,group_id' }));
+      if (on) {
+        const { error } = await sb.from('registration_groups').insert({ registration_id: regId, group_id: groupId });
+        if (error && error.code !== '23505') throw error;  // finnes fra før: greit
+      }
       else must(await sb.from('registration_groups').delete().eq('registration_id', regId).eq('group_id', groupId));
     },
     // ---------- Partnerprofil ----------
