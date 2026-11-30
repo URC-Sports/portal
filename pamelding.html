@@ -415,6 +415,14 @@ details.terms p{margin:8px 0 0;line-height:1.5}
     <div id="sessions"></div>
   </section>
 
+  <section id="res" class="panel" hidden>
+    <h2>Sesonglista</h2>
+    <p class="sub" id="resSub">Beste tid per etappe på tvers av øktene. Kom tilbake og forbedre en etappe.</p>
+    <div class="pills" id="resMode" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" hidden></div>
+    <div class="pills" id="resG" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+    <div class="table-scroll"><table class="rlist" id="resTbl"></table></div>
+  </section>
+
   <section id="form" class="panel" hidden>
     <h2>Påmelding</h2>
     <p class="sub">Det tar et halvt minutt. Du trenger ingen konto.</p>
@@ -591,10 +599,10 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
     const gs = e.groups.filter(g => g.self_select);
     $('#grpBox').hidden = !gs.length;
     $('#grp').innerHTML = gs.map(g => `<label><input type="checkbox" value="${g.id}">${esc(g.name)}</label>`).join('');
-    $('#list').hidden = true; $('#hero').hidden = true; $('#form').hidden = false; $('#fErr').hidden = true;
+    $('#list').hidden = true; $('#hero').hidden = true; $('#res').hidden = true; $('#form').hidden = false; $('#fErr').hidden = true;
     window.scrollTo({ top: 0 }); $('#fFirst').focus();
   }
-  $('#fBack').onclick = () => { $('#form').hidden = true; $('#list').hidden = false; $('#hero').hidden = false; };
+  $('#fBack').onclick = () => { $('#form').hidden = true; $('#list').hidden = false; $('#hero').hidden = false; $('#res').hidden = !resRows.length; };
   $('#frm').onsubmit = async ev => {
     ev.preventDefault();
     const err = t => { $('#fErr').textContent = t; $('#fErr').hidden = false; };
@@ -623,6 +631,33 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
     } finally { $('#fGo').disabled = false; $('#fGo').textContent = 'Meld meg på'; }
   };
   renderList();
+
+  // ---------- Sesonglista (offentlig når sesongen er offentlig) ----------
+  let resRows = [], mode = 'etappe', G = 'K';
+  const nb = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d });
+  async function loadRes() {
+    try { resRows = await P.api.seriesResults(s.slug, mode) || []; } catch (e) { resRows = []; }
+    $('#res').hidden = !resRows.length && mode === 'etappe';
+    renderRes();
+  }
+  function renderRes() {
+    if (s.alt_public) {
+      $('#resMode').hidden = false;
+      $('#resMode').innerHTML = [['etappe', 'Beste per etappe'], ['okt', 'Beste økt']].map(([k, t]) => `<button class="pill${k === mode ? ' active' : ''}" data-m="${k}">${t}</button>`).join('');
+      $('#resMode').querySelectorAll('button').forEach(b => b.onclick = () => { mode = b.dataset.m; $('#resSub').textContent = mode === 'okt' ? 'Løperens beste økt, med alle etapper samme dag.' : 'Beste tid per etappe på tvers av øktene. Kom tilbake og forbedre en etappe.'; loadRes(); });
+    }
+    const n = { K: resRows.filter(r => r.gender === 'K').length, M: resRows.filter(r => r.gender === 'M').length };
+    if (!n[G] && n[G === 'K' ? 'M' : 'K']) G = G === 'K' ? 'M' : 'K';
+    $('#resG').innerHTML = ['K', 'M'].map(g => `<button class="pill${g === G ? ' active' : ''}" data-g="${g}">${g === 'K' ? 'Kvinner' : 'Menn'} · ${n[g]}</button>`).join('');
+    $('#resG').querySelectorAll('button').forEach(b => b.onclick = () => { G = b.dataset.g; renderRes(); });
+    const list = resRows.filter(r => r.gender === G);
+    $('#resTbl').innerHTML = `<thead><tr><th></th><th>Deltaker</th><th style="text-align:right">Snitt</th><th style="text-align:center">Etapper</th><th style="text-align:center">Økter</th></tr></thead><tbody>` +
+      (list.map(r => `<tr><td class="rank ${r.rank_gender <= 3 ? 'top' + r.rank_gender : ''}">${r.rank_gender}</td>
+        <td><span class="rname">${esc(r.first_name + ' ' + r.last_name)}${r.nickname ? `<i>«${esc(r.nickname)}»</i>` : ''}</span>${(r.groups || []).length ? `<div style="font-size:12px;color:var(--muted)">${r.groups.map(g => esc(g.name)).join(' · ')}</div>` : ''}</td>
+        <td class="rtotal">${nb(r.total / 5)}</td><td style="text-align:center">${r.stages_done}/5</td><td style="text-align:center">${r.sessions}</td></tr>`).join('')
+       || '<tr><td colspan="5" style="color:var(--muted);padding:14px">Ingen resultater ennå.</td></tr>') + '</tbody>';
+  }
+  loadRes();
 })();
 </script>
 </body>

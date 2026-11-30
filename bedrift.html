@@ -669,8 +669,11 @@ function renderCo() {
   $('#coName').textContent = p.name;
   $('#coSlogan').textContent = p.slogan || '';
   $('#coIntro').textContent = p.description || '';
-  $('#coPhoto').hidden = !p.team_photo_path; $('#coTop').classList.toggle('nophoto', !p.team_photo_path);
-  if (p.team_photo_path) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(p.team_photo_path, D.bucket))}" alt="Lagbilde ${esc(p.name)}">`;
+  // Lagbilde: Eget bilde på siden, ellers gruppebildet fra siste økt (ligger i group-media)
+  const evPhoto = (D.events.find(e => e.photo_path) || {}).photo_path;
+  const photo = p.team_photo_path || evPhoto, photoBucket = p.team_photo_path ? D.bucket : 'group-media';
+  $('#coPhoto').hidden = !photo; $('#coTop').classList.toggle('nophoto', !photo);
+  if (photo) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(photo, photoBucket))}" alt="Lagbilde ${esc(p.name)}">`;
   const urAvg = done.length ? done.reduce((a, r) => a + r.ur_score, 0) / done.length : null, urAll = weighted(a => a.ur_avg);
   const best = rs.length ? rs.reduce((a, r) => r.rank_gender < a.rank_gender ? r : a) : null;
   $('#coKpis').innerHTML = `
