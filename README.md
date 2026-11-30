@@ -74,4 +74,3 @@ Gratisprosjekter pauses etter en uke uten trafikk. `.github/workflows/keepalive.
 - Verktøykoden er offentlig tilgjengelig (statiske filer). Ingen arrangementsdata eller interne tall ligger i koden, de hentes fra Supabase etter innlogging.
 - Samtidig redigering: Siste lagring vinner. Får du varsel om at noen andre har endret, last inn på nytt før du fortsetter.
 - Vercel Hobby er for ikke-kommersiell bruk.
-- Vercel Hobby deployer bare commits der forfatteren er GitHub-brukeren som er koblet til Vercel-kontoen (`urcsports`). Commits fra andre forfattere hoppes over uten varsel.
