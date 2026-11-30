@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bedriftsside · Mesterøkta · URC</title>
+<meta name="robots" content="noindex">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/urc-beregning.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Stil fra Mesterøkta-siden (071026_urc_mesterokta.html), uendret ===== */
+
+  :root{
+    --bg:#0d1b2e; --card:#0f2035; --border:#1e3a5f; --sage:#a8c5a0;
+    --text:#e8f0e8; --gold:#f5a623; --star-empty:#2a4f7a; --strava:#FC4C02;
+    --muted:#7a9bbf; --input:#0a1626;
+    --svart-d:#111; --svart-l:#666;
+    --rod-d:#8a1a1a; --rod-l:#e08080;
+    --bla-d:#1a2a7a; --bla-l:#7a9bbf;
+    --gronn-d:#1a4a2a; --gronn-l:#a8c5a0;
+    --gul-d:#7a5e00; --gul-l:#d4a020;
+    --hvit-d:#cfcfcf; --hvit-l:#888;
+    --bg-grad:#11243b; --row-hover:#11253c; --bronze:#c98b4a;
+    --skill-bar-2:#cfe3c8;
+  }
+  /* rosa tema (dempet, basert på Beslutningsport-boksen i Roadmap). Brukes på
+     <html> for hele siden og scopet på .statcard[data-theme="rosa"] for PNG-eksport.
+     Navy skill-barer og dempet gull UR-score/stjerner; rødt reserveres til trøyer/aksenter. */
+  html[data-theme="rosa"], .statcard[data-theme="rosa"]{
+    --bg:#faf2f1; --card:#faf2f1; --border:#e3cdcd; --sage:#1e3a5f;
+    --text:#0d1b2e; --gold:#a9760a; --star-empty:#e6d2cf; --strava:#FC4C02;
+    --muted:#9a6a6a; --input:#f0e2e1;
+    --bg-grad:#f6e7e7; --row-hover:#f6e7e7; --bronze:#a9760a;
+    --skill-bar-2:#3a5d86;
+  }
+  /* navy skill-barer og rød STAT CARD-merkelapp i rosa tema */
+  html[data-theme="rosa"] .bar>span, .statcard[data-theme="rosa"] .bar>span{background:linear-gradient(90deg,#1e3a5f,#3a5d86)}
+  .statcard[data-theme="rosa"] .sc-tag{color:#8a1a1a}
+  html[data-theme="rosa"] .sc-tag{color:#8a1a1a}
+  /* tvungen blå (for eksport av blå versjon når siden står i rosa tema) */
+  .statcard[data-theme="bla"]{
+    --bg:#0d1b2e; --card:#0f2035; --border:#1e3a5f; --sage:#a8c5a0;
+    --text:#e8f0e8; --gold:#f5a623; --star-empty:#2a4f7a;
+    --muted:#7a9bbf; --input:#0a1626;
+    --row-hover:#11253c; --bronze:#c98b4a; --skill-bar-2:#cfe3c8;
+  }
+  .statcard[data-theme="bla"] .bar>span{background:linear-gradient(90deg,var(--sage),#cfe3c8)}
+  .statcard[data-theme="bla"] .sc-tag{color:var(--sage)}
+  /* hvit-grønt tema (nøytralt, fra Roadmap). Lys grønn sideflate, hvite kort,
+     grønne skill-barer og dempet gull UR-score/stjerner. */
+  html[data-theme="gronn"], .statcard[data-theme="gronn"]{
+    --bg:#e8ece8; --card:#ffffff; --border:#dde3e0; --sage:#5f7d57;
+    --text:#0d1b2e; --gold:#a9760a; --star-empty:#cdd6cf; --strava:#FC4C02;
+    --muted:#46586b; --input:#f1f4f1;
+    --bg-grad:#dfe6df; --row-hover:#eef2ee; --bronze:#a9760a;
+    --skill-bar-2:#8bab82;
+  }
+  html[data-theme="gronn"] .bar>span, .statcard[data-theme="gronn"] .bar>span{background:linear-gradient(90deg,#5f7d57,#8bab82)}
+  html[data-theme="gronn"] .sc-tag, .statcard[data-theme="gronn"] .sc-tag{color:#5f7d57}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    background-image:radial-gradient(circle at 20% 0%, var(--bg-grad) 0%, var(--bg) 55%);
+    color:var(--text);font-family:'Barlow','Segoe UI',system-ui,sans-serif;
+    min-height:100vh;padding:22px 16px 72px;line-height:1.5;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header.top{margin-bottom:18px}
+  header.top h1{
+    font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;
+    font-size:clamp(26px,6vw,40px);letter-spacing:1.5px;text-transform:uppercase;line-height:1;margin-top:2px;
+  }
+  header.top h1.brand-lockup{display:flex;align-items:center;gap:.22em}
+  header.top .brand-mark{flex:0 0 auto;width:1.8em;height:1.8em;display:inline-flex;line-height:0}
+  header.top .brand-mark svg{width:100%;height:100%;display:block}
+  header.top .brand-home{display:inline-flex;align-items:center;line-height:0;text-decoration:none;cursor:pointer;transition:.15s}
+  header.top .brand-home:hover{opacity:.82;transform:translateY(-1px)}
+  header.top .brand-home:focus-visible{outline:2px solid var(--sage);outline-offset:3px;border-radius:8px}
+  nav.tabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  nav.tabs button{
+    background:var(--card);border:1px solid var(--border);color:var(--muted);
+    font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px;font-size:14px;font-weight:600;
+    padding:8px 16px;border-radius:9px;cursor:pointer;transition:.15s;
+  }
+  nav.tabs button:hover{color:var(--sage);border-color:var(--sage)}
+  nav.tabs button.active:not(.theme-sw){background:var(--sage);color:var(--bg);border-color:var(--sage)}
+  nav.tabs .theme-picker{margin-left:auto;display:inline-flex;gap:7px;align-items:center}
+  nav.tabs .theme-sw{width:26px;height:26px;padding:0;border-radius:7px;cursor:pointer;transition:.15s;position:relative}
+  nav.tabs .theme-sw:hover{transform:translateY(-1px)}
+  nav.tabs .theme-sw.theme-sw-bla{background:#0d1b2e;border:1.5px solid #1a3157}
+  nav.tabs .theme-sw.theme-sw-gronn{background:#9cb594;border:1.5px solid #5f7d57}
+  nav.tabs .theme-sw.theme-sw-rosa{background:#faf2f1;border:1.5px solid #d8b3b3}
+  nav.tabs .theme-sw.theme-sw-bla.active{box-shadow:0 0 0 2px #1a3157}
+  nav.tabs .theme-sw.theme-sw-gronn.active{box-shadow:0 0 0 2px #5f7d57}
+  nav.tabs .theme-sw.theme-sw-rosa.active{box-shadow:0 0 0 2px #d8b3b3}
+
+  .view{display:none}
+  .view.active{display:block}
+
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:18px}
+  .panel h2{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1.5px;font-size:20px;font-weight:600;color:var(--sage)}
+  .panel .sub{font-size:13px;color:var(--muted);margin:2px 0 16px}
+
+  /* deltakerliste */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  table{width:100%;border-collapse:collapse}
+  .plist th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;text-align:left;padding:0 6px 8px}
+  .plist td{padding:4px 6px;vertical-align:middle}
+  .plist input,.plist select{
+    width:100%;background:var(--input);border:1px solid var(--border);border-radius:7px;
+    color:var(--text);font-family:'Barlow',sans-serif;font-size:14px;padding:7px 9px;
+  }
+  .plist input:focus,.plist select:focus{outline:none;border-color:var(--sage)}
+  .plist .num{color:var(--muted);font-size:13px;text-align:center;width:28px}
+  .rowbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--border);color:var(--sage);border-radius:7px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:.5px;padding:7px 12px;white-space:nowrap}
+  .rowbtn-ic{flex:0 0 auto}
+  .rowbtn:hover{background:var(--sage);color:var(--bg);border-color:var(--sage)}
+  .delbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px}
+  .delbtn:hover{color:var(--rod-l)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .btn{background:var(--input);border:1px solid var(--border);color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;padding:8px 14px;border-radius:8px;cursor:pointer}
+  .btn:hover{border-color:var(--sage);color:var(--sage)}
+  .btn.primary{background:var(--sage);color:var(--bg);border-color:var(--sage);font-weight:600}
+  .btn.primary:hover{filter:brightness(1.08);color:var(--bg)}
+  .btn.danger:hover{border-color:var(--rod-l);color:var(--rod-l)}
+  .register-btn{margin-left:auto;background:var(--strava);border-color:var(--strava);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.6px;font-size:13px;padding:8px 18px}
+  .register-btn:hover{filter:brightness(1.06);background:var(--strava);border-color:var(--strava);color:#fff}
+
+  /* calculator */
+  .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:780px){.calc-grid{grid-template-columns:1fr}}
+  .person-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+  .person-head .pname{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:.5px;color:var(--text)}
+  .person-head .pnick{font-style:italic;color:var(--sage);font-size:18px}
+  .person-head .psport{font-size:13px;color:var(--muted)}
+  table.times td{padding:6px}
+  table.times th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;text-align:left;padding:0 6px 8px}
+  .stage-name{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px}
+  input.time{width:100%;background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Barlow',monospace;font-size:15px;padding:8px 10px;text-align:center;min-width:0}
+  input.time:focus{outline:none;border-color:var(--sage)}
+  input.time.bad{border-color:var(--rod-l)}
+  .pts{font-variant-numeric:tabular-nums;font-weight:600;color:var(--sage);font-size:14px;text-align:right;white-space:nowrap}
+  .jcell{text-align:center;width:34px}
+  .jersey-ic{width:26px;height:26px;vertical-align:middle}
+  .hint{font-size:11px;color:var(--muted);margin-top:12px}
+
+  /* stat card (exportable) */
+  .statcard{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:22px}
+  .sc-head{position:relative;text-align:center;margin-bottom:14px}
+  .sc-tag{position:absolute;top:0;right:0;color:var(--sage);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:600}
+  .sc-logo{width:92px;height:92px;margin:2px auto 4px;display:flex;align-items:center;justify-content:center}
+  .sc-logo svg{display:block;width:100%;height:100%}
+  .sc-head .sc-name{font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:700;letter-spacing:.5px;line-height:1.15}
+  .sc-head .sc-sport{font-size:12px;color:var(--muted);margin-top:3px}
+  /* etappe-ikonrad */
+  .sc-stages{display:flex;justify-content:space-between;gap:6px;padding:14px 0;margin-bottom:6px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .sc-stagecell{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1}
+  .sc-stageicon{width:40px;height:40px}
+  .sc-stageicon svg{display:block;width:100%;height:100%}
+  .sc-stagecell.off .sc-stageicon{opacity:.32;filter:saturate(.4)}
+  .sc-stagejersey{line-height:0}
+  /* skills i to kolonner */
+  .sc-skillhead{display:flex;align-items:center;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1.5px;font-size:12px;color:var(--sage);font-weight:600;margin:12px 0 8px}
+  .sc-skillhead .info-wrap{position:relative;display:inline-flex}
+  .sc-skillhead .info-btn{width:17px;height:17px;border-radius:50%;border:1px solid var(--border);background:var(--input);color:var(--muted);font-size:11px;font-weight:700;font-family:Barlow,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+  .sc-skillhead .info-btn.active,.sc-skillhead .info-btn:hover{color:var(--sage);border-color:var(--sage)}
+  .sc-skillhead .info-popup{left:auto;right:0}
+  .sc-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+  .skill{margin-bottom:2px}
+  .skill-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .skill-name{font-size:13px;font-weight:500}
+  .skill-name b{font-family:'Barlow Condensed',sans-serif;color:var(--sage);letter-spacing:.5px}
+  .skill-val{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+  .bar{height:7px;background:var(--input);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--sage),var(--skill-bar-2));border-radius:6px}
+  .sc-special{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);font-size:13px}
+  .sc-special span{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1.5px;color:var(--sage);font-weight:600}
+  .sc-special b{color:var(--text);font-weight:700}
+  /* løpertype: navn + info-knapp, ev. sekundær etappe under */
+  .sc-type{text-align:right}
+  .sc-type-row{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+  .sc-type-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .sc-special .info-wrap{position:relative;display:inline-flex}
+  .sc-special .info-btn{width:17px;height:17px;border-radius:50%;border:1px solid var(--border);background:var(--input);color:var(--muted);font-size:11px;font-weight:700;font-family:Barlow,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+  .sc-special .info-btn.active,.sc-special .info-btn:hover{color:var(--sage);border-color:var(--sage)}
+  .sc-special .info-popup{left:auto;right:0;text-align:left;font-weight:400}
+  .sc-foot{text-align:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;letter-spacing:1px;color:var(--muted)}
+  .png-opts{display:flex;gap:8px;margin-top:8px}
+  .png-opts .png-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+  .png-sw{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:0 0 auto}
+  .png-sw-rosa{background:#faf2f1}
+  .png-sw-gronn{background:#9cb594}
+  .png-sw-bla{background:#0d1b2e}
+  .sumrow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+  .sumrow b{color:var(--text);font-variant-numeric:tabular-nums}
+  .urrow{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+  .urrow .lbl{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:2px;font-size:15px;color:var(--sage);font-weight:600}
+  .urrow .urval{font-family:'Barlow Condensed',sans-serif;font-size:27px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+  .starwrap{text-align:center;margin-top:6px}
+  .stars{position:relative;display:inline-flex}
+  .srow{display:flex;gap:5px}
+  .srow.fill{position:absolute;top:0;left:0;overflow:hidden;white-space:nowrap}
+  .srow svg{flex:0 0 auto}
+  .locked{text-align:center;color:var(--muted);padding:28px 12px;border-top:1px solid var(--border);margin-top:14px}
+  .locked svg{width:36px;height:36px;opacity:.5;margin-bottom:8px}
+
+  /* results */
+  #results-body{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  .rlist th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600;padding:0 8px 10px;text-align:left}
+  .rlist td{padding:9px 8px;border-top:1px solid var(--border);vertical-align:middle}
+  .rlist tr.prow{cursor:pointer}
+  .rlist tr.prow:hover td{background:var(--row-hover)}
+  .rank{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:var(--muted);width:34px;text-align:center}
+  .rank.top1{color:var(--gold)} .rank.top2{color:#d8d8d8} .rank.top3{color:var(--bronze)}
+  .rname{font-weight:600;font-size:15px}
+  .rname i{color:var(--sage);font-weight:500;font-size:14px;margin-left:6px}
+  .rsport{font-size:12px;color:var(--muted)}
+  .rtotal{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:var(--sage);text-align:right;font-variant-numeric:tabular-nums}
+  .rur{font-variant-numeric:tabular-nums;font-weight:600;color:var(--gold);text-align:center}
+  .rstars .stars{transform:scale(.62);transform-origin:left center}
+  .rbadge{font-size:11px;color:var(--muted);text-align:center}
+  .chev{color:var(--rod-l);font-size:19px;font-weight:700;transition:.15s;display:inline-block;line-height:1}
+  .prow.open .chev{transform:rotate(90deg)}
+  .detail td{padding:0 8px 12px}
+  .detail-inner{display:flex;gap:8px;flex-wrap:wrap;padding-top:2px}
+  .stagechip{display:flex;align-items:center;justify-content:space-between;gap:7px;width:160px;box-sizing:border-box;background:var(--input);border:1px solid var(--border);border-radius:9px;padding:6px 10px}
+  .stagechip .sc-stage{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:.5px}
+  .stagechip .sc-pts{font-size:12px;color:var(--sage);font-variant-numeric:tabular-nums;font-weight:600}
+  .stagechip-click{cursor:pointer;transition:border-color .15s, background .15s}
+  .stagechip-click:hover{border-color:var(--sage);background:var(--row-hover)}
+  .empty-state{text-align:center;color:var(--muted);padding:36px 16px}
+
+  /* panel head with inline action */
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+  .panel-head h2{margin:0}
+  .panel-head-left{display:flex;align-items:center;gap:8px}
+  .linkbtn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:.5px;text-transform:uppercase;padding:6px 11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+  .linkbtn:hover{border-color:var(--strava);color:var(--strava)}
+  .export-btns{display:flex;gap:8px}
+  /* info button (filled dot) */
+  .info-btn{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--hvit-d);color:var(--bg);border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;line-height:1;padding:0;transition:.15s;position:relative}
+  .info-btn:hover,.info-btn.active{background:var(--gold)}
+  .info-popup{display:none;position:absolute;left:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted);line-height:1.5;z-index:100;min-width:240px;max-width:320px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  .info-popup.open{display:block}
+  .info-wrap{position:relative;display:inline-block}
+
+  /* strava segment link / editor in times table */
+  .strava-link{display:inline-flex;align-items:center;gap:3px;color:var(--strava);font-size:11px;font-weight:600;text-decoration:none;margin-top:4px;letter-spacing:.3px}
+  .strava-link:hover{text-decoration:underline}
+  .strava-edit{width:100%;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Barlow',sans-serif;font-size:12px;padding:5px 8px;margin-top:5px}
+  .strava-edit:focus{outline:none;border-color:var(--strava)}
+
+  /* guide page */
+  .panel h3{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:1px;font-size:15px;font-weight:600;color:var(--sage);margin:20px 0 8px}
+  .panel h3:first-of-type{margin-top:14px}
+  .guide-intro p{margin-bottom:11px;font-size:15px}
+  .guide-intro p:last-child{margin-bottom:0}
+  .guide-intro .urc-name{color:var(--sage);font-weight:600}
+  .panel p.body, .panel li{font-size:14px}
+  .gstages{width:100%;border-collapse:collapse}
+  .gstages td{padding:8px 6px;border-top:1px solid var(--border);vertical-align:top;font-size:14px}
+  .gstages tr:first-child td{border-top:none}
+  .gstages .gs-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.5px;white-space:nowrap;padding-right:16px;color:var(--text)}
+  .gstages .gs-desc{color:var(--muted)}
+  .jlegend{display:flex;flex-direction:column;gap:7px}
+  .jrow{display:flex;align-items:center;gap:11px;font-size:13px}
+  .jrow .jname{font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:.5px;width:50px;color:var(--text)}
+  .jrow .jband{color:var(--muted)}
+  ul.gtips,ol.howto{margin:0;padding-left:20px}
+  ul.gtips li,ol.howto li{margin-bottom:7px;font-size:14px}
+  .practical-view{white-space:pre-wrap;font-size:14px;line-height:1.65;margin-top:12px}
+  .practical-edit{width:100%;min-height:170px;background:var(--input);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Barlow',sans-serif;font-size:14px;line-height:1.6;padding:12px;resize:vertical;margin-top:12px}
+  .practical-edit:focus{outline:none;border-color:var(--sage)}
+  .etrow{padding:13px 0;border-top:1px solid var(--border)}
+  .etrow:first-child{border-top:none;padding-top:4px}
+  .etname{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.5px;color:var(--text);margin-bottom:3px}
+  .etdesc{color:var(--muted);font-size:13px;line-height:1.5}
+  .et-label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-top:9px;display:block}
+  .et-input{width:100%;background:var(--input);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Barlow',sans-serif;font-size:13px;padding:7px 9px;margin-top:5px}
+  .et-input:focus{outline:none;border-color:var(--sage)}
+  .et-input.url:focus{border-color:var(--strava)}
+
+  /* ---------- Løypekart ---------- */
+  .loype-intro{white-space:pre-wrap;font-size:14px;line-height:1.65;margin-bottom:10px}
+  .loype-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-top:12px;position:relative}
+  .loype-card canvas{display:block;width:100%;height:auto;border-radius:9px;background:var(--input)}
+  .loype-empty{color:var(--muted);font-size:13px;padding:18px 6px;text-align:center}
+  .loype-exports{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .loype-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .loype-tools .stagepick{display:inline-flex;align-items:center;gap:5px;background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:7px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:.5px;padding:6px 10px}
+  .loype-tools .stagepick.active{background:var(--sage);color:var(--bg);border-color:var(--sage)}
+  .loype-tools .stagepick.placed{opacity:.55}
+  .loype-hint{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}
+  .loype-file{font-size:13px;color:var(--muted);margin-top:9px}
+
+/* ===== Lite-tillegg (klasse, e-post-match, tema) ===== */
+.modal-backdrop{position:fixed;inset:0;background:rgba(6,14,26,.72);display:none;align-items:center;justify-content:center;z-index:10000;padding:18px}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card,#0f2035);border:1px solid var(--border,#1e3a5f);border-radius:14px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h3{margin:0 0 6px;font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px}
+.modal .mlabel{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:12px 0 5px;font-weight:600}
+.modal input{width:100%;background:var(--input,#0d1b2e);border:1px solid var(--border,#1e3a5f);border-radius:8px;color:var(--text,#e8f0e8);padding:10px 12px;font-size:15px}
+.modal input:focus{outline:none;border-color:var(--sage,#a8c5a0)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal-msg{min-height:18px;margin-top:10px;font-size:13px;color:var(--rod-l,#e08080)}
+.modal-msg.ok{color:var(--sage,#a8c5a0)}
+.raceday-divider{display:flex;align-items:center;gap:12px;margin:22px 0 6px}
+.raceday-divider::before,.raceday-divider::after{content:"";flex:1;height:1px;background:var(--border,#1e3a5f)}
+.raceday-divider span{font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;font-size:13px;color:var(--sage,#a8c5a0);font-weight:600}
+.reg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reg-field label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.reg-field input,.reg-field select{width:100%;background:var(--input,#0d1b2e);border:1px solid var(--border,#1e3a5f);border-radius:8px;color:var(--text,#e8f0e8);padding:9px 11px;font-size:15px}
+.reg-field input:focus,.reg-field select:focus{outline:none;border-color:var(--sage,#a8c5a0)}
+.reg-field input[readonly]{opacity:.6;cursor:not-allowed}
+.class-head{font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px;margin:22px 0 10px;font-size:20px}
+.class-head:first-child{margin-top:4px}
+.class-count{color:var(--sage,#a8c5a0);font-size:14px}
+.note-uncl{color:var(--muted);font-size:13px;margin-top:16px}
+.admin-box{border:1px dashed var(--border,#1e3a5f);border-radius:10px;padding:12px;margin-top:14px}
+.admin-box h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--sage,#a8c5a0)}
+.danger-link{background:none;border:0;color:var(--rod-l,#e08080);cursor:pointer;text-decoration:underline;font-size:13px;padding:10px 0 0;margin-top:8px}
+.class-pills{display:flex;gap:8px;margin:2px 0 14px;flex-wrap:wrap}
+.pill{background:var(--input,#0d1b2e);border:1px solid var(--border,#1e3a5f);color:var(--muted);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.pill.active{background:var(--sage,#a8c5a0);color:var(--bg,#0d1b2e);border-color:var(--sage,#a8c5a0)}
+.rlist th.st-col,.rlist td.st-col{width:34px;text-align:center;padding-left:2px;padding-right:2px}
+.rlist td.st-col .jersey-ic{width:18px;height:18px}
+.st-ic{display:inline-block;width:22px;height:22px;line-height:0}
+.st-ic svg{width:100%;height:100%;display:block}
+.rlist th.st-col-click{cursor:pointer}
+.rlist th.st-col-click .st-ic{transition:transform .15s, filter .15s}
+.rlist th.st-col-click:hover .st-ic{transform:scale(1.18);filter:drop-shadow(0 0 3px var(--sage))}
+.rtime{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-size:15px;font-family:'Barlow',monospace}
+.sc-tp{display:flex;flex-direction:row;align-items:center;gap:10px;line-height:1.15}
+.sc-time{font-family:'Barlow',monospace;font-size:12px;color:var(--text,#e8f0e8);font-weight:600}
+
+/* ===== Bedriftsside ===== */
+.co-hero{display:grid;grid-template-columns:auto 1fr;gap:18px 22px;align-items:center}
+.co-logo{width:150px;height:84px;background:#fff;border-radius:12px;display:grid;place-items:center;padding:10px;box-sizing:border-box}
+.co-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.co-logo b{color:#0d1b2e;font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:1px;text-align:center}
+.co-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(28px,6vw,44px);text-transform:uppercase;letter-spacing:1px;line-height:1}
+.co-slogan{color:var(--sage);font-style:italic;margin-top:6px}
+.co-intro{color:var(--text);opacity:.9;margin:16px 0 0;max-width:68ch;line-height:1.55}
+.co-photo{margin-top:18px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.co-photo img{display:block;width:100%;height:auto}
+.co-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.co-kpi{background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.co-kpi b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.co-kpi span{display:block;margin-top:6px;font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.co-kpi small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.co-note{font-size:13px;color:var(--muted);margin:10px 0 0}
+.co-badge{display:inline-block;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border);color:var(--muted);border-radius:99px;padding:4px 9px;margin-bottom:10px}
+.co-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.co-grid{grid-template-columns:1fr}.co-hero{grid-template-columns:1fr}}
+.co-sw{display:flex;flex-direction:column;gap:9px}
+.co-swrow{display:grid;grid-template-columns:30px 82px 1fr 64px;gap:10px;align-items:center;font-size:14px}
+.co-swrow .st-ic{width:26px;height:26px}
+.co-swrow .lab{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.co-dev{position:relative;height:10px;background:var(--input);border:1px solid var(--border);border-radius:99px}
+.co-dev .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--muted)}
+.co-dev .val{position:absolute;top:0;bottom:0;border-radius:99px}
+.co-swrow .num{text-align:right;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.co-pos{color:var(--sage)} .co-neg{color:#e08080}
+.co-verdict{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.co-verdict div{background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.co-verdict span{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.co-verdict b{font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.5px}
+.co-types{display:flex;flex-direction:column;gap:8px}
+.co-trow{display:grid;grid-template-columns:150px 1fr 28px;gap:10px;align-items:center;font-size:14px}
+.co-trow .bar{height:10px}
+.co-trow b{text-align:right;font-family:'Barlow Condensed',sans-serif;font-size:16px}
+.co-cmp{font-size:12px;color:var(--muted);margin-left:6px}
+.rlist td.ovr{color:var(--muted);font-size:12px;text-align:center}
+.co-evpills{margin-bottom:10px}
+.co-foot{margin:28px 0 10px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:.5px}
+.co-foot a{color:var(--sage)}
+.co-msg{max-width:560px;margin:60px auto;text-align:center}
+.co-msg h2{margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand-lockup"><a class="brand-home" href="https://urcsports.no" aria-label="Til urcsports.no" title="Til URC Sports"><span class="brand-mark" role="img" aria-label="URC" id="brandMark"></span></a>Mesterøkta</h1>
+    <nav class="tabs" id="tabs" hidden>
+      <button id="tab-co" class="active" onclick="show('co')">Bedriften</button>
+      <button id="tab-res" onclick="show('res')">Intern resultatliste</button>
+      <button id="tab-prof" onclick="show('prof')">URC-profil</button>
+      <span class="theme-picker" role="group" aria-label="Velg fargetema">
+        <button class="theme-sw theme-sw-bla" onclick="setTheme('bla')" aria-label="Blått tema" title="Blått tema"></button>
+        <button class="theme-sw theme-sw-gronn" onclick="setTheme('gronn')" aria-label="Grønt tema" title="Grønt tema"></button>
+        <button class="theme-sw theme-sw-rosa" onclick="setTheme('rosa')" aria-label="Rosa tema" title="Rosa tema"></button>
+      </span>
+    </nav>
+  </header>
+
+  <div id="msg" class="co-msg"><p class="sub">Henter bedriftssiden …</p></div>
+
+  <section id="view-co" class="view">
+    <div class="panel">
+      <div id="coBadge"></div>
+      <div class="co-hero">
+        <div class="co-logo" id="coLogo"></div>
+        <div><div class="co-name" id="coName"></div><div class="co-slogan" id="coSlogan"></div></div>
+      </div>
+      <p class="co-intro" id="coIntro"></p>
+      <div class="co-photo" id="coPhoto" hidden></div>
+      <div class="co-kpis" id="coKpis"></div>
+      <p class="co-note" id="coEvents"></p>
+    </div>
+  </section>
+
+  <section id="view-res" class="view">
+    <div class="panel">
+      <div class="panel-head"><div class="panel-head-left"><h2>Intern resultatliste</h2>
+        <div class="info-wrap"><button class="info-btn" onclick="toggleInfo('info-res')" title="Info">i</button>
+          <div class="info-popup" id="info-res">Bare løpere fra bedriften, rangert internt på totalscore fra 0 til 100 (snittet av etappepoengene). Poengene er de samme som i økta sin hovedliste, der alle er med. «I økta» viser plassen i hovedlista. Trykk på en rad for tider og poeng per etappe.</div></div>
+      </div></div>
+      <div class="class-pills co-evpills" id="evPills"></div>
+      <div class="class-pills" id="gPills">
+        <button class="pill active" data-g="K" onclick="setG('K')">Kvinner</button>
+        <button class="pill" data-g="M" onclick="setG('M')">Menn</button>
+      </div>
+      <div class="table-scroll" id="resBody"></div>
+    </div>
+  </section>
+
+  <section id="view-prof" class="view">
+    <div class="co-grid">
+      <div class="statcard" id="coCard"></div>
+      <div class="panel">
+        <h2>Styrker og svakheter</h2>
+        <p class="sub">Bedriftens snittpoeng per etappe, sammenlignet med snittet for alle som løp de samme øktene.</p>
+        <div class="co-sw" id="coSw"></div>
+        <div class="co-verdict" id="coVerdict"></div>
+        <h2 style="margin-top:26px">Løpertyper i bedriften</h2>
+        <p class="sub" id="coTypesSub">Løpertypen regnes ut fra tidene til alle som fullførte økta, og viser hva hver løper er relativt sterkest på.</p>
+        <div class="co-types" id="coTypes"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="co-foot">Mesterøkta er laget av URC Sports. Finn den komplette løperen i deg. <a href="https://urcsports.no">urcsports.no</a></div>
+</div>
+
+<script>
+const LOGO_SVG = `<svg
+   version="1.1"
+   id="svg1" width="100%" height="100%"
+   viewBox="310.25 256.5 304 304"
+   sodipodi:docname="URC Logo.ai"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1">
+    
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath2">
+      <path
+         d="M 0,595.276 H 841.89 V 0 H 0 Z"
+         transform="translate(-447.15141,-288.81461)"
+         id="path2" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath6">
+      <path
+         d="M 0,595.276 H 841.89 V 0 H 0 Z"
+         transform="translate(-339.30661,-299.15551)"
+         id="path6" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath8">
+      <path
+         d="M 0,595.276 H 841.89 V 0 H 0 Z"
+         transform="translate(-395.90091,-294.884)"
+         id="path8" />
+    </clipPath>
+  </defs>
+    <circle cx="462.25" cy="408.5" r="150" fill="#bed3c4"/>
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1">
+    <inkscape:page
+       x="0"
+       y="0"
+       inkscape:label="1"
+       id="page1"
+       width="1122.52"
+       height="793.70135"
+       margin="250.45467 526.31732 273.98532 326.94135"
+       bleed="0" />
+  </sodipodi:namedview>
+  <g
+     id="layer-MC0"
+     inkscape:groupmode="layer"
+     inkscape:label="Layer 2">
+    <path
+       id="path1"
+       d="m 0,0 c 0,-55.767 -45.207,-100.974 -100.972,-100.974 -55.766,0 -100.973,45.207 -100.973,100.974 0,55.765 45.207,100.972 100.973,100.972 C -45.207,100.972 0,55.765 0,0"
+       style="fill:#232f54;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       transform="matrix(1.3333333,0,0,-1.3333333,596.20187,408.6152)"
+       clip-path="url(#clipPath2)" />
+  </g>
+  <g
+     id="layer-MC1"
+     inkscape:groupmode="layer"
+     inkscape:label="Layer 1">
+    <path
+       id="path3"
+       d="m 0,0 0.002,-27.618 3.146,-3.146 9.277,0.005 V 0 h 12.151 v -40.839 h -0.764 l -27.875,0.063 -8.088,8.088 V 0 Z"
+       style="fill:#bed3c4;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       transform="matrix(1.3333333,0,0,-1.3333333,363.53587,381.38987)" />
+    <path
+       id="path4"
+       d="M 0,0 V 16.886 L -6.076,20.399 0,23.914 v 16.932 l -34.899,-0.004 v -10.08 h 12.152 7.351 3.244 v -5.965 l -5.045,0.002 h -17.702 v -24.8 h 12.152 v 16.052 h 10.595 V 0 Z"
+       style="fill:#bed3c4;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       transform="matrix(1.3333333,0,0,-1.3333333,447.6224,435.8456)" />
+    <path
+       id="path5"
+       d="M 0,0 V 10.082 H 33.526 V 0 H 16.695 12.154 Z m 15.3,-20.683 h 18.226 v -10.081 c -10.797,0 -14.641,0.07 -25.438,0.07 L 0,-22.606 v 16.838 h 12.154 v -11.768 z"
+       style="fill:#bed3c4;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       transform="matrix(1.3333333,0,0,-1.3333333,452.4088,394.82733)"
+       clip-path="url(#clipPath6)" />
+    <path
+       id="path7"
+       d="m 0,0 c 0.992,0 1.259,0.375 1.016,1.265 -0.098,0.36 -0.164,0.749 -0.138,1.117 0.07,1 0.218,1.994 0.295,2.993 0.079,1.027 0.075,2.062 0.176,3.085 0.068,0.699 0.175,1.38 -0.005,2.079 -0.098,0.379 -0.149,0.776 -0.168,1.168 -0.088,1.856 -0.16,3.715 -0.231,5.574 -0.012,0.29 -0.028,0.588 0.019,0.872 0.111,0.678 -0.127,1.225 -0.712,1.542 -0.503,0.274 -1.016,0.16 -1.529,-0.302 -0.66,-0.595 -1.276,-1.279 -2.159,-1.537 -0.69,-0.202 -1.414,-0.288 -2.119,-0.446 -0.15,-0.035 -0.386,-0.139 -0.403,-0.24 -0.086,-0.524 -0.19,-1.065 -0.146,-1.588 0.094,-1.114 0.254,-2.224 0.427,-3.33 0.133,-0.854 0.21,-1.743 0.521,-2.535 0.611,-1.554 1.197,-3.108 1.59,-4.734 C -3.473,4.597 -3.27,4.228 -3.069,3.877 -2.792,3.392 -2.351,2.967 -2.199,2.45 -1.947,1.595 -1.393,0.997 -0.834,0.371 -0.59,0.104 -0.328,-0.093 0,0 m 7.749,-46.962 c 0.236,-0.034 0.393,-0.056 0.619,-0.089 -0.171,-0.247 -0.303,-0.491 -0.484,-0.69 -0.749,-0.815 -1.028,-1.822 -1.223,-2.868 -0.137,-0.739 -0.291,-1.472 -0.422,-2.211 -0.034,-0.196 -0.019,-0.403 -0.005,-0.603 0.026,-0.343 0.057,-0.686 0.113,-1.025 0.096,-0.586 0.153,-1.189 0.339,-1.748 0.197,-0.588 0.281,-1.178 0.351,-1.785 0.041,-0.359 0.181,-0.712 0.318,-1.049 0.104,-0.261 0.062,-0.466 -0.033,-0.724 -0.24,-0.654 -0.713,-0.773 -1.343,-0.78 -0.805,-0.006 -1.491,0.184 -2.091,0.745 -0.547,0.513 -1.155,0.962 -1.71,1.469 -0.168,0.153 -0.285,0.389 -0.365,0.611 -1.03,2.838 -2.046,5.681 -3.072,8.519 -0.121,0.335 -0.289,0.652 -0.417,0.985 -0.222,0.566 -0.44,1.135 -0.641,1.71 -0.2,0.577 -0.394,1.157 -0.552,1.747 -0.2,0.744 -0.433,1.492 -0.516,2.253 -0.069,0.612 0.125,1.227 0.493,1.759 0.148,0.214 0.307,0.246 0.554,0.156 0.44,-0.157 0.89,-0.327 1.349,-0.383 0.459,-0.057 0.963,-0.073 1.399,0.054 0.991,0.29 1.993,0.308 2.993,0.231 0.72,-0.054 1.325,0.186 1.924,0.497 0.656,0.339 1.319,0.67 1.945,1.061 0.808,0.507 1.565,1.092 2.37,1.599 0.613,0.387 1.258,0.721 1.904,1.049 0.566,0.289 1.04,0.597 1.299,1.252 0.495,1.254 1.179,2.39 2.359,3.173 0.466,0.31 0.795,0.819 1.215,1.207 1.323,1.217 2.864,2.019 4.619,2.425 1.252,0.289 2.495,0.615 3.743,0.928 0.044,0.011 0.085,0.044 0.236,0.126 -0.443,0.105 -0.783,0.203 -1.13,0.268 -1.214,0.225 -2.441,0.393 -3.641,0.675 -0.649,0.151 -1.279,0.439 -1.871,0.756 -1.493,0.798 -3.108,1.268 -4.696,1.814 -0.756,0.259 -1.468,0.642 -2.209,0.946 -0.515,0.211 -1.038,0.415 -1.572,0.566 -1.09,0.308 -2.193,0.57 -3.286,0.868 -0.241,0.068 -0.463,0.207 -0.694,0.313 -0.158,0.074 -0.316,0.147 -0.511,0.238 -0.066,-0.169 -0.111,-0.298 -0.165,-0.424 -0.529,-1.239 -1.059,-2.479 -1.592,-3.716 -0.101,-0.234 -0.244,-0.452 -0.319,-0.693 -0.257,-0.831 -0.865,-1.418 -1.463,-1.975 -1.339,-1.25 -2.316,-2.774 -3.39,-4.229 -0.589,-0.8 -1.146,-1.626 -1.762,-2.406 -0.368,-0.467 -0.84,-0.855 -1.224,-1.311 -0.185,-0.222 -0.321,-0.507 -0.409,-0.785 -0.128,-0.411 -0.188,-0.843 -0.287,-1.265 -0.022,-0.095 -0.058,-0.203 -0.123,-0.273 -0.551,-0.58 -1.062,-1.192 -1.766,-1.619 -0.836,-0.511 -1.663,-1.05 -2.414,-1.675 -0.73,-0.608 -1.357,-1.338 -2.025,-2.019 -0.339,-0.345 -0.667,-0.704 -1.001,-1.053 -0.632,-0.662 -1.269,-1.319 -1.899,-1.982 -0.973,-1.024 -1.979,-2.021 -2.901,-3.09 -1.198,-1.388 -2.374,-2.797 -3.467,-4.266 -0.811,-1.092 -1.487,-2.284 -2.196,-3.448 -0.398,-0.651 -0.836,-1.303 -1.087,-2.015 -0.332,-0.943 -0.508,-1.943 -0.726,-2.924 -0.016,-0.075 0.139,-0.252 0.239,-0.278 0.28,-0.071 0.321,-0.219 0.222,-0.449 -0.152,-0.346 -0.246,-0.743 -0.479,-1.022 -0.516,-0.619 -0.428,-1.321 -0.347,-2.004 0.129,-1.097 0.272,-2.201 0.538,-3.271 0.169,-0.68 0.534,-1.322 0.887,-1.936 0.127,-0.22 0.471,-0.335 0.737,-0.449 0.322,-0.139 0.546,-0.344 0.708,-0.655 0.176,-0.337 0.405,-0.65 0.601,-0.976 0.194,-0.319 0.154,-0.644 -0.118,-0.896 -0.196,-0.182 -0.393,-0.368 -0.615,-0.516 -0.32,-0.215 -0.653,-0.365 -1.071,-0.225 -0.31,0.104 -0.647,0.142 -0.974,0.176 -0.852,0.089 -1.485,0.609 -2.092,1.117 -1.846,1.546 -3.42,3.361 -4.837,5.293 -0.971,1.322 -1.792,2.755 -2.652,4.155 -0.513,0.834 -1.003,1.687 -1.445,2.562 -0.209,0.413 -0.302,0.889 -0.412,1.347 -0.08,0.329 0.119,0.597 0.448,0.538 0.78,-0.144 1.402,0.185 2.036,0.544 0.487,0.273 0.987,0.526 1.492,0.765 0.112,0.054 0.282,0.061 0.4,0.018 0.253,-0.094 0.439,-0.035 0.617,0.151 1.113,1.175 2.271,2.311 3.331,3.531 1.237,1.42 2.453,2.867 3.558,4.39 0.842,1.161 1.484,2.467 2.238,3.694 0.329,0.536 0.28,1.127 0.347,1.704 0.121,1.017 0.514,1.944 0.981,2.839 1.115,2.124 2.866,3.625 4.863,4.863 0.495,0.305 1.07,0.483 1.568,0.786 0.657,0.401 1.382,0.717 1.558,1.643 0.101,0.532 0.474,1.009 0.692,1.524 0.504,1.183 1.009,2.367 1.478,3.562 0.697,1.78 1.318,3.591 2.064,5.349 0.355,0.836 0.912,1.59 1.397,2.369 0.95,1.525 1.916,3.041 2.871,4.563 0.352,0.56 0.316,0.671 -0.275,0.999 -0.869,0.481 -1.739,0.962 -2.599,1.461 -0.42,0.242 -0.453,0.573 -0.092,0.928 0.244,0.24 0.535,0.432 0.802,0.649 0.545,0.441 1.022,0.939 1.066,1.684 0.072,1.22 0.603,2.305 0.953,3.444 0.063,0.207 0.137,0.412 0.181,0.624 0.091,0.433 0.267,0.803 0.591,1.124 0.415,0.412 0.318,1.024 -0.213,1.258 -0.851,0.371 -1.069,1.075 -1.157,1.899 -0.031,0.288 -0.104,0.612 -0.269,0.839 -0.482,0.665 -0.702,1.349 -0.529,2.182 0.06,0.291 -0.061,0.672 -0.218,0.944 C -6.08,1.344 -6.324,1.961 -6.557,2.597 -6.823,3.32 -7.215,3.998 -7.543,4.7 -8.012,5.704 -8.458,6.72 -8.94,7.717 c -0.539,1.113 -1.139,2.196 -1.654,3.318 -0.428,0.935 -0.759,1.915 -1.16,2.862 -0.335,0.797 -0.723,1.571 -1.065,2.364 -0.263,0.608 -0.562,1.214 -0.699,1.853 -0.062,0.286 0.173,0.692 0.374,0.97 0.608,0.834 1.532,1.292 2.356,1.866 0.899,0.625 1.795,1.259 2.723,1.842 0.491,0.31 1.05,0.513 1.575,0.774 0.832,0.412 1.663,0.826 2.489,1.248 1.086,0.554 2.18,1.098 3.247,1.687 0.337,0.188 0.654,0.465 0.892,0.771 0.631,0.813 1.486,1.351 2.266,1.983 0.89,0.72 1.776,1.446 2.659,2.176 0.125,0.104 0.236,0.235 0.329,0.372 0.14,0.205 0.293,0.34 0.565,0.275 0.077,-0.02 0.194,0 0.253,0.049 0.29,0.246 0.584,0.492 0.847,0.766 0.847,0.884 0.795,1.91 0.444,2.981 -0.126,0.386 -0.228,0.78 -0.353,1.168 -0.075,0.229 -0.127,0.487 -0.267,0.671 -0.733,0.953 -0.836,2.082 -0.951,3.212 -0.067,0.658 -0.116,1.323 -0.24,1.971 -0.186,0.978 0.119,1.869 0.409,2.762 0.137,0.42 0.316,0.855 0.588,1.196 0.723,0.902 1.494,1.79 2.533,2.337 0.396,0.208 0.907,0.22 1.372,0.266 0.541,0.053 1.09,0.075 1.634,0.053 0.388,-0.014 0.793,-0.065 1.153,-0.198 0.514,-0.191 1.022,-0.136 1.543,-0.147 0.718,-0.015 1.5,0.155 2.064,-0.521 0.052,-0.064 0.217,-0.077 0.313,-0.052 1.005,0.262 1.213,0.156 1.344,-0.842 0.066,-0.516 0.026,-1.045 0.018,-1.568 -0.002,-0.106 -0.053,-0.236 -0.126,-0.312 -0.334,-0.356 -0.277,-0.701 -0.078,-1.11 0.311,-0.642 0.388,-1.359 0.568,-2.039 0.232,-0.877 0.527,-1.713 0.435,-2.637 -0.013,-0.123 0.131,-0.267 0.21,-0.397 0.276,-0.444 0.571,-0.876 0.828,-1.331 0.246,-0.437 0.101,-0.702 -0.4,-0.77 -0.177,-0.025 -0.359,-0.007 -0.535,-0.031 -0.389,-0.054 -0.55,-0.308 -0.445,-0.678 0.139,-0.484 0.059,-0.709 -0.348,-1.012 -0.238,-0.176 -0.31,-0.386 -0.14,-0.659 0.179,-0.287 0.293,-0.569 0.089,-0.922 -0.096,-0.168 -0.047,-0.422 -0.052,-0.639 -0.008,-0.448 -0.234,-0.712 -0.684,-0.749 -0.266,-0.023 -0.536,-0.015 -0.803,-0.01 -1.116,0.018 -1.802,-0.639 -1.81,-1.758 -0.003,-0.435 -0.176,-0.743 -0.477,-1.068 -0.417,-0.452 -0.728,-1.002 -1.067,-1.522 -0.033,-0.051 0.042,-0.251 0.089,-0.261 1.235,-0.225 1.892,-1.181 2.618,-2.048 0.626,-0.744 1.041,-1.605 1.282,-2.536 0.287,-1.106 0.507,-2.23 0.769,-3.344 0.075,-0.32 0.189,-0.629 0.298,-0.94 0.241,-0.683 0.476,-1.37 0.74,-2.043 0.316,-0.805 0.676,-1.594 0.985,-2.4 0.131,-0.339 0.243,-0.703 0.258,-1.062 0.035,-0.888 0.364,-1.663 0.83,-2.39 0.29,-0.452 0.587,-0.445 0.973,-0.073 0.43,0.412 0.894,0.788 1.341,1.183 0.134,0.117 0.275,0.231 0.383,0.371 0.523,0.674 1.034,1.36 1.554,2.038 0.169,0.22 0.229,0.415 0.086,0.693 -0.192,0.371 0.06,0.85 0.456,1.029 0.26,0.117 0.531,0.251 0.728,0.446 0.425,0.421 0.422,0.991 0.288,1.504 -0.305,1.174 -0.132,2.326 0.107,3.463 0.109,0.521 0.386,1.032 0.681,1.484 0.179,0.274 0.521,0.465 0.824,0.631 0.298,0.164 0.638,0.252 0.963,0.368 0.094,0.033 0.229,0.091 0.29,0.052 0.322,-0.215 0.55,-0.033 0.782,0.151 0.285,0.229 0.596,0.182 0.849,0 0.255,-0.18 0.319,-0.462 0.205,-0.785 -0.044,-0.123 -0.013,-0.302 0.046,-0.428 0.211,-0.436 0.447,-0.859 0.673,-1.287 0.041,-0.078 0.118,-0.168 0.107,-0.241 -0.08,-0.52 0.237,-0.855 0.497,-1.248 0.415,-0.625 0.304,-1.324 -0.183,-1.901 -0.189,-0.223 -0.368,-0.46 -0.509,-0.715 -0.461,-0.851 -1.11,-1.488 -1.938,-1.999 -0.493,-0.306 -0.819,-0.816 -0.754,-1.464 0.05,-0.488 -0.204,-0.799 -0.687,-0.882 C 29.313,13.88 29.155,13.787 29.054,13.678 28.125,12.676 27.572,11.431 26.871,10.281 26.223,9.214 25.532,8.173 24.857,7.121 24.817,7.057 24.766,6.999 24.712,6.943 23.849,6.077 22.994,5.202 22.119,4.346 21.233,3.481 21.243,3.535 20.122,4.016 19.064,4.47 18.436,5.277 17.942,6.256 17.417,7.297 17.27,8.438 17.023,9.553 16.867,10.268 16.777,10.996 16.652,11.747 16.289,11.653 16.028,11.508 15.893,11.13 15.585,10.271 15.339,9.406 15.45,8.482 15.579,7.411 15.129,6.456 14.847,5.472 14.446,4.068 14.166,2.65 14.14,1.187 14.13,0.639 14.055,0.088 14.086,-0.456 c 0.044,-0.746 0.166,-1.489 0.245,-2.233 0.032,-0.317 0.057,-0.637 0.037,-0.952 -0.008,-0.129 -0.114,-0.28 -0.22,-0.368 -0.249,-0.209 -0.319,-0.435 -0.292,-0.769 0.023,-0.269 -0.113,-0.554 -0.195,-0.826 -0.189,-0.63 -0.391,-1.255 -0.575,-1.888 -0.021,-0.074 0.005,-0.186 0.05,-0.254 0.248,-0.366 0.162,-0.751 0.101,-1.144 -0.058,-0.376 -0.112,-0.756 -0.133,-1.136 -0.018,-0.314 0.531,-1.022 0.852,-1.043 0.956,-0.066 1.717,-0.607 2.549,-0.976 0.766,-0.341 1.527,-0.711 2.323,-0.958 1.429,-0.446 2.749,-1.117 3.956,-1.965 2.222,-1.555 4.369,-3.219 6.571,-4.803 0.821,-0.59 1.245,-1.47 1.836,-2.231 0.829,-1.067 1.694,-2.109 2.454,-3.224 0.599,-0.878 1.166,-1.81 1.541,-2.795 0.188,-0.491 -0.024,-1.175 -0.171,-1.74 -0.123,-0.472 -0.406,-0.904 -0.634,-1.345 -0.053,-0.105 -0.16,-0.198 -0.26,-0.261 -1.165,-0.74 -2.258,-1.571 -3.289,-2.491 -0.295,-0.262 -0.693,-0.425 -1.063,-0.588 -2.357,-1.034 -4.716,-2.065 -7.082,-3.075 -0.702,-0.302 -1.441,-0.516 -2.142,-0.821 -1.495,-0.649 -2.983,-1.32 -4.46,-2.008 -1.015,-0.47 -2.058,-0.909 -2.999,-1.502 -0.974,-0.614 -1.842,-1.394 -2.752,-2.11 -0.439,-0.345 -0.879,-0.695 -1.29,-1.073 -0.265,-0.243 -0.51,-0.522 -0.707,-0.821 -0.216,-0.323 -0.374,-0.696 -0.588,-1.106"
+       style="fill:#bed3c4;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       transform="matrix(1.3333333,0,0,-1.3333333,527.86787,400.52267)"
+       clip-path="url(#clipPath8)" />
+  </g>
+</svg>`;
+const STAGE_ICONS = {
+  gate: `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222.95999 229.92"><defs><clipPath id="bf9d46179e"><path d="M 0.0195312 0 L 222.691406 0 L 222.691406 222.671875 L 0.0195312 222.671875 Z M 0.0195312 0 " clip-rule="nonzero"/></clipPath><clipPath id="aec808b109"><path d="M 17.023438 16.496094 L 205.835938 16.496094 L 205.835938 205 L 17.023438 205 Z M 17.023438 16.496094 " clip-rule="nonzero"/></clipPath><clipPath id="54c5c57618"><path d="M 111.429688 204.828125 C 59.507812 204.828125 17.261719 162.585938 17.261719 110.660156 C 17.261719 58.738281 59.507812 16.496094 111.429688 16.496094 C 163.355469 16.496094 205.597656 58.738281 205.597656 110.660156 C 205.597656 162.585938 163.355469 204.828125 111.429688 204.828125 Z M 111.429688 204.828125 " clip-rule="nonzero"/></clipPath><clipPath id="f743143ce2"><path d="M 0.0546875 0.496094 L 188.628906 0.496094 L 188.628906 188.890625 L 0.0546875 188.890625 Z M 0.0546875 0.496094 " clip-rule="nonzero"/></clipPath><clipPath id="b9475eae6f"><path d="M 94.429688 188.828125 C 42.507812 188.828125 0.261719 146.585938 0.261719 94.660156 C 0.261719 42.738281 42.507812 0.496094 94.429688 0.496094 C 146.355469 0.496094 188.597656 42.738281 188.597656 94.660156 C 188.597656 146.585938 146.355469 188.828125 94.429688 188.828125 Z M 94.429688 188.828125 " clip-rule="nonzero"/></clipPath><clipPath id="89acbce459"><rect x="0" width="189" y="0" height="189"/></clipPath><clipPath id="5358b7b70d"><path d="M 15.011719 14.996094 L 207.695312 14.996094 L 207.695312 207.675781 L 15.011719 207.675781 Z M 15.011719 14.996094 " clip-rule="nonzero"/></clipPath><clipPath id="4f2ae9fc28"><path d="M 54 53.230469 L 154.464844 53.230469 L 154.464844 168.691406 L 54 168.691406 Z M 54 53.230469 " clip-rule="nonzero"/></clipPath></defs><g clip-path="url(#aec808b109)"><g clip-path="url(#54c5c57618)"><g transform="matrix(1, 0, 0, 1, 17, 16)"><g clip-path="url(#89acbce459)"><g clip-path="url(#f743143ce2)"><g clip-path="url(#b9475eae6f)"><path fill="#1a3157" d="M 0.261719 0.496094 L 188.597656 0.496094 L 188.597656 188.828125 L 0.261719 188.828125 Z M 0.261719 0.496094 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#5358b7b70d)"><path fill="#b2cebe" d="M 111.242188 14.996094 C 58.179688 14.996094 15.011719 58.164062 15.011719 111.222656 C 15.011719 164.28125 58.179688 207.449219 111.242188 207.449219 C 164.300781 207.449219 207.46875 164.28125 207.46875 111.222656 C 207.46875 58.164062 164.300781 14.996094 111.242188 14.996094 M 111.242188 19 C 162.175781 19 203.464844 60.289062 203.464844 111.222656 C 203.464844 162.15625 162.175781 203.445312 111.242188 203.445312 C 60.308594 203.445312 19.019531 162.15625 19.019531 111.222656 C 19.019531 60.289062 60.308594 19 111.242188 19 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#4f2ae9fc28)"><path fill="#b2cebe" d="M 122.296875 127.152344 C 122.242188 128.292969 121.605469 130.242188 121.308594 131.097656 C 121.222656 131.351562 121.195312 131.53125 120.707031 131.472656 C 120.707031 131.472656 116.484375 131.128906 115.425781 130.996094 C 114.839844 130.921875 115.058594 130.46875 115.507812 129.105469 C 117.546875 122.867188 115.085938 117.875 113.769531 111.324219 C 113.734375 111.144531 113.851562 110.964844 114.03125 110.929688 L 117.894531 110.195312 C 118.109375 110.15625 118.328125 110.273438 118.410156 110.480469 C 120.601562 115.898438 122.585938 121.261719 122.296875 127.152344 M 106.148438 90.140625 L 109.632812 89.742188 L 115.964844 104.589844 L 111.433594 105.496094 Z M 105.046875 83.871094 C 105.046875 83.871094 105 83.425781 104.9375 82.851562 C 104.457031 78.328125 107.402344 73.351562 111.484375 71.707031 C 112.101562 71.457031 114.613281 71.769531 113.84375 72.257812 C 108.488281 75.664062 107.847656 78.34375 108.003906 82.652344 L 108.144531 83.902344 C 108.136719 84.101562 107.972656 84.257812 107.777344 84.257812 L 105.347656 84.257812 C 105.078125 84.257812 105.046875 83.871094 105.046875 83.871094 M 129.394531 62.8125 L 132.136719 63.574219 L 121.125 68.414062 L 118.257812 67.398438 Z M 142.785156 56.910156 L 144.960938 57.515625 L 136.222656 61.355469 L 133.949219 60.546875 Z M 147.035156 109.617188 C 144.148438 105.886719 140.464844 102.757812 137 99.507812 C 133.285156 96.023438 129.394531 92.726562 126.796875 88.234375 C 124.511719 84.28125 124.589844 80.351562 127.304688 76.664062 C 128.5625 74.960938 130.027344 73.359375 131.617188 71.960938 C 137.066406 67.152344 143.210938 63.390625 149.746094 60.257812 L 152.316406 59.023438 C 154.964844 57.851562 153.4375 56.550781 152.085938 56.144531 C 149.449219 55.355469 144.824219 53.792969 142.746094 53.328125 C 142.210938 53.207031 141.671875 53.203125 141.132812 53.3125 C 137.726562 54.011719 123.480469 57.066406 116.414062 58.820312 C 110.292969 60.339844 104.425781 62.617188 99.050781 65.972656 C 89.367188 72.015625 85.617188 84.425781 90.128906 94.949219 C 91.296875 97.675781 92.578125 100.359375 93.617188 103.132812 C 96.925781 111.976562 95.003906 120.046875 87.6875 125.917969 C 83.886719 128.96875 79.601562 131.542969 75.230469 133.714844 C 68.621094 136.992188 61.839844 139.929688 55.101562 142.949219 C 53.597656 143.625 53.644531 145.792969 55.175781 146.394531 C 59.378906 148.050781 65.574219 150.164062 65.574219 150.164062 L 83.140625 155.789062 C 86.179688 156.566406 88.597656 156.453125 91.308594 154.597656 C 97.527344 150.34375 108.769531 141.546875 109.457031 141.082031 C 109.941406 140.761719 110.746094 140.800781 111.3125 140.9375 C 112.535156 141.230469 114.703125 141.75 115.585938 141.941406 C 116.230469 142.082031 116.523438 142.855469 116.125 143.378906 C 111.84375 149.054688 106.363281 153.171875 100.890625 157.429688 C 99.886719 158.207031 100.214844 159.804688 101.4375 160.121094 C 103.101562 160.554688 104.871094 161.003906 105.035156 161.046875 C 117.007812 163.964844 123.535156 165.566406 135.519531 168.425781 C 136.054688 168.550781 136.9375 168.238281 137.3125 167.820312 C 146.253906 159.347656 149 152.90625 152.03125 143.738281 C 156.0625 131.542969 155.023438 119.945312 147.035156 109.617188 " fill-opacity="1" fill-rule="nonzero"/></g></svg>`,
+  sprint: `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222.95999 229.92"><defs><clipPath id="3b8e3e6f99"><path d="M 0.0195312 0 L 222.691406 0 L 222.691406 222.671875 L 0.0195312 222.671875 Z M 0.0195312 0 " clip-rule="nonzero"/></clipPath><clipPath id="00c63a2961"><path d="M 17.023438 17.242188 L 205.835938 17.242188 L 205.835938 205.578125 L 17.023438 205.578125 Z M 17.023438 17.242188 " clip-rule="nonzero"/></clipPath><clipPath id="00e8cb57cb"><path d="M 111.429688 205.578125 C 59.507812 205.578125 17.261719 163.335938 17.261719 111.410156 C 17.261719 59.488281 59.507812 17.242188 111.429688 17.242188 C 163.355469 17.242188 205.597656 59.488281 205.597656 111.410156 C 205.597656 163.335938 163.355469 205.578125 111.429688 205.578125 Z M 111.429688 205.578125 " clip-rule="nonzero"/></clipPath><clipPath id="19610ca6da"><path d="M 0.0546875 0.242188 L 188.628906 0.242188 L 188.628906 188.578125 L 0.0546875 188.578125 Z M 0.0546875 0.242188 " clip-rule="nonzero"/></clipPath><clipPath id="a5ec60eee5"><path d="M 94.429688 188.578125 C 42.507812 188.578125 0.261719 146.335938 0.261719 94.410156 C 0.261719 42.488281 42.507812 0.242188 94.429688 0.242188 C 146.355469 0.242188 188.597656 42.488281 188.597656 94.410156 C 188.597656 146.335938 146.355469 188.578125 94.429688 188.578125 Z M 94.429688 188.578125 " clip-rule="nonzero"/></clipPath><clipPath id="963814f789"><rect x="0" width="189" y="0" height="189"/></clipPath><clipPath id="478f762fbe"><path d="M 15.011719 14.996094 L 207.695312 14.996094 L 207.695312 207.675781 L 15.011719 207.675781 Z M 15.011719 14.996094 " clip-rule="nonzero"/></clipPath><clipPath id="72963e6070"><path d="M 98.984375 52.480469 L 122.59375 52.480469 L 122.59375 143.171875 L 98.984375 143.171875 Z M 98.984375 52.480469 " clip-rule="nonzero"/></clipPath><clipPath id="f152b0477b"><path d="M 0.984375 0.480469 L 24.59375 0.480469 L 24.59375 91.171875 L 0.984375 91.171875 Z M 0.984375 0.480469 " clip-rule="nonzero"/></clipPath><clipPath id="6feec08d79"><rect x="0" width="25" y="0" height="92"/></clipPath><clipPath id="7637a08dd9"><path d="M 71.242188 52.480469 L 96.375 52.480469 L 96.375 143.230469 L 71.242188 143.230469 Z M 71.242188 52.480469 " clip-rule="nonzero"/></clipPath><clipPath id="5159893da9"><path d="M 96.277344 143.171875 L 96.277344 52.480469 L 79.324219 52.480469 C 74.878906 52.480469 71.242188 56.121094 71.242188 60.5625 L 71.242188 143.171875 Z M 96.277344 143.171875 " clip-rule="nonzero"/></clipPath><clipPath id="975db8bc4b"><path d="M 0.242188 0.480469 L 25.375 0.480469 L 25.375 91.230469 L 0.242188 91.230469 Z M 0.242188 0.480469 " clip-rule="nonzero"/></clipPath><clipPath id="7fbc246ce2"><path d="M 25.277344 91.171875 L 25.277344 0.480469 L 8.324219 0.480469 C 3.878906 0.480469 0.242188 4.121094 0.242188 8.5625 L 0.242188 91.171875 Z M 25.277344 91.171875 " clip-rule="nonzero"/></clipPath><clipPath id="aff9f9d235"><rect x="0" width="26" y="0" height="92"/></clipPath><clipPath id="91ff12e7a9"><path d="M 125.976562 52.480469 L 151.109375 52.480469 L 151.109375 143.234375 L 125.976562 143.234375 Z M 125.976562 52.480469 " clip-rule="nonzero"/></clipPath><clipPath id="fa67016d85"><path d="M 125.976562 143.171875 L 151.011719 143.171875 L 151.011719 60.5625 C 151.011719 56.121094 147.375 52.480469 142.929688 52.480469 L 125.976562 52.480469 Z M 125.976562 143.171875 " clip-rule="nonzero"/></clipPath><clipPath id="8696bd6fc6"><path d="M 0.976562 0.480469 L 26.109375 0.480469 L 26.109375 91.230469 L 0.976562 91.230469 Z M 0.976562 0.480469 " clip-rule="nonzero"/></clipPath><clipPath id="f014bdaee8"><path d="M 0.976562 91.171875 L 26.011719 91.171875 L 26.011719 8.5625 C 26.011719 4.121094 22.375 0.480469 17.929688 0.480469 L 0.976562 0.480469 Z M 0.976562 91.171875 " clip-rule="nonzero"/></clipPath><clipPath id="f6c9708720"><rect x="0" width="27" y="0" height="92"/></clipPath><clipPath id="48ba6b948f"><path d="M 98.984375 145.449219 L 122.976562 145.449219 L 122.976562 170 L 98.984375 170 Z M 98.984375 145.449219 " clip-rule="nonzero"/></clipPath><clipPath id="3bc8741d15"><path d="M 125.976562 145.449219 L 151.464844 145.449219 L 151.464844 170 L 125.976562 170 Z M 125.976562 145.449219 " clip-rule="nonzero"/></clipPath><clipPath id="75e2283737"><path d="M 71.242188 145.449219 L 96.734375 145.449219 L 96.734375 170 L 71.242188 170 Z M 71.242188 145.449219 " clip-rule="nonzero"/></clipPath></defs><g clip-path="url(#00c63a2961)"><g clip-path="url(#00e8cb57cb)"><g transform="matrix(1, 0, 0, 1, 17, 17)"><g clip-path="url(#963814f789)"><g clip-path="url(#19610ca6da)"><g clip-path="url(#a5ec60eee5)"><path fill="#1a3157" d="M 0.261719 0.242188 L 188.597656 0.242188 L 188.597656 188.578125 L 0.261719 188.578125 Z M 0.261719 0.242188 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#478f762fbe)"><path fill="#b2cebe" d="M 111.242188 14.996094 C 58.179688 14.996094 15.011719 58.164062 15.011719 111.222656 C 15.011719 164.28125 58.179688 207.449219 111.242188 207.449219 C 164.300781 207.449219 207.46875 164.28125 207.46875 111.222656 C 207.46875 58.164062 164.300781 14.996094 111.242188 14.996094 M 111.242188 19 C 162.175781 19 203.464844 60.289062 203.464844 111.222656 C 203.464844 162.15625 162.175781 203.445312 111.242188 203.445312 C 60.308594 203.445312 19.019531 162.15625 19.019531 111.222656 C 19.019531 60.289062 60.308594 19 111.242188 19 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#72963e6070)"><g transform="matrix(1, 0, 0, 1, 98, 52)"><g clip-path="url(#6feec08d79)"><g clip-path="url(#f152b0477b)"><path fill="#b2cebe" d="M 0.984375 0.480469 L 24.59375 0.480469 L 24.59375 91.140625 L 0.984375 91.140625 Z M 0.984375 0.480469 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g><g clip-path="url(#7637a08dd9)"><g clip-path="url(#5159893da9)"><g transform="matrix(1, 0, 0, 1, 71, 52)"><g clip-path="url(#aff9f9d235)"><g clip-path="url(#975db8bc4b)"><g clip-path="url(#7fbc246ce2)"><path fill="#b2cebe" d="M 0.242188 0.480469 L 25.277344 0.480469 L 25.277344 91.132812 L 0.242188 91.132812 Z M 0.242188 0.480469 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#91ff12e7a9)"><g clip-path="url(#fa67016d85)"><g transform="matrix(1, 0, 0, 1, 125, 52)"><g clip-path="url(#f6c9708720)"><g clip-path="url(#8696bd6fc6)"><g clip-path="url(#f014bdaee8)"><path fill="#b2cebe" d="M 0.976562 0.480469 L 26.011719 0.480469 L 26.011719 91.136719 L 0.976562 91.136719 Z M 0.976562 0.480469 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#48ba6b948f)"><path fill="#b2cebe" d="M 115.738281 163.527344 L 106.023438 163.527344 C 106.136719 162.585938 106.472656 161.699219 107.039062 160.871094 C 107.601562 160.039062 108.660156 159.058594 110.210938 157.929688 C 111.160156 157.238281 111.769531 156.714844 112.03125 156.355469 C 112.296875 155.996094 112.429688 155.652344 112.429688 155.332031 C 112.429688 154.984375 112.300781 154.6875 112.039062 154.4375 C 111.773438 154.191406 111.445312 154.066406 111.046875 154.066406 C 110.632812 154.066406 110.296875 154.195312 110.035156 154.449219 C 109.773438 154.707031 109.59375 155.15625 109.503906 155.800781 L 106.261719 155.542969 C 106.390625 154.648438 106.621094 153.949219 106.960938 153.449219 C 107.300781 152.945312 107.777344 152.5625 108.398438 152.292969 C 109.011719 152.023438 109.867188 151.890625 110.960938 151.890625 C 112.097656 151.890625 112.984375 152.019531 113.617188 152.273438 C 114.25 152.527344 114.75 152.917969 115.113281 153.449219 C 115.476562 153.976562 115.65625 154.566406 115.65625 155.222656 C 115.65625 155.917969 115.449219 156.585938 115.035156 157.222656 C 114.617188 157.855469 113.863281 158.550781 112.765625 159.3125 C 112.113281 159.753906 111.675781 160.0625 111.457031 160.242188 C 111.238281 160.417969 110.976562 160.648438 110.679688 160.9375 L 115.738281 160.9375 Z M 98.988281 169.96875 L 122.773438 169.96875 L 122.773438 145.449219 L 98.988281 145.449219 Z M 98.988281 169.96875 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#3bc8741d15)"><path fill="#b2cebe" d="M 142.179688 161.714844 C 141.824219 162.328125 141.3125 162.800781 140.644531 163.128906 C 139.972656 163.460938 139.097656 163.625 138.007812 163.625 C 136.945312 163.625 136.109375 163.503906 135.496094 163.257812 C 134.882812 163.015625 134.378906 162.65625 133.984375 162.183594 C 133.589844 161.714844 133.285156 161.121094 133.070312 160.410156 L 136.3125 159.988281 C 136.441406 160.628906 136.636719 161.074219 136.90625 161.320312 C 137.175781 161.566406 137.515625 161.6875 137.929688 161.6875 C 138.363281 161.6875 138.726562 161.535156 139.015625 161.222656 C 139.304688 160.910156 139.449219 160.492188 139.449219 159.972656 C 139.449219 159.441406 139.308594 159.03125 139.03125 158.738281 C 138.753906 158.449219 138.375 158.304688 137.898438 158.304688 C 137.640625 158.304688 137.292969 158.367188 136.847656 158.488281 L 137.011719 156.21875 C 137.191406 156.242188 137.335938 156.257812 137.433594 156.257812 C 137.859375 156.257812 138.214844 156.125 138.5 155.859375 C 138.78125 155.59375 138.921875 155.28125 138.921875 154.914062 C 138.921875 154.566406 138.816406 154.289062 138.605469 154.082031 C 138.394531 153.871094 138.101562 153.769531 137.730469 153.769531 C 137.347656 153.769531 137.035156 153.882812 136.796875 154.109375 C 136.558594 154.332031 136.398438 154.730469 136.3125 155.296875 L 133.246094 154.757812 C 133.5 153.800781 133.992188 153.070312 134.714844 152.558594 C 135.441406 152.050781 136.464844 151.792969 137.792969 151.792969 C 139.316406 151.792969 140.417969 152.074219 141.097656 152.628906 C 141.777344 153.1875 142.117188 153.886719 142.117188 154.726562 C 142.117188 155.222656 141.980469 155.671875 141.703125 156.070312 C 141.425781 156.472656 141.011719 156.824219 140.453125 157.125 C 140.902344 157.234375 141.25 157.359375 141.488281 157.507812 C 141.875 157.742188 142.175781 158.050781 142.390625 158.433594 C 142.605469 158.8125 142.714844 159.269531 142.714844 159.800781 C 142.714844 160.46875 142.539062 161.105469 142.179688 161.714844 M 125.976562 145.449219 L 125.976562 169.96875 L 143.089844 169.96875 C 147.574219 169.96875 151.246094 166.371094 151.246094 161.972656 L 151.246094 145.449219 Z M 125.976562 145.449219 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#75e2283737)"><path fill="#b2cebe" d="M 87.945312 163.527344 L 84.664062 163.527344 L 84.664062 155.902344 C 84.132812 156.296875 83.621094 156.617188 83.121094 156.863281 C 82.625 157.105469 82.003906 157.339844 81.257812 157.5625 L 81.257812 154.957031 C 82.359375 154.609375 83.214844 154.191406 83.828125 153.699219 C 84.4375 153.210938 84.914062 152.609375 85.261719 151.890625 L 87.945312 151.890625 Z M 71.246094 145.449219 L 71.246094 161.972656 C 71.246094 166.371094 74.917969 169.96875 79.40625 169.96875 L 96.515625 169.96875 L 96.515625 145.449219 Z M 71.246094 145.449219 " fill-opacity="1" fill-rule="nonzero"/></g></svg>`,
+  teknisk: `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222.95999 229.92"><defs><clipPath id="4be084469e"><path d="M 0.0195312 0 L 222.691406 0 L 222.691406 222.671875 L 0.0195312 222.671875 Z M 0.0195312 0 " clip-rule="nonzero"/></clipPath><clipPath id="4841a8ce43"><path d="M 17.023438 16.496094 L 205.835938 16.496094 L 205.835938 205 L 17.023438 205 Z M 17.023438 16.496094 " clip-rule="nonzero"/></clipPath><clipPath id="c3be4838d9"><path d="M 111.429688 204.828125 C 59.507812 204.828125 17.261719 162.585938 17.261719 110.660156 C 17.261719 58.738281 59.507812 16.496094 111.429688 16.496094 C 163.355469 16.496094 205.597656 58.738281 205.597656 110.660156 C 205.597656 162.585938 163.355469 204.828125 111.429688 204.828125 Z M 111.429688 204.828125 " clip-rule="nonzero"/></clipPath><clipPath id="e2cb29f687"><path d="M 0.0546875 0.496094 L 188.628906 0.496094 L 188.628906 188.890625 L 0.0546875 188.890625 Z M 0.0546875 0.496094 " clip-rule="nonzero"/></clipPath><clipPath id="b60458557b"><path d="M 94.429688 188.828125 C 42.507812 188.828125 0.261719 146.585938 0.261719 94.660156 C 0.261719 42.738281 42.507812 0.496094 94.429688 0.496094 C 146.355469 0.496094 188.597656 42.738281 188.597656 94.660156 C 188.597656 146.585938 146.355469 188.828125 94.429688 188.828125 Z M 94.429688 188.828125 " clip-rule="nonzero"/></clipPath><clipPath id="6e99ece723"><rect x="0" width="189" y="0" height="189"/></clipPath><clipPath id="f51ce3ec90"><path d="M 15.011719 14.996094 L 207.695312 14.996094 L 207.695312 207.675781 L 15.011719 207.675781 Z M 15.011719 14.996094 " clip-rule="nonzero"/></clipPath><clipPath id="a457243e4c"><path d="M 62.949219 143.902344 L 160.464844 143.902344 L 160.464844 155.945312 L 62.949219 155.945312 Z M 62.949219 143.902344 " clip-rule="nonzero"/></clipPath><clipPath id="4fc0e9f99d"><path d="M 64.195312 143.949219 L 159.261719 143.949219 C 159.925781 143.949219 160.464844 144.488281 160.464844 145.148438 L 160.464844 154.746094 C 160.464844 155.410156 159.925781 155.945312 159.261719 155.945312 L 64.195312 155.945312 C 63.535156 155.945312 62.996094 155.410156 62.996094 154.746094 L 62.996094 145.148438 C 62.996094 144.488281 63.535156 143.949219 64.195312 143.949219 Z M 64.195312 143.949219 " clip-rule="nonzero"/></clipPath><clipPath id="5009c1e9b2"><path d="M 0.949219 0.949219 L 98.464844 0.949219 L 98.464844 12.945312 L 0.949219 12.945312 Z M 0.949219 0.949219 " clip-rule="nonzero"/></clipPath><clipPath id="b7455e73db"><path d="M 2.195312 0.949219 L 97.261719 0.949219 C 97.925781 0.949219 98.464844 1.488281 98.464844 2.148438 L 98.464844 11.746094 C 98.464844 12.410156 97.925781 12.945312 97.261719 12.945312 L 2.195312 12.945312 C 1.535156 12.945312 0.996094 12.410156 0.996094 11.746094 L 0.996094 2.148438 C 0.996094 1.488281 1.535156 0.949219 2.195312 0.949219 Z M 2.195312 0.949219 " clip-rule="nonzero"/></clipPath><clipPath id="360c526850"><rect x="0" width="99" y="0" height="13"/></clipPath><clipPath id="b5c22eaa05"><path d="M 70.449219 121.410156 L 152.964844 121.410156 L 152.964844 133.453125 L 70.449219 133.453125 Z M 70.449219 121.410156 " clip-rule="nonzero"/></clipPath><clipPath id="9884869218"><path d="M 71.695312 121.457031 L 151.765625 121.457031 C 152.429688 121.457031 152.964844 121.996094 152.964844 122.65625 L 152.964844 132.253906 C 152.964844 132.917969 152.429688 133.453125 151.765625 133.453125 L 71.695312 133.453125 C 71.03125 133.453125 70.496094 132.917969 70.496094 132.253906 L 70.496094 122.65625 C 70.496094 121.996094 71.03125 121.457031 71.695312 121.457031 Z M 71.695312 121.457031 " clip-rule="nonzero"/></clipPath><clipPath id="c544bcc2fe"><path d="M 0.449219 0.410156 L 82.964844 0.410156 L 82.964844 12.453125 L 0.449219 12.453125 Z M 0.449219 0.410156 " clip-rule="nonzero"/></clipPath><clipPath id="4bae4a7bc5"><path d="M 1.695312 0.457031 L 81.765625 0.457031 C 82.429688 0.457031 82.964844 0.996094 82.964844 1.65625 L 82.964844 11.253906 C 82.964844 11.917969 82.429688 12.453125 81.765625 12.453125 L 1.695312 12.453125 C 1.03125 12.453125 0.496094 11.917969 0.496094 11.253906 L 0.496094 1.65625 C 0.496094 0.996094 1.03125 0.457031 1.695312 0.457031 Z M 1.695312 0.457031 " clip-rule="nonzero"/></clipPath><clipPath id="eb4cd971b4"><rect x="0" width="83" y="0" height="13"/></clipPath><clipPath id="4eee27a848"><path d="M 77.945312 101.167969 L 145.46875 101.167969 L 145.46875 113.210938 L 77.945312 113.210938 Z M 77.945312 101.167969 " clip-rule="nonzero"/></clipPath><clipPath id="59b2b406dc"><path d="M 79.191406 101.214844 L 144.269531 101.214844 C 144.929688 101.214844 145.46875 101.75 145.46875 102.414062 L 145.46875 112.011719 C 145.46875 112.671875 144.929688 113.210938 144.269531 113.210938 L 79.191406 113.210938 C 78.527344 113.210938 77.992188 112.671875 77.992188 112.011719 L 77.992188 102.414062 C 77.992188 101.75 78.527344 101.214844 79.191406 101.214844 Z M 79.191406 101.214844 " clip-rule="nonzero"/></clipPath><clipPath id="ec3a519635"><path d="M 0.992188 0.167969 L 68.46875 0.167969 L 68.46875 12.210938 L 0.992188 12.210938 Z M 0.992188 0.167969 " clip-rule="nonzero"/></clipPath><clipPath id="9342e15f42"><path d="M 2.191406 0.214844 L 67.269531 0.214844 C 67.929688 0.214844 68.46875 0.75 68.46875 1.414062 L 68.46875 11.011719 C 68.46875 11.671875 67.929688 12.210938 67.269531 12.210938 L 2.191406 12.210938 C 1.527344 12.210938 0.992188 11.671875 0.992188 11.011719 L 0.992188 1.414062 C 0.992188 0.75 1.527344 0.214844 2.191406 0.214844 Z M 2.191406 0.214844 " clip-rule="nonzero"/></clipPath><clipPath id="de7e1a48ec"><rect x="0" width="69" y="0" height="13"/></clipPath><clipPath id="d1a156072f"><path d="M 85.441406 83.175781 L 137.972656 83.175781 L 137.972656 95.21875 L 85.441406 95.21875 Z M 85.441406 83.175781 " clip-rule="nonzero"/></clipPath><clipPath id="6fae96261a"><path d="M 86.6875 83.222656 L 136.769531 83.222656 C 137.433594 83.222656 137.972656 83.757812 137.972656 84.421875 L 137.972656 94.015625 C 137.972656 94.679688 137.433594 95.21875 136.769531 95.21875 L 86.6875 95.21875 C 86.027344 95.21875 85.488281 94.679688 85.488281 94.015625 L 85.488281 84.421875 C 85.488281 83.757812 86.027344 83.222656 86.6875 83.222656 Z M 86.6875 83.222656 " clip-rule="nonzero"/></clipPath><clipPath id="4e897ebc4b"><path d="M 0.441406 0.175781 L 52.972656 0.175781 L 52.972656 12.21875 L 0.441406 12.21875 Z M 0.441406 0.175781 " clip-rule="nonzero"/></clipPath><clipPath id="093dd5f4e3"><path d="M 1.6875 0.222656 L 51.769531 0.222656 C 52.433594 0.222656 52.972656 0.757812 52.972656 1.421875 L 52.972656 11.015625 C 52.972656 11.679688 52.433594 12.21875 51.769531 12.21875 L 1.6875 12.21875 C 1.027344 12.21875 0.488281 11.679688 0.488281 11.015625 L 0.488281 1.421875 C 0.488281 0.757812 1.027344 0.222656 1.6875 0.222656 Z M 1.6875 0.222656 " clip-rule="nonzero"/></clipPath><clipPath id="2a4dbb9978"><rect x="0" width="53" y="0" height="13"/></clipPath><clipPath id="153893b68f"><path d="M 92.941406 66.679688 L 130.472656 66.679688 L 130.472656 78.722656 L 92.941406 78.722656 Z M 92.941406 66.679688 " clip-rule="nonzero"/></clipPath><clipPath id="0605040fc4"><path d="M 94.1875 66.726562 L 129.273438 66.726562 C 129.59375 66.726562 129.898438 66.851562 130.121094 67.078125 C 130.347656 67.304688 130.472656 67.609375 130.472656 67.925781 L 130.472656 77.523438 C 130.472656 77.839844 130.347656 78.144531 130.121094 78.371094 C 129.898438 78.597656 129.59375 78.722656 129.273438 78.722656 L 94.1875 78.722656 C 93.523438 78.722656 92.988281 78.183594 92.988281 77.523438 L 92.988281 67.925781 C 92.988281 67.265625 93.523438 66.726562 94.1875 66.726562 Z M 94.1875 66.726562 " clip-rule="nonzero"/></clipPath><clipPath id="a657ac1922"><path d="M 0.941406 0.695312 L 38.472656 0.695312 L 38.472656 12.722656 L 0.941406 12.722656 Z M 0.941406 0.695312 " clip-rule="nonzero"/></clipPath><clipPath id="879dfb82ad"><path d="M 2.1875 0.726562 L 37.273438 0.726562 C 37.59375 0.726562 37.898438 0.851562 38.121094 1.078125 C 38.347656 1.304688 38.472656 1.609375 38.472656 1.925781 L 38.472656 11.523438 C 38.472656 11.839844 38.347656 12.144531 38.121094 12.371094 C 37.898438 12.597656 37.59375 12.722656 37.273438 12.722656 L 2.1875 12.722656 C 1.523438 12.722656 0.988281 12.183594 0.988281 11.523438 L 0.988281 1.925781 C 0.988281 1.265625 1.523438 0.726562 2.1875 0.726562 Z M 2.1875 0.726562 " clip-rule="nonzero"/></clipPath><clipPath id="0f30cb47a8"><rect x="0" width="39" y="0" height="13"/></clipPath></defs><g clip-path="url(#4841a8ce43)"><g clip-path="url(#c3be4838d9)"><g transform="matrix(1, 0, 0, 1, 17, 16)"><g clip-path="url(#6e99ece723)"><g clip-path="url(#e2cb29f687)"><g clip-path="url(#b60458557b)"><path fill="#1a3157" d="M 0.261719 0.496094 L 188.597656 0.496094 L 188.597656 188.828125 L 0.261719 188.828125 Z M 0.261719 0.496094 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#f51ce3ec90)"><path fill="#b2cebe" d="M 111.242188 14.996094 C 58.179688 14.996094 15.011719 58.164062 15.011719 111.222656 C 15.011719 164.28125 58.179688 207.449219 111.242188 207.449219 C 164.300781 207.449219 207.46875 164.28125 207.46875 111.222656 C 207.46875 58.164062 164.300781 14.996094 111.242188 14.996094 M 111.242188 19 C 162.175781 19 203.464844 60.289062 203.464844 111.222656 C 203.464844 162.15625 162.175781 203.445312 111.242188 203.445312 C 60.308594 203.445312 19.019531 162.15625 19.019531 111.222656 C 19.019531 60.289062 60.308594 19 111.242188 19 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#a457243e4c)"><g clip-path="url(#4fc0e9f99d)"><g transform="matrix(1, 0, 0, 1, 62, 143)"><g clip-path="url(#360c526850)"><g clip-path="url(#5009c1e9b2)"><g clip-path="url(#b7455e73db)"><path fill="#b2cebe" d="M 0.996094 0.949219 L 98.464844 0.949219 L 98.464844 12.945312 L 0.996094 12.945312 Z M 0.996094 0.949219 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#b5c22eaa05)"><g clip-path="url(#9884869218)"><g transform="matrix(1, 0, 0, 1, 70, 121)"><g clip-path="url(#eb4cd971b4)"><g clip-path="url(#c544bcc2fe)"><g clip-path="url(#4bae4a7bc5)"><path fill="#b2cebe" d="M 0.496094 0.457031 L 82.964844 0.457031 L 82.964844 12.453125 L 0.496094 12.453125 Z M 0.496094 0.457031 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#4eee27a848)"><g clip-path="url(#59b2b406dc)"><g transform="matrix(1, 0, 0, 1, 77, 101)"><g clip-path="url(#de7e1a48ec)"><g clip-path="url(#ec3a519635)"><g clip-path="url(#9342e15f42)"><path fill="#b2cebe" d="M 0.992188 0.214844 L 68.46875 0.214844 L 68.46875 12.210938 L 0.992188 12.210938 Z M 0.992188 0.214844 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#d1a156072f)"><g clip-path="url(#6fae96261a)"><g transform="matrix(1, 0, 0, 1, 85, 83)"><g clip-path="url(#2a4dbb9978)"><g clip-path="url(#4e897ebc4b)"><g clip-path="url(#093dd5f4e3)"><path fill="#b2cebe" d="M 0.488281 0.222656 L 52.972656 0.222656 L 52.972656 12.21875 L 0.488281 12.21875 Z M 0.488281 0.222656 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#153893b68f)"><g clip-path="url(#0605040fc4)"><g transform="matrix(1, 0, 0, 1, 92, 66)"><g clip-path="url(#0f30cb47a8)"><g clip-path="url(#a657ac1922)"><g clip-path="url(#879dfb82ad)"><path fill="#b2cebe" d="M 0.988281 0.726562 L 38.472656 0.726562 L 38.472656 12.722656 L 0.988281 12.722656 Z M 0.988281 0.726562 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g></svg>`,
+  vertikal: `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222.95999 229.92"><defs><clipPath id="aa1ea3170b"><path d="M 0.0195312 0 L 222.691406 0 L 222.691406 222.671875 L 0.0195312 222.671875 Z M 0.0195312 0 " clip-rule="nonzero"/></clipPath><clipPath id="5856078e74"><path d="M 17.023438 17.242188 L 205.835938 17.242188 L 205.835938 205.816406 L 17.023438 205.816406 Z M 17.023438 17.242188 " clip-rule="nonzero"/></clipPath><clipPath id="7308ae2c12"><path d="M 111.429688 205.578125 C 59.507812 205.578125 17.261719 163.335938 17.261719 111.410156 C 17.261719 59.488281 59.507812 17.242188 111.429688 17.242188 C 163.355469 17.242188 205.597656 59.488281 205.597656 111.410156 C 205.597656 163.335938 163.355469 205.578125 111.429688 205.578125 Z M 111.429688 205.578125 " clip-rule="nonzero"/></clipPath><clipPath id="545b7d1497"><path d="M 0.0546875 0.242188 L 188.628906 0.242188 L 188.628906 188.609375 L 0.0546875 188.609375 Z M 0.0546875 0.242188 " clip-rule="nonzero"/></clipPath><clipPath id="96145492c2"><path d="M 94.429688 188.578125 C 42.507812 188.578125 0.261719 146.335938 0.261719 94.410156 C 0.261719 42.488281 42.507812 0.242188 94.429688 0.242188 C 146.355469 0.242188 188.597656 42.488281 188.597656 94.410156 C 188.597656 146.335938 146.355469 188.578125 94.429688 188.578125 Z M 94.429688 188.578125 " clip-rule="nonzero"/></clipPath><clipPath id="a91b80928a"><rect x="0" width="189" y="0" height="189"/></clipPath><clipPath id="b6e748c445"><path d="M 15.011719 14.996094 L 207.695312 14.996094 L 207.695312 207.675781 L 15.011719 207.675781 Z M 15.011719 14.996094 " clip-rule="nonzero"/></clipPath><clipPath id="8705925472"><path d="M 52.5 68.226562 L 170.210938 68.226562 L 170.210938 153.695312 L 52.5 153.695312 Z M 52.5 68.226562 " clip-rule="nonzero"/></clipPath></defs><g clip-path="url(#5856078e74)"><g clip-path="url(#7308ae2c12)"><g transform="matrix(1, 0, 0, 1, 17, 17)"><g clip-path="url(#a91b80928a)"><g clip-path="url(#545b7d1497)"><g clip-path="url(#96145492c2)"><path fill="#1a3157" d="M 0.261719 0.242188 L 188.597656 0.242188 L 188.597656 188.578125 L 0.261719 188.578125 Z M 0.261719 0.242188 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#b6e748c445)"><path fill="#b2cebe" d="M 111.242188 14.996094 C 58.179688 14.996094 15.011719 58.164062 15.011719 111.222656 C 15.011719 164.28125 58.179688 207.449219 111.242188 207.449219 C 164.300781 207.449219 207.46875 164.28125 207.46875 111.222656 C 207.46875 58.164062 164.300781 14.996094 111.242188 14.996094 M 111.242188 19 C 162.175781 19 203.464844 60.289062 203.464844 111.222656 C 203.464844 162.15625 162.175781 203.445312 111.242188 203.445312 C 60.308594 203.445312 19.019531 162.15625 19.019531 111.222656 C 19.019531 60.289062 60.308594 19 111.242188 19 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#8705925472)"><path fill="#b2cebe" d="M 122.890625 129.699219 L 122.890625 142.484375 L 117.1875 142.484375 L 117.1875 129.699219 L 106.675781 129.699219 L 120.039062 106.585938 L 133.402344 129.699219 Z M 169.191406 146.546875 L 125.578125 71.109375 C 123.355469 67.265625 119.71875 67.265625 117.496094 71.109375 L 100.472656 100.554688 C 98.25 104.398438 94.613281 104.398438 92.390625 100.554688 L 90.273438 96.890625 C 88.050781 93.046875 84.414062 93.046875 82.191406 96.890625 L 53.449219 146.601562 C 51.226562 150.449219 53.042969 153.59375 57.492188 153.59375 L 114.972656 153.59375 C 119.417969 153.59375 123.046875 153.582031 123.039062 153.566406 C 123.03125 153.550781 126.660156 153.539062 131.105469 153.539062 L 165.152344 153.539062 C 169.597656 153.539062 171.414062 150.390625 169.191406 146.546875 " fill-opacity="1" fill-rule="nonzero"/></g></svg>`,
+  utfor: `<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 222.95999 229.92"><defs><clipPath id="93e90d1512"><path d="M 0.0195312 0 L 222.691406 0 L 222.691406 222.671875 L 0.0195312 222.671875 Z M 0.0195312 0 " clip-rule="nonzero"/></clipPath><clipPath id="23904595da"><path d="M 17.023438 17.242188 L 205.835938 17.242188 L 205.835938 205.816406 L 17.023438 205.816406 Z M 17.023438 17.242188 " clip-rule="nonzero"/></clipPath><clipPath id="715977c25d"><path d="M 111.429688 205.578125 C 59.507812 205.578125 17.261719 163.335938 17.261719 111.410156 C 17.261719 59.488281 59.507812 17.242188 111.429688 17.242188 C 163.355469 17.242188 205.597656 59.488281 205.597656 111.410156 C 205.597656 163.335938 163.355469 205.578125 111.429688 205.578125 Z M 111.429688 205.578125 " clip-rule="nonzero"/></clipPath><clipPath id="119edf9fea"><path d="M 0.0546875 0.242188 L 188.628906 0.242188 L 188.628906 188.609375 L 0.0546875 188.609375 Z M 0.0546875 0.242188 " clip-rule="nonzero"/></clipPath><clipPath id="a2ecb680d2"><path d="M 94.429688 188.578125 C 42.507812 188.578125 0.261719 146.335938 0.261719 94.410156 C 0.261719 42.488281 42.507812 0.242188 94.429688 0.242188 C 146.355469 0.242188 188.597656 42.488281 188.597656 94.410156 C 188.597656 146.335938 146.355469 188.578125 94.429688 188.578125 Z M 94.429688 188.578125 " clip-rule="nonzero"/></clipPath><clipPath id="83f1828786"><rect x="0" width="189" y="0" height="189"/></clipPath><clipPath id="3b212f9b6f"><path d="M 15.011719 14.996094 L 207.695312 14.996094 L 207.695312 207.675781 L 15.011719 207.675781 Z M 15.011719 14.996094 " clip-rule="nonzero"/></clipPath><clipPath id="7b64b77c89"><path d="M 52.5 68.226562 L 170.210938 68.226562 L 170.210938 153.695312 L 52.5 153.695312 Z M 52.5 68.226562 " clip-rule="nonzero"/></clipPath></defs><g clip-path="url(#23904595da)"><g clip-path="url(#715977c25d)"><g transform="matrix(1, 0, 0, 1, 17, 17)"><g clip-path="url(#83f1828786)"><g clip-path="url(#119edf9fea)"><g clip-path="url(#a2ecb680d2)"><path fill="#1a3157" d="M 0.261719 0.242188 L 188.597656 0.242188 L 188.597656 188.578125 L 0.261719 188.578125 Z M 0.261719 0.242188 " fill-opacity="1" fill-rule="nonzero"/></g></g></g></g></g></g><g clip-path="url(#3b212f9b6f)"><path fill="#b2cebe" d="M 111.242188 14.996094 C 58.179688 14.996094 15.011719 58.164062 15.011719 111.222656 C 15.011719 164.28125 58.179688 207.449219 111.242188 207.449219 C 164.300781 207.449219 207.46875 164.28125 207.46875 111.222656 C 207.46875 58.164062 164.300781 14.996094 111.242188 14.996094 M 111.242188 19 C 162.175781 19 203.464844 60.289062 203.464844 111.222656 C 203.464844 162.15625 162.175781 203.445312 111.242188 203.445312 C 60.308594 203.445312 19.019531 162.15625 19.019531 111.222656 C 19.019531 60.289062 60.308594 19 111.242188 19 " fill-opacity="1" fill-rule="nonzero"/></g><g clip-path="url(#7b64b77c89)"><path fill="#b2cebe" d="M 120.035156 142.484375 L 106.675781 119.375 L 117.1875 119.375 L 117.1875 106.585938 L 122.890625 106.585938 L 122.890625 119.375 L 133.402344 119.375 Z M 169.191406 146.546875 L 125.578125 71.109375 C 123.355469 67.265625 119.71875 67.265625 117.496094 71.109375 L 100.472656 100.554688 C 98.25 104.398438 94.613281 104.398438 92.390625 100.554688 L 90.273438 96.890625 C 88.050781 93.046875 84.410156 93.046875 82.1875 96.890625 L 53.449219 146.601562 C 51.226562 150.449219 53.042969 153.59375 57.492188 153.59375 L 114.972656 153.59375 C 119.414062 153.59375 123.046875 153.582031 123.035156 153.566406 C 123.027344 153.550781 126.660156 153.539062 131.105469 153.539062 L 165.148438 153.539062 C 169.59375 153.539062 171.414062 150.390625 169.191406 146.546875 " fill-opacity="1" fill-rule="nonzero"/></g></svg>`,
+};
+const PROFILE_INFO = {
+  'Gateløper': 'Du er best når underlaget er flatt og hardt og farten skal holdes jevn. Rytme, løpsøkonomi og aerob kapasitet er dine sterkeste sider, mens store variasjoner i underlag og terreng koster deg mer enn andre.',
+  'Sprinter': 'Toppfart er våpenet ditt. Du skiller deg tydelig ut på den korteste etappen, der eksplosivitet og akselerasjon avgjør, men du er svakere når løypa blir lengre og krever mer utholdenhet.',
+  'Klatrer': 'Når det går bratt oppover drar du ifra. Du har en stor motor og sterke bein, og flytter kroppen effektivt i bratt terreng. Det er på Vertikal du skiller deg mest ut.',
+  'Tekniker': 'Du er best når rytmen brytes. Svinger, hinder og skiftende underlag er der du skiller deg ut, takket være en kombinasjon av god utholdenhet, koordinasjon, balanse og evnen til å lese terrenget raskt.',
+  'Utforløper': 'Du evner å slippe deg løs der andre bremser. Du tåler fart og støt nedover, har styrken til å holde kontrollen og navigere godt sammen med utholdenheten til å holde trykket hele veien ned.',
+  'Mellomdistanseløper': 'Du kombinerer høy toppfart med god aerob kapasitet. Sprint og Gate er dine sterkeste etapper, og du er best når farten er høy og du kan presse hele veien.',
+  'Langdistanseløper': 'Du har høy aerob kapasitet, god løpsøkonomi og mental styrke. Gate og Vertikal er dine sterkeste etapper, og du holder trykket over tid, også når løypa blir kupert.',
+  'Skyrunner': 'Du er hjemme i fjellet. Du er sterk oppover, nedover og i teknisk terreng, og du er best når løypa krever alt på en gang: Motor i bakken, kontroll nedover og flyt der underlaget varierer.',
+  'Allrounder': 'Du har ingen tydelig svake egenskaper. Prestasjonene dine er jevne på tvers av alle fem disiplinene, og det er nettopp det URC handler om: Den ultimate løperen er den som mestrer alt.',
+};
+// ===== Bedriftsside: data fra partner_page(slug, lenke) =====
+const STAGES = [
+  { key: 'gate', name: 'Gate' }, { key: 'sprint', name: 'Sprint' }, { key: 'teknisk', name: 'Teknisk' },
+  { key: 'vertikal', name: 'Vertikal' }, { key: 'utfor', name: 'Utfor' }];
+const SKILLS = [['UTH', 'UTH'], ['STR', 'STR'], ['OKO', 'ØKO'], ['FLX', 'FLX'], ['FRT', 'FRT'], ['MOT', 'MOT']];
+const JV = { svart: 'svart', rod: 'rod', bla: 'bla', gronn: 'gronn', gul: 'gul', hvit: 'hvit' };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nb = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
+const fmtMs = ms => { const cs = Math.round(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, r = cs % 100; return m + ':' + String(s).padStart(2, '0') + (r ? ',' + String(r).padStart(2, '0') : ''); };
+let _iconSeq = 0;
+function uniqIcon(svg) {
+  const sfx = '_i' + (_iconSeq++);
+  [...svg.matchAll(/id="([^"]+)"/g)].map(m => m[1]).forEach(id => { svg = svg.split('id="' + id + '"').join('id="' + id + sfx + '"').split('url(#' + id + ')').join('url(#' + id + sfx + ')'); });
+  return svg;
+}
+function jerseyIcon(v, size = 26) {
+  return `<svg class="jersey-ic" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="M8 3 L10.3 3 C10.3 4.6 13.7 4.6 13.7 3 L16 3 L20.5 6.6 L17.6 10.2 L16.6 9.2 L16.6 21 L7.4 21 L7.4 9.2 L6.4 10.2 L3.5 6.6 Z" fill="var(--${v}-d)" stroke="var(--${v}-l)" stroke-width="0.9" stroke-linejoin="round"/></svg>`;
+}
+const emptyJersey = size => `<svg class="jersey-ic" width="${size}" height="${size}" viewBox="0 0 24 24"><path d="M8 3 L10.3 3 C10.3 4.6 13.7 4.6 13.7 3 L16 3 L20.5 6.6 L17.6 10.2 L16.6 9.2 L16.6 21 L7.4 21 L7.4 9.2 L6.4 10.2 L3.5 6.6 Z" fill="none" stroke="var(--border)" stroke-width="1" stroke-linejoin="round"/></svg>`;
+function starSvg(color, size = 34) { return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="${color}" d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.8 5.9 21.4l1.5-6.8L2.2 9.9l6.9-.7z"/></svg>`; }
+function starsHTML(visual, size = 34) {
+  const base = STAGES.map(() => starSvg('var(--star-empty)', size)).join(''), fill = STAGES.map(() => starSvg('var(--gold)', size)).join('');
+  return `<div class="stars"><div class="srow base">${base}</div><div class="srow fill" style="width:${visual / 5 * 100}%">${fill}</div></div>`;
+}
+const visualOf = ur => Math.round((ur / 2) * 2) / 2;
+
+function toggleInfo(id) {
+  const p = document.getElementById(id), open = p.classList.contains('open');
+  document.querySelectorAll('.info-popup.open').forEach(x => x.classList.remove('open'));
+  if (!open) p.classList.add('open');
+}
+function setTheme(t) {
+  if (t === 'bla') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('urc-theme', t); } catch (e) { }
+}
+try { const t = localStorage.getItem('urc-theme'); if (t && t !== 'bla') document.documentElement.setAttribute('data-theme', t); } catch (e) { }
+function show(v) {
+  ['co', 'res', 'prof'].forEach(k => {
+    document.getElementById('view-' + k).classList.toggle('active', k === v);
+    document.getElementById('tab-' + k).classList.toggle('active', k === v);
+  });
+  try { history.replaceState(null, '', location.pathname + location.search + (v === 'co' ? '' : '#' + v)); } catch (e) { }
+}
+
+document.getElementById('brandMark').innerHTML = LOGO_SVG;
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+let D = null, evIdx = -1, G = 'K';
+
+// ---------- Fiktiv demobedrift (bare i demomodus, ingen ekte navn) ----------
+function demoPage() {
+  const names = [['Kari', 'Lie', 'K'], ['Nora', 'Berg', 'K'], ['Ida', 'Moen', 'K'], ['Ola', 'Dahl', 'M'], ['Per', 'Strand', 'M'], ['Jon', 'Haug', 'M'], ['Emil', 'Vik', 'M'], ['Siri', 'Lund', 'K']];
+  const base = { gate: [263000, 308000], sprint: [18000, 20500], teknisk: [196000, 225000], vertikal: [220000, 255000], utfor: [80000, 95000] };
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const mk = (g, i) => { const t = {}; STAGES.forEach(s => { t[s.key] = Math.round(base[s.key][g === 'M' ? 0 : 1] * (1.05 + rnd() * 0.6 + (s.key === 'vertikal' ? -0.05 : 0))); }); return { id: 'p' + g + i, gender: g, times: t }; };
+  const pool = [...Array(12)].map((_, i) => mk('M', i)).concat([...Array(9)].map((_, i) => mk('K', i)));
+  const rows = names.map((n, i) => { const p = pool[n[2] === 'M' ? i : 12 + i]; return { ...p, first_name: n[0], last_name: n[1] }; });
+  const win = {}; ['M', 'K'].forEach(g => { win[g] = {}; STAGES.forEach(s => { win[g][s.key] = Math.min(base[s.key][g === 'M' ? 0 : 1], ...pool.filter(p => p.gender === g).map(p => p.times[s.key])); }); });
+  const score = p => { const st = {}; let tot = 0; STAGES.forEach(s => { const w = win[p.gender][s.key], pts = Math.pow(w / p.times[s.key], 3) * 100, r = p.times[s.key] / w; tot += pts; st[s.key] = { time_ms: p.times[s.key], points: pts, winner_ms: w, jersey: r <= 1.1 ? 'svart' : r <= 1.25 ? 'rod' : r <= 1.5 ? 'bla' : r <= 1.75 ? 'gronn' : r <= 2 ? 'gul' : 'hvit' }; });
+    const P = k => st[k].points, sk = { UTH: .4 * P('gate') + .05 * P('teknisk') + .55 * P('vertikal'), STR: .35 * P('sprint') + .3 * P('vertikal') + .35 * P('utfor'), OKO: .65 * P('gate') + .25 * P('teknisk') + .1 * P('vertikal'), FLX: .6 * P('teknisk') + .4 * P('utfor'), FRT: .8 * P('sprint') + .05 * P('teknisk') + .15 * P('utfor'), MOT: .2 * P('gate') + .05 * P('sprint') + .25 * P('teknisk') + .3 * P('vertikal') + .2 * P('utfor') };
+    return { stages: st, total: tot, skills: sk, ur_score: Object.values(sk).reduce((a, b) => a + b, 0) / 60 }; };
+  const all = pool.map(p => ({ ...p, ...score(p) }));
+  ['M', 'K'].forEach(g => { const l = all.filter(p => p.gender === g).sort((a, b) => b.total - a.total); l.forEach((p, i) => p.rank_gender = i + 1); });
+  const avg = f => all.reduce((a, p) => a + f(p), 0) / all.length;
+  return { access: 'lenke', is_public: false,
+    partner: { name: 'Bedrift A', slogan: 'Vi løper sammen', description: 'Fiktiv demobedrift. Slik ser bedriftssiden ut når de ansatte har løpt en Mesterøkt: intern resultatliste, bedriftens samlede URC-profil, logo og lagbilde.', logo_path: null, team_photo_path: null },
+    events: [{ slug: 'demo', name: 'Mesterøkta 2026 · Trondheim', kind: 'mesterokt', venue: 'Skansen, Trondheim', stage_order: ['sprint', 'gate', 'teknisk', 'vertikal', 'utfor'], participants: all.length,
+      runners: rows.map(r => { const a = all.find(x => x.id === r.id); return { registration_id: r.id, first_name: r.first_name, last_name: r.last_name, nickname: null, gender: r.gender, total: a.total, rank_gender: a.rank_gender, stages_done: 5, complete: true, ur_score: a.ur_score, skills: a.skills, stages: a.stages }; }),
+      all: { stage_avg: Object.fromEntries(STAGES.map(s => [s.key, avg(p => p.stages[s.key].points)])), ur_avg: avg(p => p.ur_score),
+        skill_avg: Object.fromEntries(SKILLS.map(([k]) => [k, avg(p => p.skills[k])])), pool: all.map(p => ({ id: p.id, gender: p.gender, times: p.times })) } }] };
+}
+
+// ---------- Beregninger på tvers av øktene ----------
+function allRunners() { return D.events.flatMap((e, i) => e.runners.map(r => ({ ...r, _ev: i }))); }
+function weighted(fn) {  // snitt for alle på øktene, vektet med antall løpere fra bedriften per økt
+  let s = 0, w = 0;
+  D.events.forEach(e => { const n = e.runners.length, v = fn(e.all); if (n && v != null) { s += v * n; w += n; } });
+  return w ? s / w : null;
+}
+function runnerTypes() {
+  const out = {}; let pending = 0;
+  D.events.forEach(e => e.runners.forEach(r => {
+    if (!r.complete || !window.URCBeregning) return;
+    const t = URCBeregning.runnerType(e.all.pool, r.registration_id);
+    if (!t) return; if (t.pending) { pending++; return; }
+    out[t.type] = (out[t.type] || 0) + 1;
+  }));
+  return { counts: out, pending };
+}
+
+// ---------- Visning ----------
+function renderCo() {
+  const p = D.partner, rs = allRunners(), done = rs.filter(r => r.complete);
+  $('#coBadge').innerHTML = D.access === 'lenke' && !D.is_public ? '<span class="co-badge">Delt lenke · ikke offentlig</span>' : '';
+  $('#coLogo').innerHTML = p.logo_path ? `<img src="${esc(Portal.api.logoUrl(p.logo_path))}" alt="${esc(p.name)}">` : `<b>${esc(p.name)}</b>`;
+  $('#coName').textContent = p.name;
+  $('#coSlogan').textContent = p.slogan || '';
+  $('#coIntro').textContent = p.description || '';
+  $('#coPhoto').hidden = !p.team_photo_path;
+  if (p.team_photo_path) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(p.team_photo_path))}" alt="Lagbilde ${esc(p.name)}">`;
+  const urAvg = done.length ? done.reduce((a, r) => a + r.ur_score, 0) / done.length : null, urAll = weighted(a => a.ur_avg);
+  const best = rs.length ? rs.reduce((a, r) => r.rank_gender < a.rank_gender ? r : a) : null;
+  $('#coKpis').innerHTML = `
+    <div class="co-kpi"><b>${rs.length}</b><span>Løpere</span><small>${done.length} fullførte alle fem</small></div>
+    <div class="co-kpi"><b>${urAvg != null ? nb(urAvg, 2) : '–'}</b><span>Snitt UR-Score</span><small>${urAll != null ? 'Alle: ' + nb(urAll, 2) : ''}</small></div>
+    <div class="co-kpi"><b>${best ? best.rank_gender + '.' : '–'}</b><span>Beste plassering</span><small>${best ? esc(best.first_name + ' ' + best.last_name) : ''}</small></div>
+    <div class="co-kpi"><b>${D.events.length}</b><span>${D.events.length === 1 ? 'Økt' : 'Økter'}</span><small>${D.events.reduce((a, e) => a + e.participants, 0)} løpere totalt</small></div>`;
+  $('#coEvents').textContent = D.events.length ? 'Med på: ' + D.events.map(e => e.name).join(' · ') : '';
+}
+
+function renderRes() {
+  if (!D.events.length) { $('#resBody').innerHTML = '<div class="empty-state">Ingen resultater ennå.</div>'; return; }
+  $('#evPills').innerHTML = D.events.length > 1 ? `<button class="pill${evIdx < 0 ? ' active' : ''}" onclick="setEv(-1)">Alle økter</button>` + D.events.map((e, i) => `<button class="pill${i === evIdx ? ' active' : ''}" onclick="setEv(${i})">${esc(e.name)}</button>`).join('') : '';
+  const rs = (evIdx < 0 ? allRunners() : D.events[evIdx].runners.map(r => ({ ...r, _ev: evIdx }))).filter(r => r.gender === G);
+  const n = { K: 0, M: 0 }; (evIdx < 0 ? allRunners() : D.events[evIdx].runners).forEach(r => n[r.gender]++);
+  document.querySelectorAll('#gPills .pill').forEach(b => { b.classList.toggle('active', b.dataset.g === G); b.textContent = (b.dataset.g === 'K' ? 'Kvinner' : 'Menn') + ' · ' + n[b.dataset.g]; });
+  if (!rs.length) { $('#resBody').innerHTML = '<div class="empty-state">Ingen i denne klassen.</div>'; return; }
+  rs.sort((a, b) => b.total - a.total);
+  const order = (evIdx >= 0 && D.events[evIdx].stage_order.length ? D.events[evIdx].stage_order : STAGES.map(s => s.key));
+  const name = k => STAGES.find(s => s.key === k).name;
+  let html = `<table class="rlist"><thead><tr><th></th><th>Deltaker</th><th style="text-align:right">Total</th>
+    ${order.map(k => `<th class="st-col" title="${name(k)}"><span class="st-ic">${uniqIcon(STAGE_ICONS[k])}</span></th>`).join('')}
+    <th>Stjerner</th><th style="text-align:center">I økta</th><th></th></tr></thead><tbody>`;
+  rs.forEach((r, i) => {
+    const rank = 1 + rs.filter(x => x.total > r.total).length;
+    const id = 'd' + i;
+    html += `<tr class="prow" onclick="toggleDetail('${id}')">
+      <td class="rank ${rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : ''}">${rank}</td>
+      <td><span class="rname">${esc(r.first_name + ' ' + r.last_name)}${r.nickname ? `<i>«${esc(r.nickname)}»</i>` : ''}</span>${evIdx < 0 && D.events.length > 1 ? `<div style="font-size:12px;color:var(--muted)">${esc(D.events[r._ev].name)}</div>` : ''}</td>
+      <td class="rtotal">${nb(r.total / 5)}</td>
+      ${order.map(k => { const s = (r.stages || {})[k]; return `<td class="st-col">${s && s.jersey ? jerseyIcon(JV[s.jersey] || 'hvit', 16) : emptyJersey(16)}</td>`; }).join('')}
+      <td class="rstars">${r.complete ? starsHTML(visualOf(r.ur_score), 22) : '<span style="color:var(--muted)">–</span>'}</td>
+      <td class="ovr" title="Plass i hovedlista for økta">${r.rank_gender}.</td>
+      <td><span class="chev">▸</span></td></tr>
+      <tr class="detail" id="detail-${id}" style="display:none"><td colspan="12"><div class="detail-inner">${order.map(k => {
+        const s = (r.stages || {})[k];
+        return `<div class="stagechip"><span class="sc-stage">${name(k)}</span><span class="sc-tp"><span class="sc-time">${s && s.time_ms ? fmtMs(s.time_ms) : '–'}</span><span class="sc-pts">${s && s.points != null ? nb(s.points) + ' p' : '–'}</span></span></div>`;
+      }).join('')}</div></td></tr>`;
+  });
+  $('#resBody').innerHTML = html + '</tbody></table>';
+}
+function toggleDetail(id) {
+  const row = document.getElementById('detail-' + id), open = row.style.display === 'none';
+  row.style.display = open ? 'table-row' : 'none'; row.previousElementSibling.classList.toggle('open', open);
+}
+function setG(g) { G = g; renderRes(); }
+function setEv(i) { evIdx = i; renderRes(); }
+
+function renderProf() {
+  const rs = allRunners(), done = rs.filter(r => r.complete);
+  // Snittpoeng per etappe for bedriften og for alle
+  const coAvg = {}, allAvg = {};
+  STAGES.forEach(s => {
+    const v = rs.map(r => (r.stages || {})[s.key]).filter(x => x && x.points != null).map(x => x.points);
+    coAvg[s.key] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    allAvg[s.key] = weighted(a => a.stage_avg && a.stage_avg[s.key]);
+  });
+  const diff = Object.fromEntries(STAGES.map(s => [s.key, coAvg[s.key] != null && allAvg[s.key] != null ? coAvg[s.key] - allAvg[s.key] : null]));
+  const sk = Object.fromEntries(SKILLS.map(([k]) => [k, done.length ? done.reduce((a, r) => a + r.skills[k], 0) / done.length : null]));
+  const skAll = Object.fromEntries(SKILLS.map(([k]) => [k, weighted(a => a.skill_avg && a.skill_avg[k])]));
+  const ur = done.length ? done.reduce((a, r) => a + r.ur_score, 0) / done.length : null, urAll = weighted(a => a.ur_avg);
+  const p = D.partner;
+  // Bedriftens Stat Card
+  $('#coCard').innerHTML = `<div class="sc-head"><div class="sc-tag">Stat Card</div>
+      <div class="sc-logo">${LOGO_SVG}</div><div class="sc-name">${esc(p.name)}</div>
+      <div class="sc-sport">${done.length} løpere med alle fem etapper</div></div>
+    <div class="sc-stages">${STAGES.map(s => `<div class="sc-stagecell"><div class="sc-stageicon">${uniqIcon(STAGE_ICONS[s.key])}</div>
+      <div class="sc-stagejersey" style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px">${coAvg[s.key] != null ? nb(coAvg[s.key], 0) : '–'}</div></div>`).join('')}</div>
+    <div class="sc-skillhead"><span>Ferdigheter (snitt)</span>
+      <span class="info-wrap"><button class="info-btn" onclick="toggleInfo('info-skills')" aria-label="Hva betyr forkortelsene?">i</button>
+      <span class="info-popup" id="info-skills">UTH = Utholdenhet · STR = Styrke · ØKO = Løpsøkonomi · FLX = Fleksibilitet · FRT = Fart · MOT = Motstandsevne. Tallet i grått er snittet for alle.</span></span></div>
+    <div class="sc-skills">${SKILLS.map(([k, ab]) => `<div class="skill"><div class="skill-top"><span class="skill-name"><b>${ab}</b><span class="co-cmp">${skAll[k] != null ? nb(skAll[k]) : ''}</span></span><span class="skill-val">${sk[k] != null ? nb(sk[k]) : '–'}</span></div>
+      <div class="bar"><span style="width:${Math.min(100, sk[k] || 0)}%"></span></div></div>`).join('')}</div>
+    <div class="urrow"><span class="lbl">UR-Score</span><span class="urval">${ur != null ? nb(ur, 2) : '–'}</span></div>
+    ${ur != null ? `<div class="starwrap">${starsHTML(visualOf(ur))}</div>` : ''}
+    <div class="sc-foot">${urAll != null ? 'Snitt for alle: ' + nb(urAll, 2) + ' · ' : ''}@urc.sports</div>`;
+  // Styrker og svakheter
+  const max = Math.max(5, ...Object.values(diff).filter(v => v != null).map(Math.abs));
+  $('#coSw').innerHTML = STAGES.map(s => { const d = diff[s.key]; if (d == null) return ''; const w = Math.abs(d) / max * 50;
+    return `<div class="co-swrow"><span class="st-ic">${uniqIcon(STAGE_ICONS[s.key])}</span><span class="lab">${s.name}</span>
+      <div class="co-dev"><div class="mid"></div><div class="val" style="${d >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${d >= 0 ? 'var(--sage)' : '#e08080'}"></div></div>
+      <span class="num ${d >= 0 ? 'co-pos' : 'co-neg'}">${d >= 0 ? '+' : '−'}${nb(Math.abs(d))}</span></div>`; }).join('');
+  const valid = STAGES.filter(s => diff[s.key] != null).sort((a, b) => diff[b.key] - diff[a.key]);
+  $('#coVerdict').innerHTML = valid.length ? `<div><span>Styrke</span><b>${valid[0].name}</b></div><div><span>Svakhet</span><b>${valid[valid.length - 1].name}</b></div>` : '';
+  // Løpertyper
+  const { counts, pending } = runnerTypes(), tot = Object.values(counts).reduce((a, b) => a + b, 0);
+  $('#coTypes').innerHTML = tot ? Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([t, c]) => `<div class="co-trow"><span>${esc(t)}</span><div class="bar"><span style="width:${c / tot * 100}%"></span></div><b>${c}</b></div>`).join('')
+    : `<div class="empty-state" style="padding:14px">${pending ? 'Løpertypene vises når minst 10 har fullført økta.' : 'Ingen løpere med alle fem etapper ennå.'}</div>`;
+}
+
+(async function init() {
+  Portal.ready();  // portal.js skjuler sider til de er klare
+  try {
+    const slug = qs.get('p');
+    if (Portal.DEMO && (!slug || slug === 'demo')) D = demoPage();
+    else if (!slug) D = null;
+    else D = await Portal.api.partnerPage(slug, qs.get('k'));
+  } catch (e) { D = null; console.error(e); }
+  if (!D) {
+    $('#msg').innerHTML = `<h2>Fant ikke bedriftssiden</h2><p class="sub">Lenken kan være feil eller utløpt, eller siden er ikke delt ennå. Spør kontaktpersonen i bedriften om en ny lenke.</p>`;
+    return;
+  }
+  $('#msg').hidden = true; $('#tabs').hidden = false;
+  document.title = D.partner.name + ' · Mesterøkta · URC';
+  renderCo(); renderRes(); renderProf();
+  if (!D.events.some(e => e.runners.some(r => r.gender === 'K'))) G = 'M';
+  renderRes();
+  show(['res', 'prof'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'co');
+})();
+
+</script>
+</body>
+</html>

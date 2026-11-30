@@ -284,6 +284,37 @@
       if (DEMO || !path) return;
       must(await sb.storage.from('event-files').remove([path]));
     },
+    // ---------- Bedriftsside (partnerside med intern resultatliste) ----------
+    // Åpen funksjon: virker uten innlogging når lenken (k) er riktig eller siden er offentlig
+    async partnerPage(slug, token) {
+      if (!sb) return null;
+      return must(await sb.rpc('partner_page', { p_slug: slug, p_token: token || null }));
+    },
+    async partnerPageSettings(pid) {
+      if (DEMO) return store.get('demo-ppage:' + pid, { partner_id: pid, token: 'demo', is_public: false, team_photo_path: null });
+      const row = must(await sb.from('partner_pages').select('*').eq('partner_id', pid).maybeSingle());
+      return row || must(await sb.from('partner_pages').insert({ partner_id: pid }).select().single());
+    },
+    async updatePartnerPage(pid, patch) {
+      if (DEMO) { const r = { ...(await api.partnerPageSettings(pid)), ...patch }; store.set('demo-ppage:' + pid, r); return r; }
+      return must(await sb.from('partner_pages').update(patch).eq('partner_id', pid).select().single());
+    },
+    async newPartnerPageToken(pid) {
+      if (DEMO) return 'demo';
+      return must(await sb.rpc('partner_page_new_token', { p_partner: pid }));
+    },
+    async uploadTeamPhoto(pid, file) {
+      const ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[file.type];
+      if (!ext) throw new Error('Bruk PNG, JPG eller WebP');
+      if (file.size > 2 * 1024 * 1024) throw new Error('Bildet kan være maks 2 MB. Lagre det i lavere oppløsning først.');
+      if (DEMO) return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const path = pid + '/lag-' + Date.now() + '.' + ext;
+      must(await sb.storage.from('partner-logos').upload(path, file, { contentType: file.type, upsert: false }));
+      return path;
+    },
+    partnerPageUrl(slug, token) {
+      return (DEMO ? 'https://portal.urcsports.no' : location.origin) + '/bedrift?p=' + encodeURIComponent(slug) + (token ? '&k=' + token : '');
+    },
     // ---------- Grupper (bedrift, klubb) ----------
     async allGroups() {
       if (DEMO) return demo.groups();

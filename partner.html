@@ -63,6 +63,14 @@
 .li select{width:auto}
 .switch{display:flex;gap:10px;align-items:center;cursor:pointer}
 .switch input{width:20px;height:20px}
+.cpage{margin-top:28px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.cpage .linkrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cpage .linkrow input{flex:1;min-width:240px;font-family:var(--f-mono);font-size:13px}
+.team-up{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center}
+.team-box{width:220px;aspect-ratio:16/10;border-radius:10px;border:1px dashed var(--line-2);display:grid;place-items:center;overflow:hidden;background:var(--bg-2)}
+.team-box img{width:100%;height:100%;object-fit:cover}
+.team-box .ph{color:var(--dim);font-size:12px;text-align:center;padding:8px}
+@media (max-width:640px){.team-up{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -129,6 +137,32 @@
         <p class="tip">Eksempel på et innlegg i URCs kanaler. Logoen vises også i partnerrekka på mørk og lys bakgrunn, så sjekk at den er lesbar på begge.</p>
       </aside>
     </div>
+
+    <section class="card cpage" id="cpage" hidden>
+      <div>
+        <div class="eyebrow">Mesterøkta</div>
+        <h3 style="margin-top:6px">Bedriftsside</h3>
+        <p class="help" style="font-size:14px;color:var(--muted);max-width:70ch">Egen side med logo, tekst og lagbilde, den interne resultatlista fra Mesterøktene dere er med på, og bedriftens samlede URC-profil. Del lenken med de ansatte. Siden er ikke listet noe sted før dere gjør den offentlig.</p>
+      </div>
+      <div class="linkrow">
+        <input id="cLink" readonly aria-label="Lenke til bedriftssiden">
+        <button class="btn primary" type="button" id="cCopy">Kopier lenke</button>
+        <a class="btn" id="cOpen" target="_blank" rel="noopener">Åpne siden</a>
+      </div>
+      <label class="switch"><input type="checkbox" id="cPublic"> <span><b>Offentlig</b>: Alle kan se siden uten lenken, og URC kan vise den på urcsports.no. Bare økter som selv er offentlige vises da.</span></label>
+      <div>
+        <b>Lagbilde</b>
+        <div class="team-up" style="margin-top:10px">
+          <div class="team-box" id="teamBox"><span class="ph">Ingen lagbilde ennå</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="btn" id="teamBtn" style="align-self:flex-start">Last opp lagbilde<input type="file" id="fTeam" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <span class="help">Bildet blir automatisk skalert ned. Bildet kan åpnes av alle som har bildeadressen, også før siden er offentlig.</span>
+          </div>
+        </div>
+      </div>
+      <div class="linkrow"><button class="btn sm" type="button" id="cNew">Lag ny lenke</button><span class="help">Den gamle lenken slutter å virke. Bruk dette hvis lenken er delt med noen som ikke skal se siden.</span></div>
+      <div id="cMsg" class="flash" hidden></div>
+    </section>
 
     <section class="card admin" id="admin" hidden>
       <h3><span class="chip gold">URC-admin</span>Administrasjon</h3>
@@ -229,6 +263,53 @@
       catch (e) { flash($('#msg'), 'Kunne ikke lagre: ' + (e.message || e), 'err'); }
       $('#save').disabled = false;
     });
+
+
+    // ---- Bedriftsside (bedriften selv og URC) ----
+    const isMember = !admin && canEdit;
+    if (admin || isMember) {
+      $('#cpage').hidden = false;
+      let pg = await P.api.partnerPageSettings(p.id);
+      const renderPage = () => {
+        const url = P.api.partnerPageUrl(p.slug, pg.token);
+        $('#cLink').value = url; $('#cOpen').href = P.DEMO ? 'bedrift.html?p=demo' : url;
+        $('#cPublic').checked = !!pg.is_public;
+        $('#teamBox').innerHTML = pg.team_photo_path ? `<img src="${esc(P.api.logoUrl(pg.team_photo_path))}" alt="Lagbilde">` : '<span class="ph">Ingen lagbilde ennå</span>';
+      };
+      renderPage();
+      $('#cCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#cLink').value); flash($('#cMsg'), 'Lenken er kopiert.', 'ok'); } catch (e) { $('#cLink').select(); flash($('#cMsg'), 'Marker og kopier lenken.', ''); } };
+      $('#cPublic').onchange = async () => {
+        try { pg = await P.api.updatePartnerPage(p.id, { is_public: $('#cPublic').checked }); renderPage(); flash($('#cMsg'), pg.is_public ? 'Bedriftssiden er offentlig.' : 'Bedriftssiden vises nå bare for de som har lenken.', 'ok'); }
+        catch (e) { $('#cPublic').checked = !$('#cPublic').checked; flash($('#cMsg'), 'Kunne ikke endre: ' + (e.message || e), 'err'); }
+      };
+      $('#cNew').onclick = async () => {
+        if (!confirm('Lage ny lenke? Den gamle lenken slutter å virke for alle som har den.')) return;
+        try { pg.token = await P.api.newPartnerPageToken(p.id); renderPage(); flash($('#cMsg'), 'Ny lenke er laget. Del den på nytt.', 'ok'); }
+        catch (e) { flash($('#cMsg'), 'Kunne ikke lage ny lenke: ' + (e.message || e), 'err'); }
+      };
+      // Skalerer ned store bilder i nettleseren før opplasting (maks 1800 px, JPEG)
+      const shrink = file => new Promise((res, rej) => {
+        if (file.size < 1.5 * 1024 * 1024 && file.type !== 'image/png') return res(file);
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+          const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+          c.toBlob(b => b ? res(new File([b], 'lagbilde.jpg', { type: 'image/jpeg' })) : rej(new Error('Kunne ikke lese bildet')), 'image/jpeg', 0.85);
+        };
+        img.onerror = () => rej(new Error('Kunne ikke lese bildet')); img.src = url;
+      });
+      $('#fTeam').addEventListener('change', async () => {
+        const f = $('#fTeam').files[0]; if (!f) return;
+        flash($('#cMsg'), 'Laster opp …');
+        try {
+          const path = await P.api.uploadTeamPhoto(p.id, await shrink(f));
+          pg = await P.api.updatePartnerPage(p.id, { team_photo_path: path }); renderPage();
+          flash($('#cMsg'), 'Lagbildet er lastet opp.', 'ok');
+        } catch (e) { flash($('#cMsg'), 'Kunne ikke laste opp: ' + (e.message || e), 'err'); }
+        $('#fTeam').value = '';
+      });
+    }
 
     if (admin) {
       $('#admin').hidden = false;
