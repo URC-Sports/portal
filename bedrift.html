@@ -665,12 +665,12 @@ function runnerTypes() {
 function renderCo() {
   const p = D.partner, rs = allRunners(), done = rs.filter(r => r.complete);
   $('#coBadge').innerHTML = D.access === 'lenke' && !D.is_public ? '<span class="co-badge">Delt lenke · ikke offentlig</span>' : '';
-  $('#coLogo').innerHTML = p.logo_path ? `<img src="${esc(Portal.api.logoUrl(p.logo_path))}" alt="${esc(p.name)}">` : `<b>${esc(p.name)}</b>`;
+  $('#coLogo').innerHTML = p.logo_path ? `<img src="${esc(Portal.api.logoUrl(p.logo_path, D.bucket))}" alt="${esc(p.name)}">` : `<b>${esc(p.name)}</b>`;
   $('#coName').textContent = p.name;
   $('#coSlogan').textContent = p.slogan || '';
   $('#coIntro').textContent = p.description || '';
   $('#coPhoto').hidden = !p.team_photo_path; $('#coTop').classList.toggle('nophoto', !p.team_photo_path);
-  if (p.team_photo_path) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(p.team_photo_path))}" alt="Lagbilde ${esc(p.name)}">`;
+  if (p.team_photo_path) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(p.team_photo_path, D.bucket))}" alt="Lagbilde ${esc(p.name)}">`;
   const urAvg = done.length ? done.reduce((a, r) => a + r.ur_score, 0) / done.length : null, urAll = weighted(a => a.ur_avg);
   const best = rs.length ? rs.reduce((a, r) => r.rank_gender < a.rank_gender ? r : a) : null;
   $('#coKpis').innerHTML = `
@@ -678,7 +678,9 @@ function renderCo() {
     <div class="co-kpi"><b>${urAvg != null ? nb(urAvg, 2) : '–'}</b><span>Snitt UR-Score</span><small>${urAll != null ? 'Alle: ' + nb(urAll, 2) : ''}</small></div>
     <div class="co-kpi"><b>${best ? best.rank_gender + '.' : '–'}</b><span>Beste plassering</span><small>${best ? esc(best.first_name + ' ' + best.last_name) : ''}</small></div>
     <div class="co-kpi"><b>${D.events.length}</b><span>${D.events.length === 1 ? 'Økt' : 'Økter'}</span><small>${D.events.reduce((a, e) => a + e.participants, 0)} løpere totalt</small></div>`;
-  $('#coEvents').textContent = D.events.length ? 'Med på: ' + D.events.map(e => e.name).join(' · ') : '';
+  // Økter gruppa var med på, med partneren som sto bak økta (vert, leder)
+  const TIER = { vert: 'Vert', leder: 'Leder', partner: 'Partner', hovedpartner: 'Hovedpartner', leverandor: 'Leverandør' };
+  $('#coEvents').innerHTML = D.events.length ? 'Med på: ' + D.events.map(e => esc(e.name) + ((e.partners || []).length ? ` <span style="color:var(--muted)">(${e.partners.map(x => (TIER[x.tier] || 'Partner') + ': ' + esc(x.name)).join(', ')})</span>` : '')).join(' · ') : '';
 }
 
 function renderRes() {
@@ -764,17 +766,19 @@ function renderProf() {
 (async function init() {
   Portal.ready();  // portal.js skjuler sider til de er klare
   try {
-    const slug = qs.get('p');
-    if (Portal.DEMO && (!slug || slug === 'demo')) D = demoPage();
+    const slug = qs.get('p'), gslug = qs.get('g');
+    if (Portal.DEMO && (!slug || slug === 'demo') && !gslug) D = demoPage();
+    else if (gslug) D = await Portal.api.groupPage(gslug, qs.get('k'));
     else if (!slug) D = null;
     else D = await Portal.api.partnerPage(slug, qs.get('k'));
   } catch (e) { D = null; console.error(e); }
   if (!D) {
-    $('#msg').innerHTML = `<h2>Fant ikke bedriftssiden</h2><p class="sub">Lenken kan være feil eller utløpt, eller siden er ikke delt ennå. Spør kontaktpersonen i bedriften om en ny lenke.</p>`;
+    $('#msg').innerHTML = `<h2>Fant ikke siden</h2><p class="sub">Lenken kan være feil eller utløpt, eller siden er ikke delt ennå. Spør kontaktpersonen i bedriften om en ny lenke.</p>`;
     return;
   }
   $('#msg').hidden = true; $('#tabs').hidden = false;
   document.title = D.partner.name + ' · Mesterøkta · URC';
+  $('#tab-co').textContent = ({ klubb: 'Klubben', annet: 'Gruppa' })[D.partner.kind] || 'Bedriften';
   renderCo(); renderRes(); renderProf();
   if (!D.events.some(e => e.runners.some(r => r.gender === 'K'))) G = 'M';
   renderRes();

@@ -71,6 +71,7 @@
 .ptbl td.d{font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
 .ptbl td.go{text-align:right}
 .ptbl td.go a{color:var(--sage);font-weight:600;font-size:14px}
+.ptbl tr.sub td{background:var(--bg-2);font-size:13px}
 </style>
 </head>
 <body>
@@ -148,18 +149,41 @@
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
     const all = events.filter(e => e.role);
-    const mine = all.filter(e => !P.isPast(e));
+    const mine = all.filter(e => !P.isPast(e) && !(admin && e.series_id));  // Mesterøkter settes opp i Mesterøkta-modulen
     const past = all.filter(e => P.isPast(e)).sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '') || a.name.localeCompare(b.name, 'nb'));
-    let pastKind = '';
+    let pastKind = '', openSeries = new Set();
+    // Økter i samme sesong vises som én rad (Mesterøkta Trondheim · 2026) som kan foldes ut til øktdatoene
+    const seriesList = past.some(e => e.series_id) ? await P.api.allSeries().catch(() => []) : [];
+    const yearOf = e => e.event_date ? e.event_date.slice(0, 4) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1];
+    const pastRows = [];
+    past.forEach(e => {
+      const se = e.series_id && seriesList.find(x => x.id === e.series_id);
+      if (!se) { pastRows.push({ kind: e.kind, name: e.name, venue: e.venue, when: e.event_date ? P.fmtDate(e.event_date) : yearOf(e), sort: e.event_date || yearOf(e) + '-00', ev: e, pub: e.is_public }); return; }
+      let r = pastRows.find(x => x.series && x.series.id === se.id);
+      if (!r) pastRows.push(r = { kind: se.kind, name: se.name, venue: e.venue, when: String(se.season), sort: se.season + '-99', series: se, list: [], pub: se.is_public });
+      r.list.push(e);
+    });
+    pastRows.sort((a, b) => b.sort.localeCompare(a.sort) || a.name.localeCompare(b.name, 'nb'));
     function renderPast() {
-      const kinds = [...new Set(past.map(e => e.kind).filter(Boolean))];
+      const kinds = [...new Set(pastRows.map(e => e.kind).filter(Boolean))];
       $('#pastFilter').innerHTML = kinds.length > 1 ? [['', 'Alle'], ...kinds.map(k => [k, P.KIND_LABEL[k] || k])]
-        .map(([k, t]) => `<button type="button" data-kind="${k}" class="${k === pastKind ? 'on' : ''}">${t} · ${past.filter(e => !k || e.kind === k).length}</button>`).join('') : '';
+        .map(([k, t]) => `<button type="button" data-kind="${k}" class="${k === pastKind ? 'on' : ''}">${t} · ${pastRows.filter(e => !k || e.kind === k).length}</button>`).join('') : '';
       $('#pastFilter').querySelectorAll('button').forEach(b => b.onclick = () => { pastKind = b.dataset.kind; renderPast(); });
-      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Dato</th><th></th></tr></thead><tbody>` + past.filter(e => !pastKind || e.kind === pastKind).map(e => `<tr>
-        <td><a href="${P.href(e.slug)}">${P.esc(e.name)}</a>${e.is_public ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>'}</td>
-        <td>${P.KIND_LABEL[e.kind] || ''}</td><td>${P.esc(e.venue || '')}</td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1] || ''}</td>
-        <td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>';
+      const hidden = pub => pub ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>';
+      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` + pastRows.filter(r => !pastKind || r.kind === pastKind).map(r => {
+        if (!r.series || r.list.length === 1) {
+          const e = r.ev || r.list[0];
+          return `<tr><td><a href="${P.href(e.slug)}">${P.esc(r.name)}</a>${hidden(r.pub)}</td><td>${P.KIND_LABEL[r.kind] || ''}</td><td>${P.esc(r.venue || '')}</td>
+            <td class="d">${r.series && e.event_date ? P.fmtDate(e.event_date) : r.when}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`;
+        }
+        const on = openSeries.has(r.series.id);
+        return `<tr><td><a href="#" data-ser="${r.series.id}">${on ? '▾' : '▸'} ${P.esc(r.name)}</a>${hidden(r.pub)} <span class="muted" style="font-size:13px">${r.list.length} økter</span></td>
+            <td>${P.KIND_LABEL[r.kind] || ''}</td><td>${P.esc(r.venue || '')}</td><td class="d">${r.when}</td>
+            <td class="go">${admin ? `<a href="${P.page('mesterokta')}?s=${encodeURIComponent(r.series.slug)}">Sesongliste →</a>` : ''}</td></tr>` +
+          (on ? r.list.slice().sort((a, b) => (a.event_date || '').localeCompare(b.event_date || '')).map(e => `<tr class="sub"><td style="padding-left:34px"><a href="${P.href(e.slug)}">${e.event_date ? P.fmtDate(e.event_date) : P.esc(e.name)}</a></td>
+            <td></td><td>${P.esc(e.venue || '')}</td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : ''}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') : '');
+      }).join('') + '</tbody>';
+      $('#pastList').querySelectorAll('[data-ser]').forEach(a => a.onclick = ev => { ev.preventDefault(); const id = a.dataset.ser; openSeries.has(id) ? openSeries.delete(id) : openSeries.add(id); renderPast(); });
     }
     if (past.length) { $('#pastSec').hidden = false; renderPast(); }
     const partners = admin ? await P.api.allPartners() : myPartners;
@@ -191,7 +215,14 @@
       }).join('') || '<div class="card empty" style="grid-column:1/-1"><p>Ingen partnere ennå.</p></div>';
     }
 
-    if (admin || mine.some(e => e.role === 'arrangor')) {
+    if (admin) {
+      $('#moreGrid').innerHTML = `<a class="card t" href="${P.page('mesterokta')}" style="text-decoration:none;color:inherit">
+        <div class="row"><div class="ticon">${P.ICONS.mesterokta}</div><span class="chip sage">Klar</span></div>
+        <div><h3>Mesterøkta</h3><div class="lede">Sesonger, økter og grupper</div></div>
+        <p>Sett opp sesonger med økter, påmelding, partnere og grupper. Sesonglista samler beste tid per etappe på tvers av øktene.</p>
+        <div class="foot2"><span style="color:var(--sage);font-weight:600">Åpne Mesterøkta →</span></div></a>`;
+      $('#more').hidden = false;
+    } else if (mine.some(e => e.role === 'arrangor')) {
       $('#moreGrid').innerHTML = P.soonCard('mesterokta', P.MESTEROKTA);
       $('#more').hidden = false;
     }
@@ -222,7 +253,7 @@
         ev.preventDefault();
         const m = $('#nMsg'); m.hidden = true;
         const row = { name: $('#nName').value.trim(), slug: $('#nSlug').value.trim(), venue: $('#nVenue').value.trim() || null, event_date: $('#nDate').value || null };
-        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase', 'partner'];
+        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase', 'partner', 'bedrift', 'mesterokta', 'pamelding', 'gruppe'];
         if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug) || reserved.includes(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
         try { await P.api.createEvent(row); location.href = P.href(row.slug); }
         catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
