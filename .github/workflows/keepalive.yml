@@ -1,0 +1,33 @@
+# Holder Supabase-prosjektene våkne. Gratisplanen setter et prosjekt på pause etter
+# en uke uten trafikk. Jobben gjør et lite oppslag i hver database én gang i døgnet,
+# og feiler (med e-postvarsel fra GitHub) hvis en database ikke svarer.
+# Nøklene er de offentlige nøklene som allerede ligger i sidene. Sikkerheten ligger i RLS.
+name: Hold databasene våkne
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: urc-portal (portal.urcsports.no)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "https://imusgggkhhizaqlszgln.supabase.co/rest/v1/rpc/portal_can_login" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+            -d '{"p_email":"keepalive@urcsports.no"}')
+          echo "Svar: $code"; test "$code" = "200"
+        env:
+          KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImltdXNnZ2draGhpemFxbHN6Z2xuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDM1MTUsImV4cCI6MjEwOTE3OTUxNX0.vxL3pIuIuPjjfBOsFHhxkZ4Q1zsVoQQWZLNDpcAtalU
+      - name: urc-lite (mesterokta.no og tidtaking fra 2026)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://tjtgxtjjruglrbpgkmno.supabase.co/rest/v1/lite_config?select=event_code&limit=1" \
+            -H "apikey: $KEY")
+          echo "Svar: $code"; test "$code" = "200"
+        env:
+          KEY: sb_publishable_C6y9SnU5bZvQJGtWl7h7yQ_fLotBNFX

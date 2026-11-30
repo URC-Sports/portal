@@ -1,3 +1,4 @@
-supabase/
-README.md
 .github/
+README.md
+supabase/
+tests/

@@ -1,0 +1,19 @@
+# Kjører beregningstestene (poeng, trøyegrad, Stat Card, løpertype) mot Excel-modellene ved hver endring.
+name: Tester
+
+on:
+  push:
+    paths: ["assets/urc-beregning.js", "tests/**", ".github/workflows/tester.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  beregning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/beregning.test.js

@@ -1,0 +1,812 @@
+{
+ "runners": {
+  "13": {
+   "gate": {
+    "time_s": 630.0,
+    "place": 16,
+    "points_excel": 44.22848504481006
+   },
+   "teknisk": {
+    "time_s": 450.0,
+    "place": 23,
+    "points_excel": 33.32930370370372
+   },
+   "vertikal": {
+    "time_s": 900.0,
+    "place": 22,
+    "points_excel": 15.17037037037197
+   },
+   "utfor": {
+    "time_s": 342.0,
+    "place": 10,
+    "points_excel": 75.92511596010667
+   },
+   "sprint": {
+    "time_s": 66.56,
+    "place": 12,
+    "points_excel": 66.16739560432413
+   }
+  },
+  "4": {
+   "gate": {
+    "time_s": 1080.0,
+    "place": 25,
+    "points_excel": 8.779149519892368
+   },
+   "teknisk": {
+    "time_s": 386.0,
+    "place": 21,
+    "points_excel": 52.80826122257663
+   },
+   "vertikal": {
+    "time_s": 720.0,
+    "place": 19,
+    "points_excel": 29.62962962962754
+   },
+   "utfor": {
+    "time_s": 480.0,
+    "place": 25,
+    "points_excel": 27.462499999999935
+   },
+   "sprint": {
+    "time_s": 63.0,
+    "place": 9,
+    "points_excel": 78.03013033549692
+   }
+  },
+  "15": {
+   "gate": {
+    "time_s": 483.0,
+    "place": 4,
+    "points_excel": 98.14819562833176
+   },
+   "teknisk": {
+    "time_s": 322.0,
+    "place": 5,
+    "points_excel": 90.96957525745333
+   },
+   "vertikal": {
+    "time_s": 495.0,
+    "place": 8,
+    "points_excel": 91.18179035534394
+   },
+   "utfor": {
+    "time_s": 317.0,
+    "place": 3,
+    "points_excel": 95.34238143302595
+   },
+   "sprint": {
+    "time_s": 62.06,
+    "place": 8,
+    "points_excel": 81.62978768908522
+   }
+  },
+  "18": {
+   "gate": {
+    "time_s": 500.0,
+    "place": 9,
+    "points_excel": 88.47359999999944
+   },
+   "teknisk": {
+    "time_s": 342.0,
+    "place": 10,
+    "points_excel": 75.92511596010667
+   },
+   "vertikal": {
+    "time_s": 1140.0,
+    "place": 26,
+    "points_excel": 7.464644991983283
+   },
+   "utfor": {
+    "time_s": 354.0,
+    "place": 13,
+    "points_excel": 68.46269579655187
+   },
+   "sprint": {
+    "time_s": 75.0,
+    "place": 24,
+    "points_excel": 46.248770370370366
+   }
+  },
+  "20": {
+   "gate": {
+    "time_s": 482.0,
+    "place": 3,
+    "points_excel": 98.76034477819323
+   },
+   "teknisk": {
+    "time_s": 312.0,
+    "place": 1,
+    "points_excel": 100
+   },
+   "vertikal": {
+    "time_s": 483.0,
+    "place": 4,
+    "points_excel": 98.14819562833176
+   },
+   "utfor": {
+    "time_s": 322.0,
+    "place": 5,
+    "points_excel": 90.96957525745333
+   },
+   "sprint": {
+    "time_s": 60.1,
+    "place": 6,
+    "points_excel": 89.87948280381183
+   }
+  },
+  "6": {
+   "gate": {
+    "time_s": 540.0,
+    "place": 13,
+    "points_excel": 70.23319615912347
+   },
+   "teknisk": {
+    "time_s": 382.0,
+    "place": 20,
+    "points_excel": 54.4845907738524
+   },
+   "vertikal": {
+    "time_s": 500.0,
+    "place": 9,
+    "points_excel": 88.47359999999944
+   },
+   "utfor": {
+    "time_s": 390.0,
+    "place": 22,
+    "points_excel": 51.199999999998944
+   },
+   "sprint": {
+    "time_s": 66.6,
+    "place": 13,
+    "points_excel": 66.04824666129214
+   }
+  },
+  "14": {
+   "gate": {
+    "time_s": 570.0,
+    "place": 14,
+    "points_excel": 59.71715993585072
+   },
+   "teknisk": {
+    "time_s": 480.0,
+    "place": 25,
+    "points_excel": 27.462499999999935
+   },
+   "vertikal": {
+    "time_s": 660.0,
+    "place": 17,
+    "points_excel": 38.46731780615893
+   },
+   "utfor": {
+    "time_s": 374.0,
+    "place": 18,
+    "points_excel": 58.05624936249807
+   },
+   "sprint": {
+    "time_s": 68.2,
+    "place": 17,
+    "points_excel": 61.50789392497256
+   }
+  },
+  "5": {
+   "gate": {
+    "time_s": 481.0,
+    "place": 2,
+    "points_excel": 99.37759515259611
+   },
+   "teknisk": {
+    "time_s": 334.0,
+    "place": 8,
+    "points_excel": 81.51253160787326
+   },
+   "vertikal": {
+    "time_s": 490.0,
+    "place": 7,
+    "points_excel": 94.00164897279197
+   },
+   "utfor": {
+    "time_s": 330.0,
+    "place": 7,
+    "points_excel": 84.51269722013556
+   },
+   "sprint": {
+    "time_s": 58.45,
+    "place": 3,
+    "points_excel": 97.70806984760117
+   }
+  },
+  "7": {
+   "gate": {
+    "time_s": 900.0,
+    "place": 22,
+    "points_excel": 15.17037037037197
+   },
+   "teknisk": {
+    "time_s": 374.0,
+    "place": 18,
+    "points_excel": 58.05624936249807
+   },
+   "vertikal": {
+    "time_s": 510.0,
+    "place": 10,
+    "points_excel": 83.37064929778141
+   },
+   "utfor": {
+    "time_s": 358.0,
+    "place": 14,
+    "points_excel": 66.19340199419761
+   },
+   "sprint": {
+    "time_s": 67.0,
+    "place": 14,
+    "points_excel": 64.87234134517873
+   }
+  },
+  "21": {
+   "gate": {
+    "time_s": 960.0,
+    "place": 23,
+    "points_excel": 12.500000000002064
+   },
+   "teknisk": {
+    "time_s": 370.0,
+    "place": 17,
+    "points_excel": 59.95958383511286
+   },
+   "vertikal": {
+    "time_s": 540.0,
+    "place": 13,
+    "points_excel": 70.23319615912347
+   },
+   "utfor": {
+    "time_s": 495.0,
+    "place": 26,
+    "points_excel": 25.04079917633632
+   },
+   "sprint": {
+    "time_s": 72.4,
+    "place": 21,
+    "points_excel": 51.41244786239396
+   }
+  },
+  "9": {
+   "gate": {
+    "time_s": 690.0,
+    "place": 18,
+    "points_excel": 33.66483110051579
+   },
+   "teknisk": {
+    "time_s": 362.0,
+    "place": 15,
+    "points_excel": 64.02330219819021
+   },
+   "vertikal": {
+    "time_s": 840.0,
+    "place": 21,
+    "points_excel": 18.65889212828099
+   },
+   "utfor": {
+    "time_s": 346.0,
+    "place": 11,
+    "points_excel": 73.32219972625
+   },
+   "sprint": {
+    "time_s": 73.0,
+    "place": 22,
+    "points_excel": 50.155134608513265
+   }
+  },
+  "26": {
+   "gate": {
+    "time_s": 490.0,
+    "place": 7,
+    "points_excel": 94.00164897279197
+   },
+   "teknisk": {
+    "time_s": 326.0,
+    "place": 6,
+    "points_excel": 87.66192068019659
+   },
+   "vertikal": {
+    "time_s": 482.0,
+    "place": 3,
+    "points_excel": 98.76034477819323
+   },
+   "utfor": {
+    "time_s": 312.0,
+    "place": 1,
+    "points_excel": 100
+   },
+   "sprint": {
+    "time_s": 58.0,
+    "place": 1,
+    "points_excel": 100
+   }
+  },
+  "1": {
+   "gate": {
+    "time_s": 530.0,
+    "place": 12,
+    "points_excel": 74.28414059928772
+   },
+   "teknisk": {
+    "time_s": 390.0,
+    "place": 22,
+    "points_excel": 51.199999999998944
+   },
+   "vertikal": {
+    "time_s": 530.0,
+    "place": 12,
+    "points_excel": 74.28414059928772
+   },
+   "utfor": {
+    "time_s": 350.0,
+    "place": 12,
+    "points_excel": 70.83691661807553
+   },
+   "sprint": {
+    "time_s": 68.0,
+    "place": 16,
+    "points_excel": 62.05220842662326
+   }
+  },
+  "25": {
+   "gate": {
+    "time_s": 660.0,
+    "place": 17,
+    "points_excel": 38.46731780615893
+   },
+   "teknisk": {
+    "time_s": 495.0,
+    "place": 26,
+    "points_excel": 25.04079917633632
+   },
+   "vertikal": {
+    "time_s": 1080.0,
+    "place": 25,
+    "points_excel": 8.779149519892368
+   },
+   "utfor": {
+    "time_s": 338.0,
+    "place": 9,
+    "points_excel": 78.65270823850685
+   },
+   "sprint": {
+    "time_s": 71.7,
+    "place": 20,
+    "points_excel": 52.93300063068328
+   }
+  },
+  "3": {
+   "gate": {
+    "time_s": 495.0,
+    "place": 8,
+    "points_excel": 91.18179035534394
+   },
+   "teknisk": {
+    "time_s": 318.0,
+    "place": 4,
+    "points_excel": 94.44575051888472
+   },
+   "vertikal": {
+    "time_s": 480.0,
+    "place": 1,
+    "points_excel": 100
+   },
+   "utfor": {
+    "time_s": 326.0,
+    "place": 6,
+    "points_excel": 87.66192068019659
+   },
+   "sprint": {
+    "time_s": 59.1,
+    "place": 4,
+    "points_excel": 94.51952665187652
+   }
+  },
+  "10": {
+   "gate": {
+    "time_s": 510.0,
+    "place": 10,
+    "points_excel": 83.37064929778141
+   },
+   "teknisk": {
+    "time_s": 338.0,
+    "place": 9,
+    "points_excel": 78.65270823850685
+   },
+   "vertikal": {
+    "time_s": 1020.0,
+    "place": 24,
+    "points_excel": 10.421331162224677
+   },
+   "utfor": {
+    "time_s": 370.0,
+    "place": 17,
+    "points_excel": 59.95958383511286
+   },
+   "sprint": {
+    "time_s": 74.0,
+    "place": 23,
+    "points_excel": 48.14917181608197
+   }
+  },
+  "11": {
+   "gate": {
+    "time_s": 1140.0,
+    "place": 26,
+    "points_excel": 7.464644991983283
+   },
+   "teknisk": {
+    "time_s": 350.0,
+    "place": 12,
+    "points_excel": 70.83691661807553
+   },
+   "vertikal": {
+    "time_s": 630.0,
+    "place": 16,
+    "points_excel": 44.22848504481006
+   },
+   "utfor": {
+    "time_s": 366.0,
+    "place": 16,
+    "points_excel": 61.94703521440081
+   },
+   "sprint": {
+    "time_s": 70.0,
+    "place": 18,
+    "points_excel": 56.88396501457728
+   }
+  },
+  "16": {
+   "gate": {
+    "time_s": 1020.0,
+    "place": 24,
+    "points_excel": 10.421331162224677
+   },
+   "teknisk": {
+    "time_s": 354.0,
+    "place": 13,
+    "points_excel": 68.46269579655187
+   },
+   "vertikal": {
+    "time_s": 600.0,
+    "place": 15,
+    "points_excel": 51.1999999999992
+   },
+   "utfor": {
+    "time_s": 382.0,
+    "place": 20,
+    "points_excel": 54.4845907738524
+   },
+   "sprint": {
+    "time_s": 65.0,
+    "place": 10,
+    "points_excel": 71.04670004551662
+   }
+  },
+  "2": {
+   "gate": {
+    "time_s": 520.0,
+    "place": 11,
+    "points_excel": 78.6527082385074
+   },
+   "teknisk": {
+    "time_s": 346.0,
+    "place": 11,
+    "points_excel": 73.32219972625
+   },
+   "vertikal": {
+    "time_s": 960.0,
+    "place": 23,
+    "points_excel": 12.500000000002064
+   },
+   "utfor": {
+    "time_s": 465.0,
+    "place": 24,
+    "points_excel": 30.206814138498196
+   },
+   "sprint": {
+    "time_s": 76.0,
+    "place": 25,
+    "points_excel": 44.44707683335764
+   }
+  },
+  "12": {
+   "gate": {
+    "time_s": 485.0,
+    "place": 6,
+    "points_excel": 96.93899129261003
+   },
+   "teknisk": {
+    "time_s": 314.0,
+    "place": 2,
+    "points_excel": 98.1013170131577
+   },
+   "vertikal": {
+    "time_s": 485.0,
+    "place": 6,
+    "points_excel": 96.93899129261003
+   },
+   "utfor": {
+    "time_s": 314.0,
+    "place": 2,
+    "points_excel": 98.1013170131577
+   },
+   "sprint": {
+    "time_s": 60.8,
+    "place": 7,
+    "points_excel": 86.81069694015163
+   }
+  },
+  "23": {
+   "gate": {
+    "time_s": 840.0,
+    "place": 21,
+    "points_excel": 18.65889212828099
+   },
+   "teknisk": {
+    "time_s": 378.0,
+    "place": 19,
+    "points_excel": 56.23262826588521
+   },
+   "vertikal": {
+    "time_s": 780.0,
+    "place": 20,
+    "points_excel": 23.30450614474282
+   },
+   "utfor": {
+    "time_s": 362.0,
+    "place": 15,
+    "points_excel": 64.02330219819021
+   },
+   "sprint": {
+    "time_s": 67.7,
+    "place": 15,
+    "points_excel": 62.88078787572348
+   }
+  },
+  "22": {
+   "gate": {
+    "time_s": 484.0,
+    "place": 5,
+    "points_excel": 97.54109511329284
+   },
+   "teknisk": {
+    "time_s": 330.0,
+    "place": 7,
+    "points_excel": 84.51269722013556
+   },
+   "vertikal": {
+    "time_s": 481.0,
+    "place": 2,
+    "points_excel": 99.37759515259611
+   },
+   "utfor": {
+    "time_s": 318.0,
+    "place": 4,
+    "points_excel": 94.44575051888472
+   },
+   "sprint": {
+    "time_s": 60.0,
+    "place": 5,
+    "points_excel": 90.32962962962962
+   }
+  },
+  "24": {
+   "gate": {
+    "time_s": 600.0,
+    "place": 15,
+    "points_excel": 51.1999999999992
+   },
+   "teknisk": {
+    "time_s": 358.0,
+    "place": 14,
+    "points_excel": 66.19340199419761
+   },
+   "vertikal": {
+    "time_s": 690.0,
+    "place": 18,
+    "points_excel": 33.66483110051579
+   },
+   "utfor": {
+    "time_s": 450.0,
+    "place": 23,
+    "points_excel": 33.32930370370372
+   },
+   "sprint": {
+    "time_s": 71.2,
+    "place": 19,
+    "points_excel": 54.056011682783215
+   }
+  },
+  "17": {
+   "gate": {
+    "time_s": 720.0,
+    "place": 19,
+    "points_excel": 29.62962962962754
+   },
+   "teknisk": {
+    "time_s": 465.0,
+    "place": 24,
+    "points_excel": 30.206814138498196
+   },
+   "vertikal": {
+    "time_s": 520.0,
+    "place": 11,
+    "points_excel": 78.6527082385074
+   },
+   "utfor": {
+    "time_s": 378.0,
+    "place": 19,
+    "points_excel": 56.23262826588521
+   },
+   "sprint": {
+    "time_s": 77.0,
+    "place": 26,
+    "points_excel": 42.73776484941943
+   }
+  },
+  "19": {
+   "gate": {
+    "time_s": 780.0,
+    "place": 20,
+    "points_excel": 23.30450614474282
+   },
+   "teknisk": {
+    "time_s": 366.0,
+    "place": 16,
+    "points_excel": 61.94703521440081
+   },
+   "vertikal": {
+    "time_s": 570.0,
+    "place": 14,
+    "points_excel": 59.71715993585072
+   },
+   "utfor": {
+    "time_s": 386.0,
+    "place": 21,
+    "points_excel": 52.80826122257663
+   },
+   "sprint": {
+    "time_s": 66.42,
+    "place": 11,
+    "points_excel": 66.58668081487922
+   }
+  },
+  "8": {
+   "gate": {
+    "time_s": 480.0,
+    "place": 1,
+    "points_excel": 100
+   },
+   "teknisk": {
+    "time_s": 317.0,
+    "place": 3,
+    "points_excel": 95.34238143302595
+   },
+   "vertikal": {
+    "time_s": 484.0,
+    "place": 5,
+    "points_excel": 97.54109511329284
+   },
+   "utfor": {
+    "time_s": 334.0,
+    "place": 8,
+    "points_excel": 81.51253160787326
+   },
+   "sprint": {
+    "time_s": 58.2,
+    "place": 2,
+    "points_excel": 98.97261081420137
+   }
+  }
+ },
+ "totals": {
+  "20": [
+   491.38862681242784,
+   98.27772536248557
+  ],
+  "26": [
+   489.7009850435952,
+   97.94019700871904
+  ],
+  "8": [
+   486.8608253994262,
+   97.37216507988524
+  ],
+  "12": [
+   486.63482186320425,
+   97.32696437264084
+  ],
+  "22": [
+   486.6096299803055,
+   97.3219259960611
+  ],
+  "3": [
+   484.4171729046175,
+   96.88343458092349
+  ],
+  "5": [
+   477.3230282317172,
+   95.46460564634344
+  ],
+  "15": [
+   476.8132162305057,
+   95.36264324610114
+  ],
+  "1": [
+   282.2512772130452,
+   56.45025544260905
+  ],
+  "6": [
+   267.41486883336114,
+   53.48297376667223
+  ],
+  "18": [
+   259.96342161111227,
+   51.99268432222245
+  ],
+  "7": [
+   251.64017064037057,
+   50.328034128074115
+  ],
+  "16": [
+   238.52968276387156,
+   47.70593655277431
+  ],
+  "10": [
+   233.23289826616653,
+   46.6465796532333
+  ],
+  "13": [
+   229.55364531225322,
+   45.91072906245064
+  ],
+  "19": [
+   224.561751492192,
+   44.9123502984384
+  ],
+  "11": [
+   203.8705867814069,
+   40.77411735628138
+  ],
+  "9": [
+   197.34680183767534,
+   39.46936036753507
+  ],
+  "2": [
+   189.00589715913392,
+   37.80117943182678
+  ],
+  "24": [
+   186.71162066599533,
+   37.342324133199064
+  ],
+  "14": [
+   179.09577616857672,
+   35.81915523371534
+  ],
+  "23": [
+   173.99302790264974,
+   34.79860558052995
+  ],
+  "25": [
+   166.48921846277685,
+   33.29784369255537
+  ],
+  "17": [
+   155.79794365197043,
+   31.159588730394084
+  ],
+  "4": [
+   154.3204207976927,
+   30.86408415953854
+  ],
+  "21": [
+   147.32405108554875,
+   29.46481021710975
+  ]
+ }
+}
