@@ -31,6 +31,43 @@
       soon: true
     }
   };
+  // Moduler som kommer. Ligger utenfor TOOLS så de ikke påvirker tool_state, låsing eller events.tools.
+  const MODULES = {
+    deltakerboard: {
+      name: 'Deltakerboard',
+      lede: 'Påmelding og deltakere',
+      desc: 'Påmelding med Vipps, deltakerliste og klasser, nivåinndeling i puljer og samtykke fra foresatte i juniorklassen. Løperprofilene gir innhold til dueller og presentasjoner.',
+      when: 'Planlagt januar 2027',
+      roles: ['admin', 'arrangor']
+    },
+    sekretariat: {
+      name: 'Sekretariat',
+      lede: 'Innsjekk og startnummer',
+      desc: 'Innsjekk på løpsdagen, utdeling av startnummer og brikker, etteranmelding og flytting mellom puljer.',
+      when: 'Under planlegging',
+      roles: ['admin', 'arrangor']
+    },
+    tidtaking: {
+      name: 'Tidtaking og resultater',
+      lede: 'Live fra arenaen',
+      desc: 'Tider fra alle fem etapper, etappepoeng, trøyegrad og sammenlagt. Liveresultater til storskjerm, speaker og mobil. Brukt i piloten i Granåsen 2026, videreutvikles til 2027.',
+      when: 'Under planlegging',
+      roles: ['admin', 'arrangor', 'partner']
+    }
+  };
+  // Fasene på arrangementssiden og forsiden
+  const PHASES = [
+    { key: 'planlegging', name: 'Planlegging', lede: 'Før løpsdagen', desc: 'Puljer og starttider, økonomi og arena. Planen alle jobber i.', items: ['lopssimulator', 'arrangementskalkulator', 'arenarigg'] },
+    { key: 'deltakere', name: 'Deltakere', lede: 'Fra påmelding til startliste', desc: 'Hvem som kommer, hvilke klasser og puljer de havner i, og historiene som gjør løpet verdt å følge.', items: ['deltakerboard'] },
+    { key: 'gjennomforing', name: 'Gjennomføring', lede: 'På løpsdagen', desc: 'Sekretariat, tidtaking og resultater i sanntid fra arenaen.', items: ['sekretariat', 'tidtaking'] }
+  ];
+  // Mesterøkta er eget produkt med lokasjoner, ikke en del av ett arrangement
+  const MESTEROKTA = {
+    name: 'Mesterøkta',
+    lede: 'Faste økter i klubben',
+    desc: 'Klubbens egne Mesterøkter samlet på ett sted: Lokasjoner, økter, deltakerlister og resultater. Hver økt teller i sammenlagt for lokasjonen.',
+    when: 'Under planlegging'
+  };
   const ROLE_LABEL = { admin: 'URC-admin', arrangor: 'Arrangør', partner: 'Partner' };
   const STATUS_LABEL = { planlegging: 'Planlegging', bekreftet: 'Bekreftet', gjennomfort: 'Gjennomført', arkivert: 'Arkivert' };
 
@@ -403,9 +440,23 @@
   const ICONS = {
     lopssimulator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2.2M9.5 2.8h5M12 2.8V6M18.6 6.2l1.4-1.4"/></svg>',
     arrangementskalkulator: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="M19.5 4.5 16 8l-2.5-2.5L9 10" opacity=".55"/></svg>',
-    arenarigg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/><circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none"/></svg>'
+    arenarigg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/><circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none"/></svg>',
+    deltakerboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9" r="2.4" opacity=".6"/><path d="M16.5 14.2c2.4.2 4 1.8 4.5 4.3" opacity=".6"/></svg>',
+    sekretariat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="13" rx="2"/><path d="M4 9h16"/><path d="M8 13.5h3M8 16h5"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+    tidtaking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 3.5L17 11H5"/><path d="M11 15.5h9M14 18.5h6" opacity=".6"/></svg>',
+    mesterokta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.5 15l2.3 2.2 4.7-4.7"/></svg>'
   };
 
+  // Kort for en modul som kommer (brukes på flere sider)
+  function soonCard(key, m, cls) {
+    return `<div class="card ${cls || 't'} soon" aria-disabled="true">
+      <div class="row"><div class="ticon">${ICONS[key] || ''}</div><span class="chip gold">Kommer</span></div>
+      <div><h3>${shy(m.name)}</h3><div class="lede">${esc(m.lede)}</div></div>
+      <p>${esc(m.desc)}</p>
+      <div class="foot2"><span>${esc(m.when || 'Under planlegging')}</span></div>
+    </div>`;
+  }
+
   const shy = s => esc(s).replace('Arrangements', 'Arrangements&shy;');
-  window.Portal = { shy, ICONS, api, TOOLS, ROLE_LABEL, STATUS_LABEL, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
+  window.Portal = { shy, ICONS, api, TOOLS, MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
 })();

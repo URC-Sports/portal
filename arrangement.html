@@ -28,10 +28,23 @@
 .count span{font-family:var(--f-display);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-size:14px}
 @media (max-width:640px){.count{text-align:left}}
 
-section.sec{padding-top:48px}
-.sec>.container>h2{margin-bottom:6px}
+section.sec{padding-top:36px}
 .sec .sub{color:var(--muted);margin-bottom:22px}
-.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.phasenav{position:sticky;top:61px;z-index:15;background:rgba(11,22,38,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.phasenav .container{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.phasenav .container::-webkit-scrollbar{display:none}
+.phasenav a{display:flex;align-items:center;gap:8px;padding:14px 14px 12px;border-bottom:2px solid transparent;color:var(--muted);text-decoration:none;font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.phasenav a:hover{color:var(--fg)}
+.phasenav a.on{color:var(--fg);border-bottom-color:var(--sage)}
+.phasenav a b{font-family:var(--f-mono);font-weight:500;font-size:11px;color:var(--dim);letter-spacing:0}
+.phase{scroll-margin-top:130px}
+.phase+.phase{margin-top:52px}
+.phase .phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:6px}
+.phase .phead h2{display:flex;align-items:baseline;gap:12px}
+.phase .phead h2 span{font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--dim);letter-spacing:0}
+.phase .plede{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage)}
+.phase .pdesc{color:var(--muted);margin-bottom:18px;max-width:60ch}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
 .t{display:flex;flex-direction:column;gap:14px;padding:24px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
 a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .t .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -43,7 +56,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .t.soon{opacity:.75}
 .t.soon .ticon{color:var(--gold)}
 
-.admin{margin-top:56px;border-top:1px solid var(--line);padding-top:8px}
+.admin{margin-top:56px;border-top:1px solid var(--line);padding-top:8px;scroll-margin-top:110px}
 .panel{padding:22px;margin-top:16px}
 .panel h3{margin-bottom:4px}
 .panel .sub{margin-bottom:16px;font-size:14px}
@@ -93,11 +106,14 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     </div>
   </div>
 
+  <nav class="phasenav" aria-label="Faser">
+    <div class="container" id="phaseNav"></div>
+  </nav>
+
   <section class="sec">
     <div class="container">
-      <h2>Verktøy</h2>
       <p class="sub" id="toolSub">Velg et verktøy. Alt du endrer lagres på dette arrangementet.</p>
-      <div class="tgrid" id="tools"></div>
+      <div id="tools"></div>
 
       <div class="admin" id="admin" hidden>
         <div class="eyebrow" style="margin-top:28px">Kun synlig for URC</div>
@@ -165,21 +181,50 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     renderHead();
 
     let meta = await P.api.toolMeta(ev.id);
+    function toolCard(k, t) {
+      const m = meta.find(x => x.tool === k);
+      const last = m && m.updated_at ? `Sist endret ${P.fmtStamp(m.updated_at)}${m.updated_by ? ' av ' + esc(m.updated_by.split('@')[0]) : ''}` : 'Ikke startet';
+      const chip = t.soon ? '<span class="chip gold">Under utvikling</span>' : m && m.locked ? '<span class="chip gold">Låst</span>' : ev.role === 'partner' ? '<span class="chip plain">Lesetilgang</span>' : '';
+      const inner = `<div class="row"><div class="ticon">${P.ICONS[k]}</div>${chip}</div>
+        <div><h3>${P.shy(t.name)}</h3><div class="lede">${t.lede}</div></div>
+        <p>${t.desc}</p>
+        <div class="foot2"><span>${t.soon ? 'Planlegges nå' : last}</span>${t.soon ? '' : '<span class="open">Åpne →</span>'}</div>`;
+      return t.soon ? `<div class="card t soon" aria-disabled="true">${inner}</div>` : `<a class="card t" href="${P.href(ev.slug, k)}">${inner}</a>`;
+    }
     function renderTools() {
-      const list = Object.entries(P.TOOLS).filter(([k, t]) => (ev.tools || []).includes(k) && t.roles.includes(ev.role));
-      $('#tools').innerHTML = list.map(([k, t]) => {
-        const m = meta.find(x => x.tool === k);
-        const last = m && m.updated_at ? `Sist endret ${P.fmtStamp(m.updated_at)}${m.updated_by ? ' av ' + esc(m.updated_by.split('@')[0]) : ''}` : 'Ikke startet';
-        const chip = t.soon ? '<span class="chip gold">Under utvikling</span>' : m && m.locked ? '<span class="chip gold">Låst</span>' : ev.role === 'partner' ? '<span class="chip plain">Lesetilgang</span>' : '';
-        const inner = `<div class="row"><div class="ticon">${P.ICONS[k]}</div>${chip}</div>
-          <div><h3>${P.shy(t.name)}</h3><div class="lede">${t.lede}</div></div>
-          <p>${t.desc}</p>
-          <div class="foot2"><span>${t.soon ? 'Planlegges nå' : last}</span>${t.soon ? '' : '<span class="open">Åpne →</span>'}</div>`;
-        return t.soon ? `<div class="card t soon" aria-disabled="true">${inner}</div>` : `<a class="card t" href="${P.href(ev.slug, k)}">${inner}</a>`;
-      }).join('');
+      const phases = P.PHASES.map(ph => {
+        const cards = ph.items.map(k => {
+          const t = P.TOOLS[k];
+          if (t) return (ev.tools || []).includes(k) && t.roles.includes(ev.role) ? toolCard(k, t) : '';
+          const m = P.MODULES[k];
+          return m && m.roles.includes(ev.role) ? P.soonCard(k, m) : '';
+        }).filter(Boolean);
+        return { ...ph, cards };
+      }).filter(ph => ph.cards.length);
+      $('#tools').innerHTML = phases.map((ph, i) => `
+        <div class="phase" id="${ph.key}">
+          <div class="phead"><h2><span>0${i + 1}</span>${ph.name}</h2><span class="plede">${ph.lede}</span></div>
+          <p class="pdesc">${ph.desc}</p>
+          <div class="tgrid">${ph.cards.join('')}</div>
+        </div>`).join('');
+      $('#phaseNav').innerHTML = phases.map((ph, i) => `<a href="#${ph.key}" data-ph="${ph.key}"${i ? '' : ' class="on"'}><b>0${i + 1}</b>${ph.name}</a>`).join('')
+        + (admin ? '<a href="#admin" data-ph="admin">Administrasjon</a>' : '');
       if (ev.role === 'partner') $('#toolSub').textContent = 'Du har lesetilgang. Du kan utforske verktøyene, men endringer lagres ikke.';
     }
+    // Marker fasen som er i bildet
+    function trackPhase() {
+      const pick = () => {
+        const links = [...document.querySelectorAll('#phaseNav a')];
+        if (!links.length) return;
+        let cur = links[0].dataset.ph;
+        links.forEach(a => { const el = document.getElementById(a.dataset.ph); if (el && el.getBoundingClientRect().top < 200) cur = a.dataset.ph; });
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = links[links.length - 1].dataset.ph;
+        links.forEach(a => a.classList.toggle('on', a.dataset.ph === cur));
+      };
+      addEventListener('scroll', pick, { passive: true }); pick();
+    }
     renderTools();
+    trackPhase();
 
     if (admin) {
       $('#admin').hidden = false;

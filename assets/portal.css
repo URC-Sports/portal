@@ -10,6 +10,7 @@
   --gut:max(16px,env(safe-area-inset-left,0px));
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 var(--f-body);min-height:100vh;display:flex;flex-direction:column}
 a{color:var(--sage)}

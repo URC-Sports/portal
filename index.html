@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Arrangementsportal · URC</title>
-<meta name="description" content="Felles planleggingsverktøy for URC, arrangørklubber og partnere i Løpernes Mester.">
+<meta name="description" content="Felles arbeidsrom for URC, arrangørklubber og partnere i Løpernes Mester: Planlegging, deltakere og gjennomføring.">
 <meta name="theme-color" content="#0b1626">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -45,6 +45,12 @@ section.block{padding:88px 0 0}
 .tool p{color:var(--muted);font-size:15px}
 .tool.soon{background:linear-gradient(180deg,#0f2035,#0c1a2c)}
 .tool.soon .ticon{color:var(--gold)}
+.phase+.phase{margin-top:44px}
+.phase .phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px;padding-top:18px;border-top:1px solid var(--line)}
+.phase .phead h3{font-size:26px;display:flex;align-items:baseline;gap:12px}
+.phase .phead h3 span{font-family:var(--f-mono);font-weight:500;font-size:13px;color:var(--dim);letter-spacing:0}
+.phase .phead .plede{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage)}
+.phase .phead p{flex-basis:100%;color:var(--muted);font-size:15px;max-width:60ch}
 
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
 @media (max-width:900px){.steps{grid-template-columns:1fr}}
@@ -93,7 +99,7 @@ section.block{padding:88px 0 0}
     <div class="container">
       <div class="eyebrow">Løpernes Mester · For arrangører og partnere</div>
       <h1>Planlegg løpsdagen sammen</h1>
-      <p class="lede">Arrangementsportalen samler URC, arrangørklubben og partnerne rundt de samme tallene. Puljer og starttider, økonomi og arena, i ett felles kontrollrom for hvert arrangement.</p>
+      <p class="lede">Arrangementsportalen samler URC, arrangørklubben og partnerne rundt de samme tallene. Fra første plan via påmelding til tidtaking på løpsdagen, i ett felles kontrollrom for hvert arrangement.</p>
       <div class="cta">
         <a class="btn primary" id="heroCta" href="logg-inn">Logg inn</a>
         <a class="btn" href="#verktoy">Se verktøyene</a>
@@ -106,14 +112,14 @@ section.block{padding:88px 0 0}
       <div class="shead">
         <div style="position:relative"><div class="eyebrow inforow">Verktøyene <button class="ibtn" id="infoBtn" aria-expanded="false" aria-controls="infoPop" aria-label="Om portalen">i</button></div>
           <div class="ipop" id="infoPop" hidden>
-            <div><b>3</b> verktøy for planlegging av løpsdagen</div>
+            <div><b>3</b> faser: Planlegging, deltakere og gjennomføring</div>
             <div><b>1</b> egen side per arrangement</div>
             <div>Tilgang kun for <b>nøkkelpersoner</b> du er invitert sammen med</div>
           </div>
-          <h2>Fra startplan til stadionkart</h2></div>
+          <h2>Fra første plan til siste resultat</h2></div>
         <p>Hvert verktøy jobber på arrangementets egne data. Endringer lagres fortløpende, så alle ser den samme versjonen av planen.</p>
       </div>
-      <div class="tools" id="tools"></div>
+      <div id="tools"></div>
     </div>
   </section>
 
@@ -145,7 +151,7 @@ section.block{padding:88px 0 0}
         <div class="card role">
           <span class="chip sage">Arrangør</span>
           <h3>Medarrangør</h3><div class="who">Klubben som arrangerer lokalt</div>
-          <ul><li>Planlegger puljer og starttider i løpssimulatoren</li><li>Regner på klubbens økonomi i arrangementskalkulatoren</li><li>Rigger arenaen i arenarigg</li></ul>
+          <ul><li>Planlegger puljer og starttider i løpssimulatoren</li><li>Regner på klubbens økonomi i arrangementskalkulatoren</li><li>Følger påmeldingen og driver sekretariatet på løpsdagen</li></ul>
         </div>
         <div class="card role">
           <span class="chip">Partner</span>
@@ -198,13 +204,20 @@ section.block{padding:88px 0 0}
   document.getElementById('brand').href = P.page('');
   const login = P.page('logg-inn');
   ['topCta', 'heroCta', 'finalCta'].forEach(id => document.getElementById(id).href = login);
-  document.getElementById('tools').innerHTML = Object.entries(P.TOOLS).map(([k, t], i) => `
-    <article class="card tool${t.soon ? ' soon' : ''}">
-      <div class="row"><div class="ticon">${P.ICONS[k]}</div><span class="chip ${t.soon ? 'gold' : 'sage'}">${t.soon ? 'Under utvikling' : 'I bruk'}</span></div>
-      <div><span class="n">0${i + 1}</span><h3>${P.shy(t.name)}</h3></div>
-      <div class="lede">${t.lede}</div>
-      <p>${t.desc}</p>
-    </article>`).join('');
+  const card = (k, t, soon) => `
+    <article class="card tool${soon ? ' soon' : ''}">
+      <div class="row"><div class="ticon">${P.ICONS[k]}</div><span class="chip ${soon ? 'gold' : 'sage'}">${soon ? (t.soon ? 'Under utvikling' : 'Kommer') : 'I bruk'}</span></div>
+      <div><h3>${P.shy(t.name)}</h3></div>
+      <div class="lede">${P.esc(t.lede)}</div>
+      <p>${P.esc(t.desc)}</p>
+    </article>`;
+  const phases = P.PHASES.map(ph => ({ ...ph, cards: ph.items.map(k => P.TOOLS[k] ? card(k, P.TOOLS[k], !!P.TOOLS[k].soon) : card(k, P.MODULES[k], true)) }));
+  phases.push({ name: 'Mesterøkta', lede: 'Gjennom sesongen', desc: 'Det sosiale formatet med faste økter i klubber og byer.', cards: [card('mesterokta', P.MESTEROKTA, true)] });
+  document.getElementById('tools').innerHTML = phases.map((ph, i) => `
+    <div class="phase">
+      <div class="phead"><h3><span>0${i + 1}</span>${ph.name}</h3><span class="plede">${ph.lede}</span><p>${ph.desc}</p></div>
+      <div class="tools">${ph.cards.join('')}</div>
+    </div>`).join('');
   const ib = document.getElementById('infoBtn'), ip = document.getElementById('infoPop');
   ib.onclick = () => { ip.hidden = !ip.hidden; ib.setAttribute('aria-expanded', !ip.hidden); };
   P.ready();

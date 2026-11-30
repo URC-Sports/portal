@@ -32,6 +32,18 @@
 #newBox h3{margin-bottom:14px}
 #newBox[hidden]{display:none}
 .hint{font-size:12px;color:var(--dim)}
+.more{margin-top:64px}
+.more h2{margin:10px 0 6px}
+.more .sub{color:var(--muted);margin-bottom:22px;max-width:60ch}
+.more .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.t{display:flex;flex-direction:column;gap:14px;padding:24px}
+.t .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.t h3{font-size:clamp(24px,2.4vw,28px)}
+.t .lede{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--sage);margin-top:4px}
+.t p{color:var(--muted);font-size:15px}
+.t .foot2{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
+.t.soon{opacity:.75}
+.t.soon .ticon{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -64,6 +76,13 @@
       <div id="nMsg" class="flash err" hidden></div>
       <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
     </form>
+
+    <section class="more" id="more" hidden>
+      <div class="eyebrow">Mesterøkta</div>
+      <h2>Faste økter gjennom året</h2>
+      <p class="sub">Mesterøkta er det sosiale formatet med faste økter gjennom sesongen. Klubber og byer arrangerer Mesterøkter, og resultatene samles per lokasjon.</p>
+      <div class="grid" id="moreGrid"></div>
+    </section>
   </div>
 </main>
 <footer class="foot"><div class="container"><span>URC · Ultimate Running Championship</span><span><a href="mailto:urcsportsno@gmail.com">urcsportsno@gmail.com</a></span></div></footer>
@@ -89,6 +108,11 @@
         <div class="bottom">${cd || '<span></span>'}<span class="go">Åpne arrangement →</span></div>
       </a>`;
     }).join('') : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+
+    if (admin || mine.some(e => e.role === 'arrangor')) {
+      $('#moreGrid').innerHTML = P.soonCard('mesterokta', P.MESTEROKTA);
+      $('#more').hidden = false;
+    }
 
     if (admin) {
       $('#newBtn').hidden = false;
