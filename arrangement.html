@@ -78,6 +78,25 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .hist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
 .hist ul{list-style:none;margin:0;padding:0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+/* Resultater */
+.res{scroll-margin-top:130px}
+.res .rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:14px}
+.res .note{font-size:14px;color:var(--muted);max-width:62ch}
+.res .note b{color:var(--gold);font-weight:600}
+.tabs{display:inline-flex;border:1px solid var(--line-2);border-radius:99px;padding:3px;gap:2px}
+.tabs button{background:none;border:0;color:var(--muted);font:600 13px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:9px 16px;border-radius:99px;cursor:pointer}
+.tabs button.on{background:var(--panel-2);color:var(--fg)}
+.rtbl td,.rtbl th{white-space:nowrap}
+.rtbl td.n{font-family:var(--f-mono);color:var(--dim);width:36px}
+.rtbl .nm{font-weight:600}
+.rtbl .nk{color:var(--sage);font-style:italic;font-weight:500;margin-left:6px}
+.rtbl .st{font-family:var(--f-mono);font-size:13px}
+.rtbl .st small{display:block;color:var(--dim);font-size:11px}
+.rtbl .tot{font-family:var(--f-mono);font-weight:600}
+.rtbl .inc td{color:var(--dim)}
+.jd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;border:1px solid rgba(255,255,255,.35)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--dim);margin-top:12px}
+.rtbl td:nth-child(2),.rtbl th:nth-child(2){position:sticky;left:0;background:var(--panel)}
 </style>
 </head>
 <body>
@@ -113,6 +132,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
   <section class="sec">
     <div class="container">
       <p class="sub" id="toolSub">Velg et verktøy. Alt du endrer lagres på dette arrangementet.</p>
+      <div class="res" id="results" hidden></div>
       <div id="tools"></div>
 
       <div class="admin" id="admin" hidden>
@@ -147,6 +167,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
             <label class="field">Sted<input id="eVenue"></label>
             <label class="field">Dato<input id="eDate" type="date"></label>
             <label class="field">Status<select id="eStatus"></select></label>
+            <label class="switch" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="ePublic"> Offentlig (startliste og resultater vises i URCs kanaler)</label>
           </div>
           <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button class="btn primary" type="submit">Lagre</button><span id="eMsg" class="dim" style="font-size:13px"></span></div>
         </form>
@@ -200,15 +221,17 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           return m && m.roles.includes(ev.role) ? P.soonCard(k, m) : '';
         }).filter(Boolean);
         return { ...ph, cards };
-      }).filter(ph => ph.cards.length);
+      }).filter(ph => ph.cards.length && !P.isPast(ev));  // Gjennomført: bare resultatene, ikke planleggingsverktøy
       $('#tools').innerHTML = phases.map((ph, i) => `
         <div class="phase" id="${ph.key}">
           <div class="phead"><h2><span>0${i + 1}</span>${ph.name}</h2><span class="plede">${ph.lede}</span></div>
           <p class="pdesc">${ph.desc}</p>
           <div class="tgrid">${ph.cards.join('')}</div>
         </div>`).join('');
-      $('#phaseNav').innerHTML = phases.map((ph, i) => `<a href="#${ph.key}" data-ph="${ph.key}"${i ? '' : ' class="on"'}><b>0${i + 1}</b>${ph.name}</a>`).join('')
+      $('#phaseNav').innerHTML = (P.isPast(ev) ? '<a href="#results" data-ph="results" class="on">Resultater</a>' : '')
+        + phases.map((ph, i) => `<a href="#${ph.key}" data-ph="${ph.key}"${i || P.isPast(ev) ? '' : ' class="on"'}><b>0${i + 1}</b>${ph.name}</a>`).join('')
         + (admin ? '<a href="#admin" data-ph="admin">Administrasjon</a>' : '');
+      if (P.isPast(ev) && !phases.length) $('#toolSub').hidden = true;
       if (ev.role === 'partner') $('#toolSub').textContent = 'Du har lesetilgang. Du kan utforske verktøyene, men endringer lagres ikke.';
     }
     // Marker fasen som er i bildet
@@ -224,6 +247,40 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       addEventListener('scroll', pick, { passive: true }); pick();
     }
     renderTools();
+    // ---- Resultater (gjennomførte arrangementer) ----
+    let resRows = null, resG = 'K';
+    async function renderResults() {
+      const box = $('#results'); box.hidden = false;
+      if (!resRows) { box.innerHTML = '<p class="dim">Henter resultater …</p>'; resRows = await P.api.results(ev.slug); }
+      const order = (ev.stages && ev.stages.length ? ev.stages.map(s => s.key) : P.STAGE_LIST.map(s => s[0]));
+      const label = Object.fromEntries(P.STAGE_LIST);
+      const n = { K: resRows.filter(r => r.gender === 'K').length, M: resRows.filter(r => r.gender === 'M').length };
+      if (!n[resG]) resG = n.K ? 'K' : 'M';
+      const rows = resRows.filter(r => r.gender === resG).sort((a, b) => a.rank_gender - b.rank_gender);
+      const cell = st => {
+        if (!st || st.time_ms == null) return '<td class="st">–</td>';
+        const c = P.JERSEY_COLOR[st.jersey] || 'transparent';
+        return `<td class="st"><span class="jd" style="background:${c}" title="${esc(st.jersey || '')}"></span>${P.fmtMs(st.time_ms)}<small>${st.points != null ? st.points.toFixed(1) + ' p' : ''}</small></td>`;
+      };
+      const pub = ev.is_public ? '' : '<b>Ikke offentlig ennå.</b> Bare URC og arrangøren ser lista. ';
+      box.innerHTML = `
+        <div class="rhead">
+          <div><h2>Resultater</h2>
+            <p class="note">${pub}${resRows.length} løpere stilte. Poeng per etappe er (vinnertid / egen tid)³ × 100 innenfor samme kjønn${ev.kind === 'mesterokt' ? ', og vinnertiden er referansetiden hvis ingen løp fortere' : ''}. Trøyefargen viser avstanden til vinnertiden.</p></div>
+          <div class="tabs" role="tablist">${['K', 'M'].map(g => `<button type="button" data-g="${g}" class="${g === resG ? 'on' : ''}"${n[g] ? '' : ' disabled'}>${g === 'K' ? 'Kvinner' : 'Menn'} · ${n[g]}</button>`).join('')}</div>
+        </div>
+        ${rows.length ? `<div class="card scroll"><table class="tbl rtbl">
+          <thead><tr><th>#</th><th>Løper</th>${order.map(k => `<th>${label[k] || k}</th>`).join('')}<th>Totalt</th><th>UR-Score</th></tr></thead>
+          <tbody>${rows.map(r => `<tr class="${r.complete ? '' : 'inc'}"><td class="n">${r.rank_gender}</td>
+            <td><span class="nm">${esc(r.first_name)} ${esc(r.last_name)}</span>${r.nickname ? `<span class="nk">«${esc(r.nickname)}»</span>` : ''}</td>
+            ${order.map(k => cell((r.stages || {})[k])).join('')}
+            <td class="tot">${r.total.toFixed(1)}</td><td class="tot">${r.ur_score != null ? r.ur_score.toFixed(2) : '–'}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <div class="legend">${[['svart', 'Svart ≤ 10 %'], ['rod', 'Rød ≤ 25 %'], ['bla', 'Blå ≤ 50 %'], ['gronn', 'Grønn ≤ 75 %'], ['gul', 'Gul ≤ 100 %'], ['hvit', 'Hvit']].map(([k, t]) => `<span><span class="jd" style="background:${P.JERSEY_COLOR[k]}"></span>${t}</span>`).join('')}<span>Grå rad: Ikke fullført alle fem etapper (ingen UR-Score)</span></div>`
+        : '<div class="card empty"><p>Ingen resultater å vise.</p></div>'}`;
+      box.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { resG = b.dataset.g; renderResults(); });
+    }
+    if (P.isPast(ev)) await renderResults();
     trackPhase();
 
     if (admin) {
@@ -301,11 +358,11 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 
       // ---- Arrangementet ----
       $('#eStatus').innerHTML = Object.entries(P.STATUS_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
-      $('#eName').value = ev.name; $('#eVenue').value = ev.venue || ''; $('#eDate').value = ev.event_date || ''; $('#eStatus').value = ev.status;
+      $('#eName').value = ev.name; $('#eVenue').value = ev.venue || ''; $('#eDate').value = ev.event_date || ''; $('#eStatus').value = ev.status; $('#ePublic').checked = !!ev.is_public;
       $('#evForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const patch = { name: $('#eName').value.trim(), venue: $('#eVenue').value.trim() || null, event_date: $('#eDate').value || null, status: $('#eStatus').value };
-        try { await P.api.updateEvent(ev.id, patch); ev = { ...ev, ...patch }; renderHead(); $('#eMsg').textContent = 'Lagret.'; }
+        const patch = { name: $('#eName').value.trim(), venue: $('#eVenue').value.trim() || null, event_date: $('#eDate').value || null, status: $('#eStatus').value, is_public: $('#ePublic').checked };
+        try { await P.api.updateEvent(ev.id, patch); ev = { ...ev, ...patch }; renderHead(); if (P.isPast(ev)) renderResults(); $('#eMsg').textContent = 'Lagret.'; }
         catch (err) { $('#eMsg').textContent = 'Kunne ikke lagre: ' + err.message; }
       });
     }

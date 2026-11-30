@@ -55,6 +55,19 @@
 .pc .go{color:var(--sage);font-weight:600;font-size:14px}
 .headrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
 #pNew{margin-top:16px;padding:22px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.past{margin-top:56px}
+.past h2{margin-bottom:4px}
+.past .sub{margin-bottom:16px}
+.ptbl a{color:var(--fg);font-weight:600;text-decoration:none}
+.ptbl a:hover{color:var(--sage)}
+.ptbl td.d{font-family:var(--f-mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.ptbl td.go{text-align:right}
+.ptbl td.go a{color:var(--sage);font-weight:600;font-size:14px}
 </style>
 </head>
 <body>
@@ -74,6 +87,13 @@
       <button class="btn" id="newBtn" hidden>+ Nytt arrangement</button>
     </div>
     <div class="evs" id="list"></div>
+
+    <section class="past" id="pastSec" hidden>
+      <div class="eyebrow">Historikk</div>
+      <h2>Tidligere arrangementer</h2>
+      <p class="sub">Gjennomførte arrangementer med deltakere og resultater.</p>
+      <div class="card scroll"><table class="tbl ptbl" id="pastList"></table></div>
+    </section>
 
     <form class="card" id="newBox" hidden>
       <h3>Nytt arrangement</h3>
@@ -123,7 +143,16 @@
     $('#who').textContent = user.email;
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
-    const mine = events.filter(e => e.role);
+    const all = events.filter(e => e.role);
+    const mine = all.filter(e => !P.isPast(e));
+    const past = all.filter(e => P.isPast(e)).sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '') || a.name.localeCompare(b.name, 'nb'));
+    if (past.length) {
+      $('#pastSec').hidden = false;
+      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Dato</th><th></th></tr></thead><tbody>` + past.map(e => `<tr>
+        <td><a href="${P.href(e.slug)}">${P.esc(e.name)}</a>${e.is_public ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>'}</td>
+        <td>${P.KIND_LABEL[e.kind] || ''}</td><td>${P.esc(e.venue || '')}</td><td class="d">${P.fmtDate(e.event_date)}</td>
+        <td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>';
+    }
     const partners = admin ? await P.api.allPartners() : myPartners;
     if (admin) $('#eyebrow').textContent = 'URC-admin · Alle arrangementer';
 
@@ -135,7 +164,7 @@
         <div><h2>${P.esc(e.name)}</h2><div class="meta">${P.esc(e.venue || 'Sted ikke satt')} · ${P.fmtDate(e.event_date)}</div></div>
         <div class="bottom">${cd || '<span></span>'}<span class="go">Åpne arrangement →</span></div>
       </a>`;
-    }).join('') : partners.length ? '' : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+    }).join('') : (partners.length || past.length) ? '' : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
 
     // Partnerprofiler
     if (!mine.length && partners.length && !admin) { $('.head').hidden = true; $('#partnerSec').style.marginTop = '48px'; }

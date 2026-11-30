@@ -70,6 +70,26 @@
   };
   const ROLE_LABEL = { admin: 'URC-admin', arrangor: 'Arrangør', partner: 'Partner' };
   const STATUS_LABEL = { planlegging: 'Planlegging', bekreftet: 'Bekreftet', gjennomfort: 'Gjennomført', arkivert: 'Arkivert' };
+  const PAST = ['gjennomfort', 'arkivert'];
+  const isPast = e => PAST.includes(e.status);
+  const KIND_LABEL = { lopernes_mester: 'Løpernes Mester', mesterokt: 'Mesterøkta' };
+  // Etappene i fast rekkefølge, og trøyefargene (svart er best)
+  const STAGE_LIST = [['gate', 'Gate'], ['sprint', 'Sprint'], ['teknisk', 'Teknisk'], ['vertikal', 'Vertikal'], ['utfor', 'Utfor']];
+  const JERSEY_COLOR = { svart: '#0a0a0a', rod: '#e0463c', 'rød': '#e0463c', bla: '#3b7dd8', 'blå': '#3b7dd8', gronn: '#4caf6a', 'grønn': '#4caf6a', gul: '#f2c230', hvit: '#f4f4f4' };
+  // 263000 -> "4:23", 19440 -> "0:19,44"
+  function fmtMs(ms) {
+    if (ms == null) return '';
+    const cs = Math.round(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, r = cs % 100;
+    return m + ':' + String(s).padStart(2, '0') + (r ? ',' + String(r).padStart(2, '0') : '');
+  }
+  function demoResults() {
+    const row = (n, f, l, nick, g, tot, rank, ur, t) => ({ registration_id: 'd' + n, first_name: f, last_name: l, nickname: nick, gender: g,
+      class_label: (g === 'K' ? 'Kvinner' : 'Menn') + ' senior', total: tot, rank_gender: rank, stages_done: 5, complete: true, ur_score: ur,
+      stages: Object.fromEntries(STAGE_LIST.map(([k], i) => [k, { time_ms: t[i], points: tot / 5, jersey: rank === 1 ? 'svart' : 'rød', rank }])) });
+    return [row(1, 'Kari', 'Nordmann', 'Klatreren', 'K', 480.2, 1, 8.1, [312000, 24100, 262000, 301000, 128000]),
+            row(2, 'Ola', 'Nordmann', null, 'M', 471.6, 1, 7.9, [262000, 19800, 214000, 266000, 121000]),
+            row(3, 'Per', 'Hansen', 'Fjellgeita', 'M', 455.0, 2, 7.6, [270000, 20400, 219000, 259000, 130000])];
+  }
 
   const qs = new URLSearchParams(location.search);
   const FILE = location.protocol === 'file:';
@@ -125,7 +145,8 @@
   const demo = {
     role() { return ['admin', 'arrangor', 'partner'].includes(qs.get('rolle')) ? qs.get('rolle') : store.get('demo-role', 'admin'); },
     events() {
-      return store.get('demo-events', [{ id: 'demo-lm27', slug: 'lm27', name: 'Løpernes Mester 2027', venue: 'Granåsen, Trondheim', event_date: '2027-08-14', status: 'planlegging', tools: Object.keys(TOOLS) }]);
+      return store.get('demo-events', [{ id: 'demo-lm27', slug: 'lm27', name: 'Løpernes Mester 2027', venue: 'Granåsen, Trondheim', event_date: '2027-08-14', status: 'planlegging', kind: 'lopernes_mester', tools: Object.keys(TOOLS) },
+        { id: 'demo-lm26', slug: 'lm26', name: 'Løpernes Mester 2026', venue: 'Granåsen, Trondheim', event_date: '2026-10-11', status: 'gjennomfort', kind: 'lopernes_mester', tools: [] }]);
     },
     tool(evId, tool) { return store.get('demo-tool:' + evId + ':' + tool, null); },
     setTool(evId, tool, row) { store.set('demo-tool:' + evId + ':' + tool, row); },
@@ -185,6 +206,11 @@
     async updateEvent(id, patch) {
       if (DEMO) { const list = demo.events().map(e => e.id === id ? { ...e, ...patch } : e); store.set('demo-events', list); return; }
       must(await sb.from('events').update(patch).eq('id', id));
+    },
+    // Resultatliste beregnet i databasen (event_results). Tom liste hvis man ikke har tilgang.
+    async results(slug) {
+      if (DEMO) return demoResults();
+      return must(await sb.rpc('event_results', { p_slug: slug })) || [];
     },
     async toolMeta(evId) {
       if (DEMO) return Object.keys(TOOLS).map(t => { const r = demo.tool(evId, t); return r && { tool: t, locked: r.locked, updated_at: r.updated_at, updated_by: r.updated_by }; }).filter(Boolean);
@@ -533,5 +559,5 @@
   }
 
   const shy = s => esc(s).replace('Arrangements', 'Arrangements&shy;');
-  window.Portal = { shy, ICONS, api, TOOLS, MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
+  window.Portal = { shy, ICONS, api, TOOLS, MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, PAST, isPast, KIND_LABEL, STAGE_LIST, JERSEY_COLOR, fmtMs, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
 })();
