@@ -338,15 +338,19 @@
 .sc-time{font-family:'Barlow',monospace;font-size:12px;color:var(--text,#e8f0e8);font-weight:600}
 
 /* ===== Bedriftsside ===== */
-.co-hero{display:grid;grid-template-columns:auto 1fr;gap:18px 22px;align-items:center}
-.co-logo{width:150px;height:84px;background:#fff;border-radius:12px;display:grid;place-items:center;padding:10px;box-sizing:border-box}
-.co-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.co-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:22px;align-items:start}
+.co-top.nophoto{grid-template-columns:1fr}
+.co-hero{display:flex;gap:18px 22px;align-items:center;flex-wrap:wrap}
+.co-logo{flex:0 0 auto;height:96px;min-width:96px;max-width:220px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:10px 14px;box-sizing:border-box}
+.co-logo img{display:block;max-height:76px;max-width:192px;width:auto;height:auto;object-fit:contain}
 .co-logo b{color:#0d1b2e;font-family:'Barlow Condensed',sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:1px;text-align:center}
+.co-hero .txt{min-width:0;flex:1 1 220px}
 .co-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(28px,6vw,44px);text-transform:uppercase;letter-spacing:1px;line-height:1}
 .co-slogan{color:var(--sage);font-style:italic;margin-top:6px}
 .co-intro{color:var(--text);opacity:.9;margin:16px 0 0;max-width:68ch;line-height:1.55}
-.co-photo{margin-top:18px;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
-.co-photo img{display:block;width:100%;height:auto}
+.co-photo{border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--input)}
+.co-photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}
+@media (max-width:820px){.co-top{grid-template-columns:1fr}.co-photo img{max-height:70vh}}
 .co-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
 .co-kpi{background:var(--input);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
 .co-kpi b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
@@ -355,7 +359,7 @@
 .co-note{font-size:13px;color:var(--muted);margin:10px 0 0}
 .co-badge{display:inline-block;font:600 11px Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border);color:var(--muted);border-radius:99px;padding:4px 9px;margin-bottom:10px}
 .co-grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:820px){.co-grid{grid-template-columns:1fr}.co-hero{grid-template-columns:1fr}}
+@media (max-width:820px){.co-grid{grid-template-columns:1fr}}
 .co-sw{display:flex;flex-direction:column;gap:9px}
 .co-swrow{display:grid;grid-template-columns:30px 82px 1fr 64px;gap:10px;align-items:center;font-size:14px}
 .co-swrow .st-ic{width:26px;height:26px}
@@ -403,12 +407,16 @@
   <section id="view-co" class="view">
     <div class="panel">
       <div id="coBadge"></div>
-      <div class="co-hero">
-        <div class="co-logo" id="coLogo"></div>
-        <div><div class="co-name" id="coName"></div><div class="co-slogan" id="coSlogan"></div></div>
+      <div class="co-top" id="coTop">
+        <div>
+          <div class="co-hero">
+            <div class="co-logo" id="coLogo"></div>
+            <div class="txt"><div class="co-name" id="coName"></div><div class="co-slogan" id="coSlogan"></div></div>
+          </div>
+          <p class="co-intro" id="coIntro"></p>
+        </div>
+        <div class="co-photo" id="coPhoto" hidden></div>
       </div>
-      <p class="co-intro" id="coIntro"></p>
-      <div class="co-photo" id="coPhoto" hidden></div>
       <div class="co-kpis" id="coKpis"></div>
       <p class="co-note" id="coEvents"></p>
     </div>
@@ -661,7 +669,7 @@ function renderCo() {
   $('#coName').textContent = p.name;
   $('#coSlogan').textContent = p.slogan || '';
   $('#coIntro').textContent = p.description || '';
-  $('#coPhoto').hidden = !p.team_photo_path;
+  $('#coPhoto').hidden = !p.team_photo_path; $('#coTop').classList.toggle('nophoto', !p.team_photo_path);
   if (p.team_photo_path) $('#coPhoto').innerHTML = `<img src="${esc(Portal.api.logoUrl(p.team_photo_path))}" alt="Lagbilde ${esc(p.name)}">`;
   const urAvg = done.length ? done.reduce((a, r) => a + r.ur_score, 0) / done.length : null, urAll = weighted(a => a.ur_avg);
   const best = rs.length ? rs.reduce((a, r) => r.rank_gender < a.rank_gender ? r : a) : null;

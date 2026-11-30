@@ -179,7 +179,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           </div>
           <form class="gadd" id="gNew">
             <label class="field">Ny gruppe<input id="gName" placeholder="Sulland Trondheim BMW" maxlength="60" required></label>
-            <label class="field">Type<select id="gKind"><option value="bedrift">Bedrift</option><option value="klubb">Klubb</option><option value="annet">Annet</option></select></label>
+            <label class="field">Type<select id="gKind"><option value="bedrift">Bedrift</option><option value="klubb">Klubb</option><option value="annet">Annen gruppe</option></select></label>
             <label class="field">Partner<select id="gPartner"><option value="">Ingen</option></select></label>
             <button class="btn primary" type="submit">Opprett og legg til</button>
           </form>
@@ -344,7 +344,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       // ---- Grupper ----
       const gMsg = $('#gMsg');
       const gflash = (t, ok) => { gMsg.className = 'flash ' + (ok ? 'ok' : 'err'); gMsg.innerHTML = t; gMsg.hidden = false; };
-      const KIND = { bedrift: 'Bedrift', klubb: 'Klubb', annet: 'Annet' };
+      const KIND = { bedrift: 'Bedrift', klubb: 'Klubb', annet: 'Annen gruppe' };
       let allGroups = [], eg = [], regs = [], partners = [];
       async function loadGroups() {
         [allGroups, eg, regs, partners] = await Promise.all([P.api.allGroups(), P.api.eventGroups(ev.id), P.api.eventRegistrations(ev.id), P.api.allPartners().catch(() => [])]);
