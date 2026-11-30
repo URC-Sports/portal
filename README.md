@@ -63,7 +63,7 @@ Fyll inn `SUPABASE_URL` og `SUPABASE_ANON_KEY` øverst i `assets/portal.js` (Pro
 
 ### 4. GitHub og Vercel
 1. Repo `URC-Sports/portal` (eies av GitHub-organisasjonen URC-Sports).
-2. Nytt Vercel-prosjekt fra repoet (team `urcsports`), ingen byggesteg.
+2. Nytt Vercel-prosjekt fra repoet (team `urcsports`), ingen byggesteg. Vercel-appen er installert på organisasjonen URC-Sports av `urcsports` (30.11.2026), og hver push til `main` publiseres automatisk.
 3. Legg til domenet `portal.urcsports.no` i Vercel, og legg CNAME-målet Vercel genererer inn i Domene.no.
 
 ### 5. Hold Supabase våken
