@@ -62,7 +62,7 @@ Admin-e-poster ligger i tabellen `portal_admins`. URC-interne tall ligger i `cal
 Fyll inn `SUPABASE_URL` og `SUPABASE_ANON_KEY` øverst i `assets/portal.js` (Project Settings → API). Anon-nøkkelen er offentlig av natur. Sikkerheten ligger i RLS.
 
 ### 4. GitHub og Vercel
-1. Nytt repo `urcofficial/portal`, last opp innholdet i denne mappen.
+1. Repo `URC-Sports/portal` (eies av GitHub-organisasjonen URC-Sports).
 2. Nytt Vercel-prosjekt fra repoet (team `urcsports`), ingen byggesteg.
 3. Legg til domenet `portal.urcsports.no` i Vercel, og legg CNAME-målet Vercel genererer inn i Domene.no.
 
