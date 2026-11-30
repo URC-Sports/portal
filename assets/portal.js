@@ -105,6 +105,8 @@
     if (FILE) return base() + (tool ? 'verktoy/' + tool + '.html?e=' + slug : 'arrangement.html?e=' + slug);
     return '/' + slug + (tool ? '/' + tool : '');
   }
+  function partnerHref(slug) { return page('partner') + '?p=' + encodeURIComponent(slug); }
+  function currentPartnerSlug() { return qs.get('p'); }
   function currentSlug() {
     if (qs.get('e')) return qs.get('e');
     const seg = location.pathname.split('/').filter(Boolean);
@@ -128,7 +130,11 @@
     tool(evId, tool) { return store.get('demo-tool:' + evId + ':' + tool, null); },
     setTool(evId, tool, row) { store.set('demo-tool:' + evId + ':' + tool, row); },
     members(evId) { return store.get('demo-members:' + evId, []); },
-    setMembers(evId, list) { store.set('demo-members:' + evId, list); }
+    setMembers(evId, list) { store.set('demo-members:' + evId, list); },
+    partners() {
+      return store.get('demo-partners', [{ id: 'demo-p-sparebank', slug: 'sparebank', name: 'Sparebank Midt', slogan: '', description: '', website_url: '', instagram: '', contact_email: '', logo_path: '', published: false }]);
+    },
+    setPartners(list) { store.set('demo-partners', list); }
   };
   if (DEMO && qs.get('rolle')) store.set('demo-role', demo.role());
 
@@ -225,6 +231,74 @@
     async removeMember(evId, email) {
       if (DEMO) { demo.setMembers(evId, demo.members(evId).filter(x => x.email !== email)); return; }
       must(await sb.from('event_members').delete().eq('event_id', evId).eq('email', email));
+    },
+    // ---------- Partnerprofil ----------
+    async myPartners() {
+      if (DEMO) return demo.role() === 'admin' || demo.role() === 'partner' ? demo.partners() : [];
+      const user = await api.user();
+      const rows = must(await sb.from('partner_members').select('partner_id').eq('email', user.email.toLowerCase()));
+      if (!rows.length) return [];
+      return must(await sb.from('partners').select('*').in('id', rows.map(r => r.partner_id)).order('name'));
+    },
+    async allPartners() {
+      if (DEMO) return demo.partners();
+      return must(await sb.from('partners').select('*').order('name'));
+    },
+    async partner(slug) {
+      if (DEMO) return demo.partners().find(p => p.slug === slug) || null;
+      return must(await sb.from('partners').select('*').eq('slug', slug).maybeSingle());
+    },
+    async canEditPartner(pid) {
+      if (DEMO) return ['admin', 'partner'].includes(demo.role());
+      if (await api.isAdmin()) return true;
+      const user = await api.user();
+      const r = must(await sb.from('partner_members').select('partner_id').eq('partner_id', pid).eq('email', user.email.toLowerCase()));
+      return r.length > 0;
+    },
+    async createPartner(p) {
+      const row = { slug: p.slug, name: p.name.trim() };
+      if (DEMO) { const l = demo.partners(); const n = { id: 'demo-p-' + row.slug, published: false, ...row, updated_at: new Date().toISOString() }; l.push(n); demo.setPartners(l); return n; }
+      return must(await sb.from('partners').insert(row).select().single());
+    },
+    async updatePartner(pid, patch) {
+      if (DEMO) { const l = demo.partners().map(p => p.id === pid ? { ...p, ...patch, updated_at: new Date().toISOString(), updated_by: 'demo@urcsports.no' } : p); demo.setPartners(l); return l.find(p => p.id === pid); }
+      return must(await sb.from('partners').update(patch).eq('id', pid).select().single());
+    },
+    async uploadLogo(pid, file) {
+      const ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' })[file.type];
+      if (!ext) throw new Error('Bruk PNG, JPG, WebP eller SVG');
+      if (file.size > 2 * 1024 * 1024) throw new Error('Logoen kan være maks 2 MB');
+      if (DEMO) return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const path = pid + '/logo-' + Date.now() + '.' + ext;
+      must(await sb.storage.from('partner-logos').upload(path, file, { contentType: file.type, upsert: false }));
+      return path;
+    },
+    logoUrl(path) {
+      if (!path) return '';
+      if (/^data:/.test(path)) return path;
+      return SUPABASE_URL + '/storage/v1/object/public/partner-logos/' + path.split('/').map(encodeURIComponent).join('/');
+    },
+    async partnerMembers(pid) {
+      if (DEMO) return store.get('demo-pmembers:' + pid, []);
+      return must(await sb.from('partner_members').select('*').eq('partner_id', pid).order('email'));
+    },
+    async addPartnerMember(pid, m) {
+      const row = { partner_id: pid, email: m.email.trim().toLowerCase(), name: m.name || null };
+      if (DEMO) { const l = store.get('demo-pmembers:' + pid, []).filter(x => x.email !== row.email); l.push(row); store.set('demo-pmembers:' + pid, l); return; }
+      must(await sb.from('partner_members').upsert(row, { onConflict: 'partner_id,email' }));
+    },
+    async removePartnerMember(pid, email) {
+      if (DEMO) { store.set('demo-pmembers:' + pid, store.get('demo-pmembers:' + pid, []).filter(x => x.email !== email)); return; }
+      must(await sb.from('partner_members').delete().eq('partner_id', pid).eq('email', email));
+    },
+    async partnerEvents(pid) {
+      if (DEMO) return store.get('demo-pevents:' + pid, []);
+      return must(await sb.from('event_partners').select('event_id,tier,sort').eq('partner_id', pid));
+    },
+    async setPartnerEvent(pid, eventId, tier) {
+      if (DEMO) { const l = store.get('demo-pevents:' + pid, []).filter(x => x.event_id !== eventId); if (tier) l.push({ event_id: eventId, tier }); store.set('demo-pevents:' + pid, l); return; }
+      if (!tier) { must(await sb.from('event_partners').delete().eq('partner_id', pid).eq('event_id', eventId)); return; }
+      must(await sb.from('event_partners').upsert({ partner_id: pid, event_id: eventId, tier }, { onConflict: 'event_id,partner_id' }));
     },
     subscribe(evId, cb) {
       if (DEMO || !sb) return () => {};
@@ -444,6 +518,7 @@
     deltakerboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9" r="2.4" opacity=".6"/><path d="M16.5 14.2c2.4.2 4 1.8 4.5 4.3" opacity=".6"/></svg>',
     sekretariat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="13" rx="2"/><path d="M4 9h16"/><path d="M8 13.5h3M8 16h5"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
     tidtaking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 3.5L17 11H5"/><path d="M11 15.5h9M14 18.5h6" opacity=".6"/></svg>',
+    partner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.6-4.4 4 1.3 5.9L12 16.6l-5.4 2.9 1.3-5.9-4.4-4L9.4 9z"/></svg>',
     mesterokta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8.5 15l2.3 2.2 4.7-4.7"/></svg>'
   };
 
@@ -458,5 +533,5 @@
   }
 
   const shy = s => esc(s).replace('Arrangements', 'Arrangements&shy;');
-  window.Portal = { shy, ICONS, api, TOOLS, MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
+  window.Portal = { shy, ICONS, api, TOOLS, MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
 })();

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="nb" class="portal-loading">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Partnerprofil · URC Arrangementsportal</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1626">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/portal.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/portal.js"></script>
+<style>
+.crumb{display:inline-flex;gap:8px;align-items:center;color:var(--muted);text-decoration:none;font-size:14px;margin-top:28px}
+.crumb:hover{color:var(--fg)}
+.head{padding:14px 0 26px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.head h1{font-size:clamp(34px,5vw,58px);margin-top:10px}
+.head .lede{color:var(--muted);max-width:62ch;margin-top:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.form{padding:24px;display:flex;flex-direction:column;gap:16px}
+.form h3{margin-bottom:2px}
+.field textarea{width:100%;min-height:118px;resize:vertical;background:var(--bg-2);color:var(--fg);border:1px solid var(--line-2);border-radius:8px;padding:11px 12px;font:400 15px/1.5 var(--f-body)}
+.field textarea:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.lab{display:flex;justify-content:space-between;gap:10px}
+.cnt{font-family:var(--f-mono);font-size:12px;color:var(--dim)}
+.cnt.over{color:var(--bad)}
+.help{font-size:12px;color:var(--dim)}
+.logo-up{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
+.logo-box{width:120px;height:120px;border-radius:12px;border:1px dashed var(--line-2);display:grid;place-items:center;background:#fff;overflow:hidden}
+.logo-box img{max-width:86%;max-height:86%;object-fit:contain}
+.logo-box .ph{color:#7a8ea4;font-size:12px;text-align:center;padding:8px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:6px;border-top:1px solid var(--line)}
+.actions .stamp{font-size:13px;color:var(--dim);margin-left:auto}
+.side{position:sticky;top:84px;display:flex;flex-direction:column;gap:14px}
+.side .eyebrow{margin-bottom:2px}
+.prev{aspect-ratio:1/1;border-radius:14px;overflow:hidden;position:relative;background:radial-gradient(120% 90% at 80% 0%,#1d3a5f 0%,#0b1626 60%);border:1px solid var(--line);display:flex;flex-direction:column;padding:7%;gap:4%}
+.prev .ptop{white-space:nowrap;display:flex;justify-content:space-between;align-items:center;font-family:var(--f-display);font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--sage);font-size:clamp(10px,1.4vw,13px)}
+.prev .ptop img{width:12%;height:auto}
+.prev .plogo{flex:1;display:grid;place-items:center}
+.prev .plogo div{background:#fff;border-radius:12px;width:62%;aspect-ratio:16/9;display:grid;place-items:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.prev .plogo img{max-width:80%;max-height:72%;object-fit:contain}
+.prev .plogo span{font-family:var(--f-display);font-weight:700;font-size:clamp(18px,3vw,28px);color:#0b1626;text-transform:uppercase;text-align:center;padding:0 8px}
+.prev .pslogan{font-family:var(--f-display);font-weight:700;text-transform:uppercase;font-size:clamp(20px,3.2vw,34px);line-height:1;text-wrap:balance}
+.prev .pname{color:var(--muted);font-size:clamp(11px,1.5vw,14px);display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:3%}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.strip div{height:64px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line)}
+.strip .dark{background:#0b1626}.strip .light{background:#fff}
+.strip img{max-height:38px;max-width:80%;object-fit:contain}
+.strip small{font-size:11px;color:var(--dim)}
+.tip{font-size:13px;color:var(--muted)}
+.admin{margin-top:40px;padding:24px;display:flex;flex-direction:column;gap:18px;border-color:#6a4d17}
+.admin h3{display:flex;align-items:center;gap:10px}
+.admin .sec{display:flex;flex-direction:column;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
+.admin .sec:first-of-type{border-top:0;padding-top:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg-2)}
+.li .w{display:flex;flex-direction:column}
+.li .w small{color:var(--dim)}
+.li select{width:auto}
+.switch{display:flex;gap:10px;align-items:center;cursor:pointer}
+.switch input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<header class="top">
+  <div class="container">
+    <a class="brand" id="brand" href="/"><span id="logo"></span><i></i><span>Arrangementsportal</span></a>
+    <span class="sp"></span>
+    <span class="who" id="who"></span>
+    <button class="btn sm" id="out">Logg ut</button>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <a class="crumb" id="back" href="/arrangementer">← Dine arrangementer</a>
+    <div class="head">
+      <div>
+        <div class="eyebrow">Partnerprofil</div>
+        <h1 id="pName">Partner</h1>
+        <p class="lede" id="lede">Det du legger inn her, bruker URC i sosiale medier, i duellene og på arrangementssidene. Fyll ut og trykk Lagre. Du kan endre når som helst.</p>
+      </div>
+      <span class="chip" id="pubChip"></span>
+    </div>
+
+    <div class="grid">
+      <form class="card form" id="form" novalidate>
+        <h3>Om dere</h3>
+        <label class="field">Navn<input id="fName" maxlength="80" required></label>
+        <label class="field"><span class="lab"><span>Slagord</span><span class="cnt" id="cSlogan"></span></span>
+          <input id="fSlogan" maxlength="140" placeholder="Kort og slagkraftig, f.eks. «Vi heier på de allsidige»"></label>
+        <label class="field"><span class="lab"><span>Kort tekst</span><span class="cnt" id="cDesc"></span></span>
+          <textarea id="fDesc" maxlength="700" placeholder="Hvem dere er, og hvorfor dere er med i URC. To til fire setninger."></textarea></label>
+        <div class="form-row">
+          <label class="field">Nettside<input id="fWeb" inputmode="url" placeholder="https://"></label>
+          <label class="field">Instagram<input id="fInsta" placeholder="@konto"></label>
+        </div>
+        <label class="field">Kontakt-e-post for URC<input id="fContact" type="email" placeholder="navn@firma.no"><span class="help">Vises ikke offentlig.</span></label>
+
+        <h3 style="margin-top:8px">Logo</h3>
+        <div class="logo-up">
+          <div class="logo-box" id="logoBox"><span class="ph">Ingen logo ennå</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="btn" id="upBtn" style="align-self:flex-start">Last opp logo<input type="file" id="fLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+            <span class="help">SVG eller PNG med gjennomsiktig bakgrunn er best. Minst 1000 px bred, maks 2 MB.</span>
+          </div>
+        </div>
+
+        <div id="msg" class="flash" hidden></div>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="save">Lagre</button>
+          <span class="stamp" id="stamp"></span>
+        </div>
+      </form>
+
+      <aside class="side">
+        <div class="eyebrow">Forhåndsvisning</div>
+        <div class="prev" id="prev">
+          <div class="ptop"><span>Partner av URC</span><span id="prevUrc"></span></div>
+          <div class="plogo"><div id="prevLogo"></div></div>
+          <div class="pslogan" id="prevSlogan"></div>
+          <div class="pname"><span id="prevName"></span><span id="prevWeb"></span></div>
+        </div>
+        <div class="strip"><div class="dark" id="stripDark"><small>Mørk bakgrunn</small></div><div class="light" id="stripLight"><small>Lys bakgrunn</small></div></div>
+        <p class="tip">Eksempel på et innlegg i URCs kanaler. Logoen vises også i partnerrekka på mørk og lys bakgrunn, så sjekk at den er lesbar på begge.</p>
+      </aside>
+    </div>
+
+    <section class="card admin" id="admin" hidden>
+      <h3><span class="chip gold">URC-admin</span>Administrasjon</h3>
+      <div class="sec">
+        <label class="switch"><input type="checkbox" id="aPub"> <span><b>Publisert</b>: Profilen kan vises på URCs offentlige sider og i sosiale medier</span></label>
+        <span class="help">Adresse: <span class="num" id="aSlug"></span>. Bare URC kan endre adresse og publisering.</span>
+      </div>
+      <div class="sec">
+        <b>Personer med tilgang</b>
+        <span class="help">De logger inn med e-postlenke på portal.urcsports.no og kan redigere profilen.</span>
+        <div class="list" id="aMembers"></div>
+        <form class="row" id="aAdd"><input id="aEmail" type="email" placeholder="navn@firma.no" required style="flex:2;min-width:200px"><input id="aMName" placeholder="Navn (valgfritt)" style="flex:1;min-width:140px"><button class="btn" type="submit">Gi tilgang</button></form>
+      </div>
+      <div class="sec">
+        <b>Arrangementer</b>
+        <span class="help">Arrangører og partnere på arrangementet ser profilen i portalen.</span>
+        <div class="list" id="aEvents"></div>
+      </div>
+      <div id="aMsg" class="flash" hidden></div>
+    </section>
+  </div>
+</main>
+<footer class="foot"><div class="container"><span>URC · Ultimate Running Championship</span><span><a href="mailto:urcsportsno@gmail.com">urcsportsno@gmail.com</a></span></div></footer>
+<script>
+(async function () {
+  const P = window.Portal, $ = s => document.querySelector(s), esc = P.esc;
+  $('#logo').innerHTML = P.LOGO; $('#brand').href = P.page(''); $('#back').href = P.page('arrangementer');
+  $('#prevUrc').innerHTML = P.LOGO;
+  const flash = (el, text, kind) => { el.textContent = text; el.className = 'flash ' + (kind || ''); el.hidden = !text; };
+  try {
+    const user = await P.requireUser();
+    $('#demo').innerHTML = P.demoBanner(); P.bindDemo();
+    $('#who').textContent = user.email;
+    $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
+
+    let slug = P.currentPartnerSlug();
+    if (!slug) { const mine = await P.api.myPartners(); if (mine.length === 1) slug = mine[0].slug; }
+    let p = slug ? await P.api.partner(slug) : null;
+    if (!p) return P.message('Fant ikke partnerprofilen', 'Profilen finnes ikke, eller du har ikke tilgang til den.', { href: P.page('arrangementer'), label: 'Til Dine arrangementer' });
+    const [admin, canEdit] = await Promise.all([P.api.isAdmin(), P.api.canEditPartner(p.id)]);
+    document.title = p.name + ' · Partnerprofil · URC';
+
+    const F = { name: '#fName', slogan: '#fSlogan', description: '#fDesc', website_url: '#fWeb', instagram: '#fInsta', contact_email: '#fContact' };
+    let logo = p.logo_path || '';
+    function fillFields() { Object.entries(F).forEach(([k, sel]) => { $(sel).value = p[k] || ''; }); }
+    function fill() {
+      logo = p.logo_path || '';
+      $('#pName').textContent = p.name;
+      $('#pubChip').className = 'chip ' + (p.published ? 'sage' : 'gold');
+      $('#pubChip').textContent = p.published ? 'Publisert' : 'Ikke publisert ennå';
+      $('#stamp').textContent = p.updated_at ? 'Sist lagret ' + P.fmtStamp(p.updated_at) + (p.updated_by ? ' av ' + p.updated_by.split('@')[0] : '') : '';
+      preview();
+    }
+    function counter(input, out, max) { const n = input.value.length; out.textContent = n + '/' + max; out.classList.toggle('over', n > max); }
+    function preview() {
+      counter($('#fSlogan'), $('#cSlogan'), 120); counter($('#fDesc'), $('#cDesc'), 600);
+      const url = P.api.logoUrl(logo), name = $('#fName').value.trim() || 'Partnernavn';
+      $('#logoBox').innerHTML = url ? `<img src="${esc(url)}" alt="Logo">` : '<span class="ph">Ingen logo ennå</span>';
+      $('#prevLogo').innerHTML = url ? `<img src="${esc(url)}" alt="">` : `<span>${esc(name)}</span>`;
+      $('#prevSlogan').textContent = $('#fSlogan').value.trim() || 'Slagordet ditt her';
+      $('#prevName').textContent = name;
+      $('#prevWeb').textContent = ($('#fWeb').value.trim() || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+      ['#stripDark', '#stripLight'].forEach((sel, i) => { $(sel).innerHTML = url ? `<img src="${esc(url)}" alt="">` : `<small>${i ? 'Lys' : 'Mørk'} bakgrunn</small>`; });
+    }
+    fillFields(); fill();
+    $('#form').addEventListener('input', preview);
+
+    if (!canEdit) {
+      $('#form').querySelectorAll('input,textarea,button').forEach(el => { el.disabled = true; });
+      $('#upBtn').hidden = true;
+      $('#lede').textContent = 'Du ser profilen fordi partneren er knyttet til et av dine arrangementer. Partneren og URC kan redigere.';
+    }
+
+    $('#fLogo').addEventListener('change', async () => {
+      const f = $('#fLogo').files[0]; if (!f) return;
+      flash($('#msg'), 'Laster opp …');
+      try {
+        const path = await P.api.uploadLogo(p.id, f);
+        p = await P.api.updatePartner(p.id, { logo_path: path });
+        fill(); flash($('#msg'), 'Logoen er lastet opp og lagret.', 'ok');
+      } catch (e) { flash($('#msg'), 'Kunne ikke laste opp: ' + (e.message || e), 'err'); }
+      $('#fLogo').value = '';
+    });
+
+    $('#form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const v = {};
+      Object.entries(F).forEach(([k, sel]) => { const x = $(sel).value.trim(); v[k] = x || null; });
+      if (!v.name) return flash($('#msg'), 'Navn må fylles ut.', 'err');
+      if (v.slogan && v.slogan.length > 120) return flash($('#msg'), 'Slagordet kan være maks 120 tegn.', 'err');
+      if (v.description && v.description.length > 600) return flash($('#msg'), 'Teksten kan være maks 600 tegn.', 'err');
+      if (v.website_url && !/^https?:\/\//i.test(v.website_url)) v.website_url = 'https://' + v.website_url;
+      if (v.instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(v.instagram)) return flash($('#msg'), 'Instagram: Skriv bare kontonavnet, f.eks. @firma.', 'err');
+      if (v.instagram && !v.instagram.startsWith('@')) v.instagram = '@' + v.instagram;
+      if (v.contact_email) v.contact_email = v.contact_email.toLowerCase();
+      $('#save').disabled = true;
+      try { p = await P.api.updatePartner(p.id, v); fill(); flash($('#msg'), 'Lagret.', 'ok'); }
+      catch (e) { flash($('#msg'), 'Kunne ikke lagre: ' + (e.message || e), 'err'); }
+      $('#save').disabled = false;
+    });
+
+    if (admin) {
+      $('#admin').hidden = false;
+      $('#aSlug').textContent = p.slug;
+      $('#aPub').checked = !!p.published;
+      $('#aPub').onchange = async () => {
+        try { p = await P.api.updatePartner(p.id, { published: $('#aPub').checked }); fill(); flash($('#aMsg'), p.published ? 'Profilen er publisert.' : 'Profilen er ikke lenger publisert.', 'ok'); }
+        catch (e) { $('#aPub').checked = !$('#aPub').checked; flash($('#aMsg'), 'Kunne ikke endre: ' + e.message, 'err'); }
+      };
+      async function members() {
+        const list = await P.api.partnerMembers(p.id);
+        $('#aMembers').innerHTML = list.length ? list.map(m => `<div class="li"><span class="w"><b>${esc(m.name || m.email)}</b>${m.name ? `<small>${esc(m.email)}</small>` : ''}</span><button class="btn sm danger" data-rm="${esc(m.email)}">Fjern</button></div>`).join('') : '<span class="help">Ingen har tilgang ennå.</span>';
+        $('#aMembers').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { await P.api.removePartnerMember(p.id, b.dataset.rm); members(); });
+      }
+      $('#aAdd').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const email = $('#aEmail').value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return flash($('#aMsg'), 'Skriv inn en gyldig e-post.', 'err');
+        try { await P.api.addPartnerMember(p.id, { email, name: $('#aMName').value.trim() }); $('#aEmail').value = ''; $('#aMName').value = ''; flash($('#aMsg'), 'Tilgang gitt. Personen kan nå logge inn på portal.urcsports.no.', 'ok'); members(); }
+        catch (e) { flash($('#aMsg'), 'Kunne ikke gi tilgang: ' + e.message, 'err'); }
+      });
+      async function events() {
+        const [evs, links] = await Promise.all([P.api.events(), P.api.partnerEvents(p.id)]);
+        const TIERS = [['', 'Ikke med'], ['hovedpartner', 'Hovedpartner'], ['partner', 'Partner'], ['leverandor', 'Leverandør']];
+        $('#aEvents').innerHTML = evs.map(e => {
+          const cur = (links.find(l => l.event_id === e.id) || {}).tier || '';
+          return `<div class="li"><span class="w"><b>${esc(e.name)}</b><small>${esc(e.venue || '')} · ${P.fmtDate(e.event_date)}</small></span><select data-ev="${esc(e.id)}">${TIERS.map(t => `<option value="${t[0]}"${t[0] === cur ? ' selected' : ''}>${t[1]}</option>`).join('')}</select></div>`;
+        }).join('') || '<span class="help">Ingen arrangementer.</span>';
+        $('#aEvents').querySelectorAll('select').forEach(s => s.onchange = async () => {
+          try { await P.api.setPartnerEvent(p.id, s.dataset.ev, s.value); flash($('#aMsg'), 'Lagret.', 'ok'); }
+          catch (e) { flash($('#aMsg'), 'Kunne ikke lagre: ' + e.message, 'err'); }
+        });
+      }
+      members(); events();
+    }
+    P.ready();
+  } catch (e) { console.error(e); P.message('Noe gikk galt', P.esc(e.message || e), { href: P.page(''), label: 'Til forsiden' }); }
+})();
+</script>
+</body>
+</html>

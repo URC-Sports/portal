@@ -20,6 +20,8 @@ Slugen i URL-en bestemmer hvilket arrangement som lastes. Samme verktøyfil bruk
 
 **Iterasjoner:** Nye versjoner lagres som `ddmmyy_lopssimulator.html` osv. i `Portal_Iterasjoner`. Den nyeste kopieres inn hit under fast navn.
 
+**Partnerprofil:** `partner.html?p=<slug>`. Partnere (tabellen `partner_members`) logger inn og fyller ut logo, slagord og kort tekst. Logoene ligger i Supabase Storage (bøtta `partner-logos`, offentlig lesbar). URC-admin oppretter partnere, gir tilgang, publiserer og knytter partnere til arrangementer.
+
 **Faser og moduler:** Arrangementssiden og forsiden grupperer verktøyene i fasene i `PHASES` (Planlegging, Deltakere, Gjennomføring) i `assets/portal.js`. Moduler som kommer (Deltakerboard, Sekretariat, Tidtaking og resultater) ligger i `MODULES`, og Mesterøkta i `MESTEROKTA`. De vises som «Kommer» og ligger med vilje utenfor `TOOLS`, så de ikke påvirker `tool_state`, låsing eller `events.tools`. Når en modul bygges, flyttes den til `TOOLS` og får en rewrite i `vercel.json`.
 
 **Verktøykontrakt:** Verktøyets hovedscript har `type="text/x-portal-tool"` og startes først når `Portal.bootTool()` har hentet data. Verktøyet leser `PORTAL.state` (og `PORTAL.internal` for admin i kalkulatoren) og kaller `PORTAL.save(state)` ved endringer.

@@ -44,6 +44,17 @@
 .t .foot2{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--dim)}
 .t.soon{opacity:.75}
 .t.soon .ticon{color:var(--gold)}
+.pc{display:flex;flex-direction:column;gap:14px;padding:20px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.pc:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.pc .pl{height:92px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.pc .pl img{max-height:64px;max-width:80%;object-fit:contain}
+.pc .pl span{font-family:var(--f-display);font-weight:700;font-size:24px;color:#0b1626;text-transform:uppercase}
+.pc h3{font-size:24px}
+.pc .sl{color:var(--muted);font-size:15px;min-height:1.5em}
+.pc .bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}
+.pc .go{color:var(--sage);font-weight:600;font-size:14px}
+.headrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+#pNew{margin-top:16px;padding:22px}
 </style>
 </head>
 <body>
@@ -77,6 +88,22 @@
       <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
     </form>
 
+    <section class="more" id="partnerSec" hidden>
+      <div class="headrow"><div><div class="eyebrow">Partnerprofil</div><h2 id="pTitle">Din partnerprofil</h2></div><button class="btn" id="pNewBtn" hidden>+ Ny partner</button></div>
+      <p class="sub" id="pSub">Logo, slagord og kort tekst som URC bruker i sosiale medier, i duellene og på arrangementssidene.</p>
+      <div class="grid" id="pGrid"></div>
+      <form class="card" id="pNew" hidden>
+        <h3>Ny partner</h3>
+        <div class="form-row" style="margin-top:12px">
+          <label class="field">Navn<input id="pnName" placeholder="Sparebank Midt" required></label>
+          <label class="field">Adresse (slug)<input id="pnSlug" placeholder="sparebank" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
+        </div>
+        <p class="hint" style="margin:10px 0 0">Etter at partneren er opprettet, gir du kontaktpersonen tilgang inne på profilen.</p>
+        <div id="pnMsg" class="flash err" hidden></div>
+        <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="pnCancel">Avbryt</button></div>
+      </form>
+    </section>
+
     <section class="more" id="more" hidden>
       <div class="eyebrow">Mesterøkta</div>
       <h2>Faste økter gjennom året</h2>
@@ -95,8 +122,9 @@
     $('#demo').innerHTML = P.demoBanner(); P.bindDemo();
     $('#who').textContent = user.email;
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
-    const [events, admin] = await Promise.all([P.api.events(), P.api.isAdmin()]);
+    const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
     const mine = events.filter(e => e.role);
+    const partners = admin ? await P.api.allPartners() : myPartners;
     if (admin) $('#eyebrow').textContent = 'URC-admin · Alle arrangementer';
 
     $('#list').innerHTML = mine.length ? mine.map(e => {
@@ -107,7 +135,23 @@
         <div><h2>${P.esc(e.name)}</h2><div class="meta">${P.esc(e.venue || 'Sted ikke satt')} · ${P.fmtDate(e.event_date)}</div></div>
         <div class="bottom">${cd || '<span></span>'}<span class="go">Åpne arrangement →</span></div>
       </a>`;
-    }).join('') : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+    }).join('') : partners.length ? '' : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+
+    // Partnerprofiler
+    if (!mine.length && partners.length && !admin) { $('.head').hidden = true; $('#partnerSec').style.marginTop = '48px'; }
+    if (admin || partners.length) {
+      $('#partnerSec').hidden = false;
+      if (admin) { $('#pTitle').textContent = 'Partnere'; $('#pSub').textContent = 'Partnerne fyller ut logo, slagord og kort tekst selv. Du publiserer og knytter dem til arrangementer.'; }
+      else if (partners.length > 1) $('#pTitle').textContent = 'Dine partnerprofiler';
+      $('#pGrid').innerHTML = partners.map(pt => {
+        const url = P.api.logoUrl(pt.logo_path);
+        return `<a class="card pc" href="${P.partnerHref(pt.slug)}">
+          <div class="pl">${url ? `<img src="${P.esc(url)}" alt="">` : `<span>${P.esc(pt.name)}</span>`}</div>
+          <div><h3>${P.esc(pt.name)}</h3><div class="sl">${P.esc(pt.slogan || (admin ? 'Ikke fylt ut ennå' : 'Legg inn slagord og logo'))}</div></div>
+          <div class="bottom"><span class="chip ${pt.published ? 'sage' : 'gold'}">${pt.published ? 'Publisert' : 'Ikke publisert'}</span><span class="go">Åpne profil →</span></div>
+        </a>`;
+      }).join('') || '<div class="card empty" style="grid-column:1/-1"><p>Ingen partnere ennå.</p></div>';
+    }
 
     if (admin || mine.some(e => e.role === 'arrangor')) {
       $('#moreGrid').innerHTML = P.soonCard('mesterokta', P.MESTEROKTA);
@@ -122,11 +166,25 @@
       let touched = false;
       $('#nSlug').addEventListener('input', () => { touched = true; $('#slugPrev').textContent = $('#nSlug').value || '…'; });
       $('#nName').addEventListener('input', () => { if (!touched) { $('#nSlug').value = slugify($('#nName').value); $('#slugPrev').textContent = $('#nSlug').value || '…'; } });
+      $('#pNewBtn').hidden = false;
+      $('#pNewBtn').onclick = () => { $('#pNew').hidden = false; $('#pnName').focus(); };
+      $('#pnCancel').onclick = () => { $('#pNew').hidden = true; };
+      let pTouched = false;
+      $('#pnSlug').addEventListener('input', () => { pTouched = true; });
+      $('#pnName').addEventListener('input', () => { if (!pTouched) $('#pnSlug').value = slugify($('#pnName').value); });
+      $('#pNew').addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const m = $('#pnMsg'); m.hidden = true;
+        const row = { name: $('#pnName').value.trim(), slug: $('#pnSlug').value.trim() };
+        if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
+        try { await P.api.createPartner(row); location.href = P.partnerHref(row.slug); }
+        catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
+      });
       $('#newBox').addEventListener('submit', async ev => {
         ev.preventDefault();
         const m = $('#nMsg'); m.hidden = true;
         const row = { name: $('#nName').value.trim(), slug: $('#nSlug').value.trim(), venue: $('#nVenue').value.trim() || null, event_date: $('#nDate').value || null };
-        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase'];
+        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase', 'partner'];
         if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug) || reserved.includes(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
         try { await P.api.createEvent(row); location.href = P.href(row.slug); }
         catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
