@@ -113,6 +113,10 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .gadd{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
 .gadd .field{min-width:180px}
 .rtbl td:nth-child(2),.rtbl th:nth-child(2){position:sticky;left:0;background:var(--panel)}
+.lockbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;margin:0 0 18px;border-color:#5b4a2a;background:rgba(245,166,35,.07)}
+.lockbar b{display:block;font:700 17px var(--f-display);text-transform:uppercase;letter-spacing:.06em}
+.lockbar span{color:var(--muted);font-size:14px}
+.lockbar.open{border-color:#3c5a49;background:rgba(168,197,160,.08)}
 </style>
 </head>
 <body>
@@ -148,6 +152,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
   <section class="sec">
     <div class="container">
       <p class="sub" id="toolSub">Velg et verktøy. Alt du endrer lagres på dette arrangementet.</p>
+      <div class="card lockbar" id="lockBar" hidden></div>
       <div class="res" id="results" hidden></div>
       <div id="tools"></div>
 
@@ -197,6 +202,21 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           <p class="sub muted">Lås et verktøy når planen er spikret. Arrangøren kan da se, men ikke lagre endringer. Tidligere versjoner kan hentes tilbake.</p>
           <div id="toolAdmin"></div>
         </div>
+
+        <form class="card panel" id="dupForm" hidden>
+          <h3>Dupliser som test</h3>
+          <p class="sub muted">Lager en kopi du kan kjøre gjennom verktøyene, for eksempel med en fiktiv dato i desember. Verktøyene, partnerne og gruppene følger med. Kopien er merket som test og er aldri offentlig.</p>
+          <div class="grid2">
+            <label class="field">Navn<input id="dName"></label>
+            <label class="field">Adresse (slug)<input id="dSlug" pattern="[a-z0-9][a-z0-9-]{1,40}"></label>
+            <label class="field">Dato for testen<input id="dDate" type="date"></label>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            <label class="switch"><input type="checkbox" id="dPart" checked> Ta med deltakerne (uten tider, så tidtaking og live-resultater kan testes)</label>
+            <label class="switch"><input type="checkbox" id="dTimes"> Ta også med tidene</label>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button class="btn primary" type="submit">Lag testkopi</button><span id="dMsg" class="dim" style="font-size:13px"></span></div>
+        </form>
 
         <form class="card panel" id="evForm">
           <h3>Arrangementet</h3>
@@ -338,16 +358,41 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     if (P.isPast(ev)) await renderResults();
     trackPhase();
 
+    // ---- Gjennomført og låst (tider, deltakere og etapper). URC kan låse opp for retting. ----
+    const lock = await P.api.lockState(ev.id).catch(() => ({ past: false, locked: false }));
+    if (lock.past) {
+      const open = !lock.locked;
+      $('#lockBar').hidden = false; $('#lockBar').classList.toggle('open', open);
+      $('#lockBar').innerHTML = `<div><b>${open ? 'Låst opp for retting' : 'Gjennomført og låst'}</b><span>${open ? 'Til ' + new Date(lock.unlocked_until).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. Alle endringer logges.' : 'Tider, deltakere og etapper kan ikke endres.' + (admin ? ' Dupliser arrangementet under Administrasjon for å teste med de samme tallene.' : '')}</span></div>`
+        + (admin ? `<button class="btn sm" id="unlockBtn">${open ? 'Lås igjen' : 'Lås opp for retting i 2 timer'}</button>` : '');
+      if (admin) $('#unlockBtn').onclick = async () => { try { await P.api.unlockEvent(ev.id, open ? 0 : 120); location.reload(); } catch (x) { alert(x.message); } };
+    }
+
     if (admin) {
       $('#admin').hidden = false;
+      // ---- Dupliser som test (Løpernes Mester og andre enkeltarrangementer) ----
+      if (!ev.series_id) {
+        $('#dupForm').hidden = false;
+        $('#dName').value = ev.name + ' (test)'; $('#dSlug').value = P.slugify(ev.slug + '-test');
+        const d = new Date(); d.setDate(d.getDate() + 14); $('#dDate').value = d.toISOString().slice(0, 10);
+        $('#dTimes').onchange = () => { if ($('#dTimes').checked) $('#dPart').checked = true; };
+        $('#dupForm').onsubmit = async e => {
+          e.preventDefault(); const slug = $('#dSlug').value.trim();
+          if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) { $('#dMsg').textContent = 'Ugyldig adresse.'; return; }
+          $('#dMsg').textContent = 'Lager kopi …';
+          try { await P.api.duplicateEvent(ev.id, slug, $('#dName').value.trim(), $('#dDate').value || null, $('#dPart').checked, $('#dTimes').checked); location.href = P.href(slug); }
+          catch (x) { $('#dMsg').textContent = /duplicate|unique/i.test(x.message) ? 'Adressen er allerede i bruk.' : x.message; }
+        };
+      }
       if (P.isPast(ev)) $('#lockCard').hidden = true;  // Ingen verktøy å låse på gjennomførte arrangementer
       // ---- Grupper ----
       const gMsg = $('#gMsg');
       const gflash = (t, ok) => { gMsg.className = 'flash ' + (ok ? 'ok' : 'err'); gMsg.innerHTML = t; gMsg.hidden = false; };
       const KIND = { bedrift: 'Bedrift', klubb: 'Klubb', annet: 'Annen gruppe' };
-      let allGroups = [], eg = [], regs = [], partners = [];
+      let allGroups = [], eg = [], regs = [], partners = [], siblings = [];
       async function loadGroups() {
-        [allGroups, eg, regs, partners] = await Promise.all([P.api.allGroups(), P.api.eventGroups(ev.id), P.api.eventRegistrations(ev.id), P.api.allPartners().catch(() => [])]);
+        [allGroups, eg, regs, partners, siblings] = await Promise.all([P.api.allGroups(), P.api.eventGroups(ev.id), P.api.eventRegistrations(ev.id), P.api.allPartners().catch(() => []),
+          ev.series_id ? P.api.seriesEvents(ev.series_id).catch(() => []) : []]);
         renderGroups();
       }
       function renderGroups() {
@@ -366,18 +411,28 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
         renderRegGroups();
       }
       function renderRegGroups() {
-        $('#regGroupsWrap').hidden = !(eg.length && regs.length);
-        if (!eg.length || !regs.length) return;
+        const move = siblings.length > 1;
+        $('#regGroupsWrap').hidden = !((eg.length || move) && regs.length);
+        if (!(eg.length || move) || !regs.length) return;
         const q = ($('#rgSearch').value || '').trim().toLowerCase();
         const list = regs.filter(r => r.status !== 'cancelled' && (!q || `${r.runners.first_name} ${r.runners.last_name}`.toLowerCase().includes(q)))
           .sort((a, b) => (a.runners.last_name + a.runners.first_name).localeCompare(b.runners.last_name + b.runners.first_name, 'nb'));
-        $('#regGroups').innerHTML = `<tr><th>Løper</th><th>Status</th>${eg.map(g => `<th class="c">${esc(g.name)}</th>`).join('')}</tr>` + list.map(r => `
+        $('#regGroups').innerHTML = `<tr><th>Løper</th><th>Status</th>${move ? '<th>Økt</th>' : ''}${eg.map(g => `<th class="c">${esc(g.name)}</th>`).join('')}</tr>` + list.map(r => `
           <tr><td>${esc(r.runners.first_name)} ${esc(r.runners.last_name)}${r.nickname ? ` <span class="dim">«${esc(r.nickname)}»</span>` : ''}</td>
           <td class="dim" style="font-size:13px">${r.status === 'confirmed' ? 'Stilte' : r.status === 'dns' ? 'Stilte ikke' : esc(r.status)}</td>
+          ${move ? `<td><select data-move="${r.id}" style="min-width:150px;padding:6px 8px;font-size:13px">${siblings.map(x => `<option value="${x.id}"${x.id === ev.id ? ' selected' : ''}>${x.event_date ? P.fmtDate(x.event_date) : esc(x.name)}</option>`).join('')}</select></td>` : ''}
           ${eg.map(g => `<td class="c"><input type="checkbox" data-reg="${r.id}" data-grp="${g.group_id}"${(r.registration_groups || []).some(x => x.group_id === g.group_id) ? ' checked' : ''} aria-label="${esc(g.name)}"></td>`).join('')}</tr>`).join('');
       }
       $('#rgSearch').addEventListener('input', renderRegGroups);
       $('#regGroups').addEventListener('change', async e => {
+        const mv = e.target.closest('select[data-move]');
+        if (mv) {
+          const to = siblings.find(x => x.id === mv.value), r = regs.find(x => x.id === mv.dataset.move);
+          if (!confirm(`Flytte ${r.runners.first_name} ${r.runners.last_name} til økta ${to.event_date ? P.fmtDate(to.event_date) : to.name}? Tidene og gruppene følger med.`)) { mv.value = ev.id; return; }
+          try { await P.api.moveRegistration(r.id, to.id); await loadGroups(); resRows = null; if (P.isPast(ev)) renderResults(); gflash('Deltakeren er flyttet.', true); }
+          catch (err) { mv.value = ev.id; gflash('Kunne ikke flytte: ' + esc(err.message)); }
+          return;
+        }
         const c = e.target.closest('input[data-reg]'); if (!c) return;
         c.disabled = true;
         try {

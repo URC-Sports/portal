@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Påmelding · Mesterøkta · URC</title>
-<meta name="description" content="Meld deg på Mesterøkta: Fem etapper, én økt, og din beste tid per etappe teller i sesonglista.">
+<meta name="description" content="Meld deg på Mesterøkta: Fem etapper, én økt, og din beste tid per etappe teller i resultatlista.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="assets/portal.js"></script>
 <script src="assets/mo-logo.js"></script>
@@ -118,21 +118,26 @@ details.terms p{margin:8px 0 0;line-height:1.5}
 
   <section id="prac" class="panel" hidden>
     <h2>Praktisk info</h2>
-    <div class="prac" id="pracBox" style="margin-top:12px"></div>
+    <p class="body" id="pracBox" style="margin-top:12px;font-size:15px;line-height:1.6;white-space:pre-line"></p>
   </section>
 
   <section id="list" class="panel" hidden>
     <h2>Velg økt</h2>
-    <p class="sub">Fem etapper på én økt. Din beste tid per etappe teller i sesonglista.</p>
+    <p class="sub">Fem etapper på én økt. Din beste tid per etappe teller i resultatlista.</p>
     <div id="sessions"></div>
   </section>
 
   <section id="res" class="panel" hidden>
-    <h2>Sesonglista</h2>
+    <h2>Resultatliste</h2>
     <p class="sub" id="resSub">Beste tid per etappe på tvers av øktene. Kom tilbake og forbedre en etappe.</p>
     <div class="pills" id="resMode" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" hidden></div>
     <div class="pills" id="resG" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
     <div class="table-scroll"><table class="rlist" id="resTbl"></table></div>
+  </section>
+
+  <section id="about" class="panel" hidden>
+    <h2>Slik fungerer det</h2>
+    <div id="aboutBox" style="margin-top:6px"></div>
   </section>
 
   <section id="form" class="panel" hidden>
@@ -175,13 +180,14 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
   // Mesterøkta har lys salvie som standard (skiller den fra Løpernes Mester). Valgt tema huskes.
   try { const t = localStorage.getItem('urc-theme'); if (t === 'bla') document.documentElement.removeAttribute('data-theme'); else if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) { }
   P.ready();
-  // Tre innganger: ?sted=trondheim (stedssiden, framtidig mesterokta.no/trondheim, arkiv med &sesong=2026),
-  // ?s=trondheim-2027 (sesongen) og ?o=<økt> (én økt via egen lenke, også lukkede bedriftsøkter)
+  // Tre innganger: ?m=trondheim (Mesterøkt-siden, framtidig mesterokta.no/trondheim, arkiv med &ar=2026),
+  // ?s=trondheim-2026 (bare øktene og resultatlista) og ?o=<økt> (én økt via egen lenke, også lukkede bedriftsøkter)
   let D = null, Lc = null, chosen = null;
   try {
-    if (qs.get('sted')) {
-      Lc = await P.api.moLocation(qs.get('sted'), +qs.get('sesong') || null);
-      if (Lc && Lc.season) D = await P.api.seriesSessions(Lc.season.slug);
+    // ?m=trondheim (aktiv Mesterøkt, framtidig mesterokta.no/trondheim) og ?m=trondheim&ar=2026 (arkiv, framtidig mesterokta.no/mo26/trondheim)
+    if (qs.get('m') || qs.get('sted')) {
+      Lc = await P.api.moPage(qs.get('m') || qs.get('sted'), +qs.get('ar') || null);
+      if (Lc) D = await P.api.seriesSessions(Lc.series.slug);
     } else if (qs.get('o')) D = await P.api.sessionSignup(qs.get('o'));
     else D = await P.api.seriesSessions(qs.get('s') || (P.DEMO ? 'trondheim-2027' : ''));
   } catch (e) { console.error(e); }
@@ -190,14 +196,14 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
   if (Lc) renderLocation(Lc);
   if (!D) return;
   const s = D.series, loc = s.location || {};
-  const archive = Lc && Lc.season && Lc.season.archive;
-  document.title = (Lc ? Lc.location.name + ' · ' : 'Påmelding · ') + s.name + ' ' + s.season;
+  const archive = Lc && Lc.series.archive;
+  document.title = (Lc ? s.name + ' · Mesterøkta · URC' : 'Påmelding · ' + s.name + ' ' + s.season);
   $('#list').hidden = !!archive;
-  $('#hMeta').textContent = 'Sesongen ' + s.season + (loc.name ? ' · ' + loc.name + (loc.city && loc.city !== loc.name ? ', ' + loc.city : '') : '');
-  $('#hName').textContent = Lc ? 'Sesongen ' + s.season : s.name;
+  $('#hMeta').textContent = [loc.name && loc.name + (loc.city && loc.city !== loc.name ? ', ' + loc.city : ''), s.start_date ? P.fmtDate(s.start_date) + (s.end_date ? ' til ' + P.fmtDate(s.end_date) : '') : String(s.season)].filter(Boolean).join(' · ');
+  $('#hName').textContent = s.name;
   $('#hDesc').textContent = s.description || '';
-  // Stedssiden: Introen til stedet først, så sesongens tekst
-  if (Lc) { $('#hMeta').textContent = ''; $('#hName').textContent = ''; $('#hDesc').textContent = [Lc.location.intro, s.description].filter(Boolean).join('\n\n'); }
+  // Mesterøkt-siden: Introen først, så teksten om denne Mesterøkta
+  if (Lc) { $('#hMeta').textContent = ''; $('#hName').textContent = ''; $('#hDesc').textContent = [Lc.content.intro, s.description].filter(Boolean).join('\n\n'); }
   $('#hero').hidden = !$('#hDesc').textContent && !!Lc;
   const day = d => new Date(d + 'T12:00:00');
   const time = ts => ts ? new Date(ts).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -231,7 +237,7 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
     const gs = e.groups.filter(g => g.self_select);
     $('#grpBox').hidden = !gs.length;
     $('#grp').innerHTML = gs.map(g => `<label><input type="checkbox" value="${g.id}">${esc(g.name)}</label>`).join('');
-    shown = ['#cover', '#notice', '#hero', '#course', '#prac', '#res'].filter(x => !$(x).hidden);
+    shown = ['#cover', '#notice', '#hero', '#course', '#prac', '#res', '#about'].filter(x => !$(x).hidden);
     shown.forEach(x => { $(x).hidden = true; });
     $('#list').hidden = true; $('#form').hidden = false; $('#fErr').hidden = true;
     window.scrollTo({ top: 0 }); $('#fFirst').focus();
@@ -266,9 +272,9 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
     } finally { $('#fGo').disabled = false; $('#fGo').textContent = 'Meld meg på'; }
   };
   renderList();
-  if (archive) $('#res').querySelector('h2').textContent = 'Sesonglista ' + s.season;
+  $('#res').querySelector('h2').textContent = 'Resultatliste' + (archive ? ' ' + s.season : '');
 
-  // ---------- Sesonglista (offentlig når sesongen er offentlig) ----------
+  // ---------- Resultatlista (offentlig når Mesterøkta er offentlig) ----------
   let resRows = [], mode = 'etappe', G = 'K';
   const nb = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('nb-NO', { minimumFractionDigits: d, maximumFractionDigits: d });
   async function loadRes() {
@@ -295,38 +301,45 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
   }
   if (!D.single) loadRes();
 
-  // ---------- Stedssiden: Kortbilde, intro, løype med kart og praktisk info ----------
+  // ---------- Mesterøkt-siden: Kortbilde, intro, løype med kart, praktisk info og slik fungerer det ----------
   function renderLocation(X) {
-    const l = X.location, C = window.MoCourse;
-    document.title = l.name + ' · Mesterøkta · URC';
+    const se = X.series, l = X.location || {}, ct = X.content || {}, C = window.MoCourse;
+    document.title = se.name + ' · Mesterøkta · URC';
     $('#cover').hidden = false;
-    if (l.photo_path) $('#cover').style.backgroundImage = `url('${P.api.publicUrl(l.photo_path)}')`;
-    $('#cMeta').textContent = 'Mesterøkta' + (l.city ? ' · ' + l.city : '');
-    $('#cName').textContent = l.name;
-    if (X.season && X.season.archive) {
-      const cur = X.seasons[0];
+    if (ct.photo_path) $('#cover').style.backgroundImage = `url('${P.api.publicUrl(ct.photo_path)}')`;
+    const per = se.start_date ? new Date(se.start_date + 'T12:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) + (se.end_date ? ' til ' + new Date(se.end_date + 'T12:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '') : String(se.season);
+    $('#cMeta').textContent = [l.name, per].filter(Boolean).join(' · ');
+    $('#cName').textContent = se.name;
+    const active = X.editions.find(x => x.status !== 'historikk' && x.path);
+    const older = X.editions.filter(x => x.status === 'historikk' && !(x.slug === se.slug));
+    if (se.archive) {
       $('#notice').hidden = false;
-      $('#notice').innerHTML = `Du ser arkivet for sesongen ${X.season.season}. <a href="?sted=${encodeURIComponent(l.slug)}">Til årets sesong (${cur.season}) →</a>`;
-    } else if (X.seasons.length > 1) {
+      $('#notice').innerHTML = `Du ser arkivet: ${esc(se.name)} ${se.season}.` + (active ? ` <a href="?m=${encodeURIComponent(active.path)}">Til ${esc(active.name)} ${active.season} →</a>` : '');
+    } else if (older.length) {
       $('#notice').hidden = false;
-      $('#notice').innerHTML = 'Tidligere sesonger: ' + X.seasons.slice(1).map(x => `<a href="?sted=${encodeURIComponent(l.slug)}&sesong=${x.season}">${x.season}</a>`).join(' · ');
+      $('#notice').innerHTML = 'Tidligere: ' + older.map(x => `<a href="?m=${encodeURIComponent(x.path)}&ar=${x.season}">${esc(x.name)} ${x.season}</a>`).join(' · ');
     }
-    if (l.intro) { $('#hero').hidden = false; $('#hMeta').textContent = ''; $('#hName').textContent = ''; $('#hDesc').textContent = l.intro; }
-    const course = (l.course || []).filter(c => c.key);
+    if (ct.intro) { $('#hero').hidden = false; $('#hMeta').textContent = ''; $('#hName').textContent = ''; $('#hDesc').textContent = ct.intro; }
+    const course = (ct.course || []).filter(c => c.key), route = ct.route || {};
     if (course.length) {
       $('#course').hidden = false;
+      $('#course').querySelector('.sub').innerHTML = esc(route.note || 'Fem etapper i den rekkefølgen de løpes. Trykk på en etappe i kartet for detaljer.')
+        + (route.strava_url ? ` <a href="${esc(route.strava_url)}" target="_blank" rel="noopener" style="color:var(--sage);font-weight:600">Hele løypa på Strava ↗</a>` : '');
       $('#stg').innerHTML = course.map((c, i) => `<div><b><i style="background:${C.COLOR[c.key]}">${i + 1}</i>${C.NAME[c.key]}</b><span>${esc(c.description || C.TAG[c.key])}</span>
-        ${c.distance_m ? `<em>${C.fmtLen(c.distance_m)}${c.climb_m ? ' · ' + c.climb_m + ' hm' : ''}</em>` : ''}</div>`).join('');
-      if (window.L && course.some(c => c.line && c.line.length > 1)) {
+        ${c.distance_m ? `<em>${C.fmtLen(c.distance_m)}${c.climb_m ? ' · ' + c.climb_m + ' hm' : ''}</em>` : ''}
+        ${c.strava_url ? `<a href="${esc(c.strava_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--sage);font-weight:600">${/strava\.com/.test(c.strava_url) ? 'Strava-segment' : 'Se traséen'} ↗</a>` : ''}</div>`).join('');
+      if (window.L && (course.some(c => c.start || (c.line && c.line.length > 1)) || (route.line && route.line.length > 1))) {
         const map = L.map('map', { scrollWheelZoom: false }).setView([63.43, 10.39], 14);
         L.tileLayer(C.TILES, { attribution: '© Kartverket', maxZoom: 18 }).addTo(map);
-        C.drawCourse(L, map, course);
+        C.drawCourse(L, map, course, route);
       } else $('#map').hidden = true;
     }
-    const pr = l.practical || {};
-    const items = C.PRACTICAL.filter(([k]) => pr[k]);
-    if (items.length) { $('#prac').hidden = false; $('#pracBox').innerHTML = items.map(([k, t]) => `<div><h3>${t}</h3><p>${esc(pr[k])}</p></div>`).join(''); }
-    if (!X.season) { $('#list').hidden = false; $('#sessions').innerHTML = '<p class="sub" style="margin:0">Sesongen er ikke lagt ut ennå. Følg med på urcsports.no.</p>'; }
+    if (ct.practical) { $('#prac').hidden = false; $('#pracBox').textContent = ct.practical; }
+    const T = X.texts || {}, J = [['svart', 'Svart', 'Elite'], ['rod', 'Rød', ''], ['bla', 'Blå', 'Supermosjonist'], ['gronn', 'Grønn', 'Mosjonist'], ['gul', 'Gul', ''], ['hvit', 'Hvit', 'Fullført etappe']];
+    const part = (h, t) => t ? `<h3>${h}</h3><p class="body" style="font-size:14.5px;line-height:1.6;white-space:pre-line">${esc(t)}</p>` : '';
+    const about = part('Deltakelse', T.mo_deltakelse) + part('Poeng', T.mo_poeng)
+      + (T.mo_troyer ? `<h3>Trøyegradering</h3><div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px">${J.map(([k, n, d]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><i style="width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:${P.JERSEY_COLOR[k]};display:inline-block"></i>${n}${d ? ` <span style="color:var(--muted)">${d}</span>` : ''}</span>`).join('')}</div><p class="body" style="font-size:14.5px;line-height:1.6">${esc(T.mo_troyer)}</p>` : '');
+    if (about) { $('#about').hidden = false; $('#aboutBox').innerHTML = about; }
   }
 })();
 </script>

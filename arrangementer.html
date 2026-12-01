@@ -91,6 +91,22 @@
 .loc .bottom{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 .loc .go{color:var(--sage);font-weight:600}
 .tab[hidden]{display:none}
+.grp{margin-top:30px}
+.grp:first-child{margin-top:12px}
+.grp h2{font-size:clamp(24px,2.6vw,30px);display:flex;align-items:baseline;gap:12px}
+.grp h2 small{font:600 14px var(--f-body);color:var(--dim);letter-spacing:0;text-transform:none}
+.grp .evs{margin-top:14px}
+/* Historikk: Falmet gråblå som passer mot navy */
+.ev.done{background:#16273d;border-color:#22364f;color:#aebcca}
+.ev.done::before{background:#7f95ab;opacity:.6}
+.ev.done h2{color:#c3cfdb}
+.ev.done .meta,.ev.done .cd small{color:#8597aa}
+.ev.done .go{color:#9fb4c8}
+.ev.done:hover{border-color:#34506f}
+.ev.mo::before{background:var(--sage)}
+.ev.lm::before{background:var(--gold)}
+.ev .per{font-family:var(--f-display);font-weight:700;font-size:22px;line-height:1.05}
+.ev .per small{display:block;font:600 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
@@ -112,65 +128,30 @@
 
     <!-- Løpernes Mester -->
     <div class="tab" id="tab-lm" hidden>
-      <section class="sec">
-        <div class="headrow"><div><div class="eyebrow">Kommende</div><h2>Løpernes Mester</h2></div><button class="btn" id="newBtn" hidden>+ Nytt arrangement</button></div>
-        <form class="card" id="newBox" hidden>
-          <h3>Nytt arrangement</h3>
-          <div class="form-row">
-            <label class="field">Navn<input id="nName" placeholder="Løpernes Mester 2027" required></label>
-            <label class="field">Adresse (slug)<input id="nSlug" placeholder="lm27" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
-            <label class="field">Sted<input id="nVenue" placeholder="Granåsen, Trondheim"></label>
-            <label class="field">Dato<input id="nDate" type="date"></label>
-          </div>
-          <p class="hint" style="margin:10px 0 14px">Adressen blir portal.urcsports.no/<b id="slugPrev">…</b>. Små bokstaver, tall og bindestrek.</p>
-          <div id="nMsg" class="flash err" hidden></div>
-          <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
-        </form>
-        <div class="evs" id="lmList" style="margin-top:16px"></div>
-      </section>
-      <section class="sec" id="lmPastSec" hidden>
-        <div class="eyebrow">Historikk</div><h2>Tidligere</h2>
-        <p class="sub" style="margin-bottom:16px">Gjennomførte arrangementer med deltakere og resultater.</p>
-        <div class="card scroll"><table class="tbl ptbl" id="lmPast"></table></div>
-      </section>
+      <div class="headrow" style="margin-bottom:4px"><span></span><button class="btn" id="newBtn" hidden>+ Nytt arrangement</button></div>
+      <form class="card" id="newBox" hidden style="padding:22px;margin:8px 0 20px">
+        <h3>Nytt arrangement</h3>
+        <div class="form-row">
+          <label class="field">Navn<input id="nName" placeholder="Løpernes Mester 2027" required></label>
+          <label class="field">Adresse (slug)<input id="nSlug" placeholder="lm27" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
+          <label class="field">Sted<input id="nVenue" placeholder="Granåsen, Trondheim"></label>
+          <label class="field">Dato<input id="nDate" type="date"></label>
+        </div>
+        <p class="hint" style="margin:10px 0 14px">Adressen blir portal.urcsports.no/<b id="slugPrev">…</b>. Små bokstaver, tall og bindestrek.</p>
+        <div id="nMsg" class="flash err" hidden></div>
+        <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
+      </form>
+      <div id="lmGroups"></div>
     </div>
 
     <!-- Mesterøkta -->
     <div class="tab" id="tab-mo" hidden>
-      <section class="sec" id="moSteder" hidden>
-        <div class="headrow"><div><div class="eyebrow">Steder</div><h2>Mesterøkt-steder</h2>
-          <p class="sub">Hvert sted har sin egen side med kart, etapper og info. Publiserte steder vises som kort på urcsports.no/mesterokta.</p></div>
-          <button class="btn" id="locNewBtn">+ Nytt sted</button></div>
-        <form class="card" id="locNew" hidden style="padding:22px;margin-bottom:16px">
-          <h3>Nytt sted</h3>
-          <div class="form-row" style="margin-top:12px">
-            <label class="field">Navn på stedet<input id="lnName" placeholder="Skansen" required></label>
-            <label class="field">By<input id="lnCity" placeholder="Trondheim"></label>
-            <label class="field">Adresse på mesterokta.no<input id="lnSlug" placeholder="trondheim" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
-          </div>
-          <p class="hint" style="margin-top:10px">Adressen blir mesterokta.no/<b id="lnPrev">…</b>. To løyper i samme by får hver sin adresse, for eksempel trondheim-ost og trondheim-vest.</p>
-          <div id="lnMsg" class="flash err" hidden></div>
-          <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett og åpne</button><button class="btn" type="button" id="lnCancel">Avbryt</button></div>
-        </form>
-        <div class="evs" id="locList"></div>
-      </section>
-      <section class="sec">
-        <div class="headrow"><div><div class="eyebrow">Kommende</div><h2>Økter</h2></div><a class="btn" id="seasonNew" hidden>+ Ny sesong</a></div>
-        <div class="card scroll" id="moUpWrap"><table class="tbl ptbl" id="moUp"></table></div>
-        <div class="evs" id="moMine"></div>
-      </section>
-      <section class="sec" id="moSeasonSec" hidden>
-        <div class="eyebrow">Sesonger</div><h2>Alle sesonger</h2>
-        <p class="sub" style="margin-bottom:16px">Én sesong er Mesterøkta på ett sted gjennom ett år. Tidligere sesonger ligger i arkivet med sesonglista.</p>
-        <div class="card scroll"><table class="tbl ptbl" id="moSeasons"></table></div>
-      </section>
-      <section class="sec" id="moPastSec" hidden>
-        <div class="eyebrow">Historikk</div><h2>Tidligere økter</h2>
-        <div class="card scroll" style="margin-top:16px"><table class="tbl ptbl" id="moPast"></table></div>
-      </section>
+      <div class="headrow" style="margin-bottom:4px"><p class="sub" style="color:var(--muted);max-width:62ch">En Mesterøkt er Mesterøkta på ett sted i en periode, med egne økter. Datoene avgjør om den er kommende, pågående eller historisk.</p>
+        <a class="btn" id="moNew" hidden>+ Ny Mesterøkt</a></div>
+      <div id="moGroups"></div>
     </div>
 
-    <!-- Databank -->
+    <!-- Relasjoner -->
     <div class="tab" id="tab-db" hidden>
       <div class="subtabs" id="dbTabs"></div>
       <section id="db-partnere">
@@ -189,6 +170,7 @@
       </section>
       <section id="db-grupper" hidden></section>
       <section id="db-ambassadorer" hidden></section>
+      <section id="db-lopere" hidden></section>
     </div>
   </div>
 </main>
@@ -214,10 +196,10 @@
     const tabs = [];
     if (admin || lmUp.length || lmPast.length) tabs.push(['lm', 'Løpernes Mester']);
     if (admin || moAll.length) tabs.push(['mo', 'Mesterøkta']);
-    if (admin) tabs.push(['db', 'Databank']);
+    if (admin) tabs.push(['db', 'Relasjoner']);
     else if (partners.length) tabs.push(['db', partners.length > 1 ? 'Partnerprofiler' : 'Partnerprofil']);
     if (!tabs.length) {
-      $('#lmList').innerHTML = `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+      $('#lmGroups').innerHTML = `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
       $('#tab-lm').hidden = false; P.ready(); return;
     }
     const ready = {};
@@ -241,16 +223,32 @@
     };
     const hiddenChip = pub => pub ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>';
 
+    // ---------- Kommende, pågående og historikk ut fra datoene ----------
+    const todayStr = (() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })();
+    const evStatus = e => !e.event_date ? 'kommende' : e.event_date > todayStr ? 'kommende' : e.event_date < todayStr ? 'historikk' : 'pagaende';
+    const moStatus = x => { const st = x.start_date || x.season + '-01-01', en = x.end_date || (x.start_date ? x.start_date.slice(0, 4) : x.season) + '-12-31';
+      return todayStr < st ? 'kommende' : todayStr > en ? 'historikk' : 'pagaende'; };
+    const GROUPS = [['pagaende', 'Pågående'], ['kommende', 'Kommende'], ['historikk', 'Historikk']];
+    const groupsHtml = (items, card, empty) => GROUPS.map(([k, t]) => {
+      const list = items.filter(x => x._st === k);
+      if (!list.length && k !== 'kommende') return '';
+      return `<section class="grp"><h2>${t} <small>${list.length || ''}</small></h2><div class="evs">${list.map(card).join('') || `<div class="card empty" style="grid-column:1/-1">${empty}</div>`}</div></section>`;
+    }).join('');
+    const lmCard = e => {
+      const done = e._st === 'historikk', d = P.daysTo(e.event_date);
+      const cd = done ? `<div class="per">${P.fmtDate(e.event_date)}<small>Gjennomført</small></div>`
+        : d === null ? '<span></span>' : d > 0 ? `<div class="cd num">${d}<small>dager igjen</small></div>` : `<div class="cd">I dag<small>løpsdag</small></div>`;
+      return `<a class="card ev lm${done ? ' done' : ''}" href="${P.href(e.slug)}">
+        <div class="chips"><span class="chip ${e.role === 'admin' ? 'gold' : 'sage'}">${P.ROLE_LABEL[e.role]}</span>${e.is_test ? '<span class="chip plain">Test</span>' : ''}${done ? '' : `<span class="chip plain">${P.STATUS_LABEL[e.status] || e.status}</span>`}${e.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</div>
+        <div><h2>${esc(e.name)}</h2><div class="meta">${esc(e.venue || 'Sted ikke satt')}${e.event_date ? ' · ' + P.fmtDate(e.event_date) : ''}</div></div>
+        <div class="bottom">${cd}<span class="go">${done ? 'Resultater →' : 'Åpne arrangement →'}</span></div></a>`;
+    };
+
     // ---------- Løpernes Mester ----------
     function renderLm() {
-      $('#lmList').innerHTML = lmUp.map(e => cardFor(e, 'lm')).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen kommende arrangementer.</div>';
-      if (lmPast.length) {
-        $('#lmPastSec').hidden = false;
-        const yearOf = e => e.event_date ? P.fmtDate(e.event_date) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1];
-        $('#lmPast').innerHTML = `<thead><tr><th>Arrangement</th><th>Sted</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` +
-          lmPast.sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '')).map(e => `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a>${hiddenChip(e.is_public)}</td>
-            <td>${esc(e.venue || '')}</td><td class="d">${yearOf(e)}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>';
-      }
+      const lm = all.filter(e => !isMo(e)).map(e => ({ ...e, _st: evStatus(e) }))
+        .sort((a, b) => a._st === 'historikk' ? (b.event_date || '').localeCompare(a.event_date || '') : (a.event_date || '9').localeCompare(b.event_date || '9'));
+      $('#lmGroups').innerHTML = groupsHtml(lm, lmCard, 'Ingen kommende arrangementer.');
       if (!admin) return;
       $('#newBtn').hidden = false;
       $('#newBtn').onclick = () => { $('#newBox').hidden = false; $('#nName').focus(); };
@@ -269,69 +267,33 @@
       });
     }
 
-    // ---------- Mesterøkta: steder, kommende økter, sesonger, arkiv ----------
+    // ---------- Mesterøkta: Mesterøkter etter periode ----------
     async function renderMo() {
       if (!admin) {   // Arrangør eller partner på enkeltøkter: bare egne økter
-        $('#moUpWrap').hidden = true;
-        $('#moMine').innerHTML = moAll.filter(e => !P.isPast(e)).map(e => cardFor(e, 'mo')).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen kommende økter.</div>';
-        const past = moAll.filter(P.isPast);
-        if (past.length) { $('#moPastSec').hidden = false; $('#moPast').innerHTML = '<tbody>' + past.map(e => `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a></td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : ''}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>'; }
+        const mine = moAll.map(e => ({ ...e, _st: evStatus(e) }));
+        $('#moGroups').innerHTML = groupsHtml(mine, lmCard, 'Ingen kommende økter.');
         return;
       }
-      const [locs, series] = await Promise.all([P.api.allLocations(), P.api.allSeries()]);
-      const evOf = s => moAll.filter(e => e.series_id === s.id);
-      $('#moSteder').hidden = false; $('#moSeasonSec').hidden = false;
-      $('#seasonNew').hidden = false; $('#seasonNew').href = P.page('mesterokta') + '?ny=1';
-      // Steder
-      $('#locList').innerHTML = locs.map(l => {
-        const ss = series.filter(s => s.location_id === l.id).sort((a, b) => b.season - a.season);
-        const next = moAll.filter(e => ss.some(s => s.id === e.series_id) && !P.isPast(e) && e.event_date).sort((a, b) => a.event_date.localeCompare(b.event_date))[0];
-        return `<a class="card loc" href="${P.page('mesterokta')}?sted=${encodeURIComponent(l.slug)}">
-          <div class="ph"${l.photo_path ? ` style="background-image:url('${esc(P.api.publicUrl(l.photo_path))}')"` : ''}><div class="chips"><span class="chip ${l.is_published ? 'sage' : 'gold'}">${l.is_published ? 'Publisert' : 'Utkast'}</span></div></div>
-          <div class="tx"><h3>${esc(l.name)}</h3><div class="meta">${esc(l.city || '')}${ss.length ? ' · Sesong ' + ss.map(s => s.season).join(', ') : ''}</div>
-          <div class="bottom"><span class="muted">${next ? 'Neste økt ' + P.fmtDate(next.event_date) : 'Ingen kommende økter'}</span><span class="go">Åpne sted →</span></div></div></a>`;
-      }).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen steder ennå.</div>';
-      // Kommende økter på tvers av sesongene
-      const up = moAll.filter(e => !P.isPast(e)).sort((a, b) => (a.event_date || '9').localeCompare(b.event_date || '9'));
-      $('#moUp').innerHTML = up.length ? `<thead><tr><th>Tidspunkt</th><th>Sesong</th><th>Sted</th><th></th></tr></thead><tbody>` + up.map(e => {
-        const s = series.find(x => x.id === e.series_id);
-        return `<tr><td class="d">${e.event_date ? P.fmtDate(e.event_date) : '–'}</td><td><a href="${s ? P.page('mesterokta') + '?s=' + encodeURIComponent(s.slug) : P.href(e.slug)}">${esc(s ? s.name + ' ' + s.season : e.name)}</a>${e.listed === false ? ' <span class="chip plain">Lukket</span>' : ''}${hiddenChip(e.is_public)}</td>
-          <td>${esc(e.venue || '')}</td><td class="go"><a href="${P.href(e.slug)}">Deltakere →</a></td></tr>`;
-      }).join('') + '</tbody>' : '<tbody><tr><td class="empty">Ingen kommende økter. Legg til økter i en sesong.</td></tr></tbody>';
-      // Alle sesonger
-      $('#moSeasons').innerHTML = `<thead><tr><th>Sesong</th><th>Sted</th><th>Økter</th><th></th></tr></thead><tbody>` + series.map(s => `<tr>
-        <td><a href="${P.page('mesterokta')}?s=${encodeURIComponent(s.slug)}">${esc(s.name)} ${s.season}</a> <span class="chip plain">${P.KIND_LABEL[s.kind] || ''}</span>${hiddenChip(s.is_public)}</td>
-        <td>${esc(s.locations ? s.locations.name + (s.locations.city && s.locations.city !== s.locations.name ? ', ' + s.locations.city : '') : '')}</td>
-        <td class="num">${evOf(s).length}</td><td class="go"><a href="${P.page('mesterokta')}?s=${encodeURIComponent(s.slug)}">Åpne sesong →</a></td></tr>`).join('') + '</tbody>';
-      // Tidligere økter, gruppert per sesong
-      const past = moAll.filter(P.isPast);
-      if (past.length) {
-        $('#moPastSec').hidden = false;
-        $('#moPast').innerHTML = `<thead><tr><th>Økt</th><th>Sesong</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` + past.sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '')).map(e => {
-          const s = series.find(x => x.id === e.series_id);
-          return `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a>${hiddenChip(e.is_public)}</td><td>${esc(s ? s.name + ' ' + s.season : '')}</td>
-            <td class="d">${e.event_date ? P.fmtDate(e.event_date) : (s ? s.season : '')}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`;
-        }).join('') + '</tbody>';
-      }
-      // Nytt sted
-      $('#locNewBtn').onclick = () => { $('#locNew').hidden = false; $('#lnName').focus(); };
-      $('#lnCancel').onclick = () => { $('#locNew').hidden = true; };
-      let lt = false;
-      $('#lnSlug').oninput = () => { lt = true; $('#lnPrev').textContent = $('#lnSlug').value || '…'; };
-      const sug = () => { if (!lt) { $('#lnSlug').value = P.slugify($('#lnCity').value || $('#lnName').value); $('#lnPrev').textContent = $('#lnSlug').value || '…'; } };
-      $('#lnName').oninput = sug; $('#lnCity').oninput = sug;
-      $('#locNew').onsubmit = async ev => {
-        ev.preventDefault(); const m = $('#lnMsg'); m.hidden = true;
-        const slug = $('#lnSlug').value.trim(), name = $('#lnName').value.trim();
-        if (!name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug) || /^mo\d\d$/.test(slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse (mo26 og lignende er reservert for arkivet).'; m.hidden = false; return; }
-        try { await P.api.createLocation({ name, city: $('#lnCity').value, slug }); location.href = P.page('mesterokta') + '?sted=' + encodeURIComponent(slug); }
-        catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : e.message; m.hidden = false; }
+      const series = await P.api.allSeries();
+      $('#moNew').hidden = false; $('#moNew').href = P.page('mesterokta') + '?ny=1';
+      const items = series.map(x => ({ ...x, _st: moStatus(x), _n: moAll.filter(e => e.series_id === x.id) }))
+        .sort((a, b) => a._st === 'historikk' ? (b.end_date || b.season + '').localeCompare(a.end_date || a.season + '') : (a.start_date || a.season + '').localeCompare(b.start_date || b.season + ''));
+      const moCard = x => {
+        const done = x._st === 'historikk', loc = x.locations || {};
+        const next = x._n.filter(e => e.event_date && e.event_date >= todayStr).sort((a, b) => a.event_date.localeCompare(b.event_date))[0];
+        const per = x.start_date ? P.fmtDate(x.start_date) + (x.end_date ? ' til ' + P.fmtDate(x.end_date) : '') : 'Hele ' + x.season;
+        const addr = x.path ? (done ? 'mo' + String(x.season).slice(2) + '/' : '') + x.path : '';
+        return `<a class="card ev mo${done ? ' done' : ''}" href="${P.page('mesterokta')}?s=${encodeURIComponent(x.slug)}">
+          <div class="chips"><span class="chip plain">${P.KIND_LABEL[x.kind] || ''}</span>${x.is_public ? '' : '<span class="chip gold">Ikke offentlig</span>'}</div>
+          <div><h2>${esc(x.name)}</h2><div class="meta">${esc(loc.name || '')}${loc.city && loc.city !== loc.name ? ', ' + esc(loc.city) : ''}${addr ? ' · mesterokta.no/' + esc(addr) : ''}</div></div>
+          <div class="bottom"><div class="per">${per}<small>${x._n.length} ${x._n.length === 1 ? 'økt' : 'økter'}${next ? ' · Neste ' + P.fmtDate(next.event_date) : ''}</small></div><span class="go">Åpne →</span></div></a>`;
       };
+      $('#moGroups').innerHTML = groupsHtml(items, moCard, 'Ingen kommende Mesterøkter.');
     }
 
-    // ---------- Databank: partnere og sponsorer, grupper, ambassadører ----------
+    // ---------- Relasjoner: partnere og sponsorer, grupper, ambassadører, løpere ----------
     function renderDb() {
-      const subs = admin ? [['partnere', 'Partnere og sponsorer'], ['grupper', 'Grupper'], ['ambassadorer', 'Ambassadører']] : [['partnere', '']];
+      const subs = admin ? [['partnere', 'Partnere og sponsorer'], ['grupper', 'Grupper'], ['ambassadorer', 'Ambassadører'], ['lopere', 'Løpere']] : [['partnere', '']];
       const done = {};
       const sub = k => {
         subs.forEach(([x]) => { $('#db-' + x).hidden = x !== k; });
@@ -339,6 +301,7 @@
         if (done[k]) return; done[k] = true;
         if (k === 'grupper') Databank.groups($('#db-grupper'));
         if (k === 'ambassadorer') Databank.ambassadors($('#db-ambassadorer'));
+        if (k === 'lopere') Databank.runners($('#db-lopere'));
       };
       if (admin) { $('#dbTabs').innerHTML = subs.map(([k, n]) => `<button type="button" data-s="${k}">${n}</button>`).join(''); document.querySelectorAll('#dbTabs button').forEach(b => b.onclick = () => sub(b.dataset.s)); }
       else { $('#pTitle').textContent = partners.length > 1 ? 'Dine partnerprofiler' : 'Din partnerprofil'; $('#pSub').textContent = 'Logo, slagord og kort tekst som URC bruker i sosiale medier, i duellene og på arrangementssidene.'; }

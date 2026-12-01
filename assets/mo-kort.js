@@ -1,9 +1,9 @@
 // URC · Mesterøkta-kort til urcsports.no/mesterokta
-// Henter publiserte steder fra portalen og legger dem inn som kort. Settes inn én gang i WordPress:
+// Henter offentlige Mesterøkter (pågående og kommende) fra portalen og legger dem inn som kort. Settes inn én gang i WordPress:
 //   <div id="urc-mo-kort" data-skip="trondheim,bergen,oslo,romsdal"></div>
 //   <script src="https://portal.urcsports.no/assets/mo-kort.js" defer></script>
-// data-skip: Steder som allerede har et fast kort på siden (tas bort når alle kort kommer fra portalen).
-// data-base: Adressen kortene lenker til. Standard er stedssiden i portalen, mesterokta.no/<sted> når den er klar.
+// data-skip: Adresser som allerede har et fast kort på siden (tas bort når alle kort kommer fra portalen).
+// data-base: Adressen kortene lenker til. Standard er Mesterøkt-siden i portalen, https://mesterokta.no/ når den er klar.
 (function () {
   const URL = 'https://imusgggkhhizaqlszgln.supabase.co';
   const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImltdXNnZ2draGhpemFxbHN6Z2xuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDM1MTUsImV4cCI6MjEwOTE3OTUxNX0.vxL3pIuIuPjjfBOsFHhxkZ4Q1zsVoQQWZLNDpcAtalU'; // offentlig nøkkel
@@ -21,19 +21,19 @@
   async function run() {
     const el = document.getElementById('urc-mo-kort'); if (!el) return;
     const skip = (el.dataset.skip || '').split(',').map(s => s.trim()).filter(Boolean);
-    const base = el.dataset.base || 'https://portal.urcsports.no/pamelding?sted=';
+    const base = el.dataset.base || 'https://portal.urcsports.no/pamelding?m=';
     let list = [];
     try {
-      const r = await fetch(URL + '/rest/v1/rpc/mo_locations', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch(URL + '/rest/v1/rpc/mo_cards', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: '{}' });
       list = (await r.json()) || [];
     } catch (e) { return; }
-    list = list.filter(l => !skip.includes(l.slug));
+    list = list.filter(l => l.path && !skip.includes(l.path));
     if (!list.length) return;
     if (!document.getElementById('urcmo-css')) { const s = document.createElement('style'); s.id = 'urcmo-css'; s.textContent = css; document.head.appendChild(s); }
-    const next = d => d ? 'Neste økt ' + new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Se stedet';
-    el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(base + encodeURIComponent(l.slug))}">
+    const next = d => d ? 'Neste økt ' + new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Se Mesterøkta';
+    el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(base + encodeURIComponent(l.path))}">
       <div class="urcmo-ph"${l.photo_path ? ` style="background-image:url('${esc(img(l.photo_path))}')"` : ''}></div>
-      <div class="urcmo-tx"><div class="urcmo-city">${esc(l.city || '')}</div><div class="urcmo-nm">${esc(l.name)}</div>
+      <div class="urcmo-tx"><div class="urcmo-city">${esc([(l.location || {}).name, (l.location || {}).city].filter((v, i, a) => v && a.indexOf(v) === i).join(', '))}</div><div class="urcmo-nm">${esc(l.name)}</div>
       ${l.card_text ? `<p class="urcmo-p">${esc(l.card_text)}</p>` : ''}<div class="urcmo-go">${esc(next(l.next_session))} →</div></div></a>`).join('') + '</div>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();

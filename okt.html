@@ -131,7 +131,7 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
   const title = g ? g.name : (se.name || e.name);
   document.title = title + ' · Mesterøkta · URC';
   // Lagbilde: Gruppas bilde fra økta, ellers første lagbilde, ellers stedsbildet
-  const photo = (g && g.photo_path && P.api.mediaUrl(g.photo_path)) || (!g && (D.groups.find(x => x.photo_path) || {}).photo_path && P.api.mediaUrl(D.groups.find(x => x.photo_path).photo_path)) || (loc.photo_path && P.api.publicUrl(loc.photo_path));
+  const photo = (g && g.photo_path && P.api.mediaUrl(g.photo_path)) || (!g && (D.groups.find(x => x.photo_path) || {}).photo_path && P.api.mediaUrl(D.groups.find(x => x.photo_path).photo_path)) || (se.photo_path && P.api.publicUrl(se.photo_path));
   if (photo) $('#hero').style.backgroundImage = `url('${photo}')`; else $('#hero').classList.add('nophoto');
   $('#hEb').textContent = ['Mesterøkta', loc.city || loc.name, day].filter(Boolean).join(' · ');
   $('#hName').textContent = title;

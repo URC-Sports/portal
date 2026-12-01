@@ -91,10 +91,10 @@
   };
   // Mesterøkta-modulene på forsiden. Eget produkt, egen farge (salvie), ikke en fase i Løpernes Mester.
   const MO_MODULES = {
-    mo_steder: { name: 'Steder', lede: 'Kart, etapper og praktisk info', chip: 'I bruk',
-      desc: 'Hvert Mesterøkt-sted får sin egen side med kart, etapper og praktisk info. Når stedet publiseres, kommer det som et nytt kort på urcsports.no/mesterokta og får egen side på mesterokta.no.' },
-    mo_okter: { name: 'Sesonger og påmelding', lede: 'Økter, plasser og sesongliste', chip: 'I bruk',
-      desc: 'Sett opp sesongen med datoer, plasser og påmeldingsvindu. Deltakerne melder seg på uten konto, og beste tid per etappe teller i sesonglista for stedet.' },
+    mo_steder: { name: 'Mesterøkt-siden', lede: 'Kart, etapper og praktisk info', chip: 'I bruk',
+      desc: 'Hver Mesterøkt får sin egen side med kart, etapper, referansetider og praktisk info. Når den publiseres, kommer den som et kort på urcsports.no/mesterokta og får egen side på mesterokta.no. Neste år dupliserer du den som mal.' },
+    mo_okter: { name: 'Økter og påmelding', lede: 'Datoer, plasser og resultatliste', chip: 'I bruk',
+      desc: 'Legg inn øktene med dato, plasser og påmeldingsvindu, åpne for alle eller lukket for én bedrift. Deltakerne melder seg på uten konto, og beste tid per etappe teller i resultatlista for Mesterøkta.' },
     mo_side: { name: 'Øktside', lede: 'Delbar side for bedriften og laget', chip: 'I bruk',
       desc: 'Etter økta får bedriften eller laget en side de kan dele: Logoene til partner og bedrift, lagbilde, ambassadøren som ledet økta, intern resultatliste og lenker til alle. Klar for sosiale medier og QR-kode.' }
   };
@@ -191,7 +191,7 @@
     setPartners(list) { store.set('demo-partners', list); },
     groups() { return store.get('demo-groups', [{ id: 'demo-g-ntnu', slug: 'ntnu', name: 'NTNU', kind: 'bedrift', partner_id: null },
       { id: 'demo-g-sparebank', slug: 'sparebank-midt', name: 'Sparebank Midt', kind: 'bedrift', partner_id: 'demo-p-sparebank' }]); },
-    series() { return store.get('demo-series', [{ id: 'demo-s-trd27', slug: 'trondheim-2027', name: 'Mesterøkta Trondheim', kind: 'mesterokt', season: 2027, stages: [], is_public: true, alt_public: false,
+    series() { return store.get('demo-series', [{ id: 'demo-s-trd27', slug: 'trondheim-2027', path: 'trondheim-sentrum', start_date: '2027-01-10', end_date: '2027-12-18', course: [], route: {}, name: 'Mesterøkta Trondheim Sentrum', kind: 'mesterokt', season: 2027, stages: [], is_public: true, alt_public: false,
       description: 'Fem etapper på Skansen. Én økt i måneden, og din beste tid per etappe teller i sesonglista.', location_id: 'demo-l-skansen', locations: { id: 'demo-l-skansen', name: 'Skansen', city: 'Trondheim' } }]); },
     sessions(slug) {
       const s = demo.series().find(x => x.slug === slug); if (!s) return null;
@@ -523,16 +523,49 @@
       return r ? r.first_name + ' ' + r.last_name : null;
     },
     // ---------- Steder (Mesterøkta) ----------
-    async locationBySlug(slug) {
-      if (DEMO) return (await api.allLocations()).find(l => l.slug === slug) || null;
-      return must(await sb.from('locations').select('*').eq('slug', slug).maybeSingle());
-    },
     async updateLocation(id, patch) {
       if (DEMO) return;
-      must(await sb.from('locations').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id));
+      must(await sb.from('locations').update(patch).eq('id', id));
     },
-    async moLocations() { if (!sb) return []; return must(await sb.rpc('mo_locations')) || []; },
-    async moLocation(slug, season) { if (!sb) return null; return must(await sb.rpc('mo_location', { p_slug: slug, p_season: season || null })); },
+    // Offentlige funksjoner for Mesterøkt-sidene (mesterokta.no/<path>, arkiv mesterokta.no/mo26/<path>) og kortene på urcsports.no
+    async moCards() { if (!sb) return []; return must(await sb.rpc('mo_cards')) || []; },
+    async moPage(path, year, slug) { if (!sb) return null; return must(await sb.rpc('mo_page', { p_path: path || null, p_year: year || null, p_slug: slug || null })); },
+    moPageUrl(s, archive) { return (DEMO ? 'https://portal.urcsports.no' : location.origin) + '/pamelding?m=' + encodeURIComponent(s.path || '') + (archive ? '&ar=' + s.season : ''); },
+    // Felles tekster (intro, poeng, trøyer, deltakelse)
+    async siteTexts() {
+      if (DEMO) return store.get('demo-texts', { mo_intro: 'URC Mesterøkta er en uhøytidelig og sosial konkurransearena.' });
+      return Object.fromEntries((must(await sb.from('site_texts').select('key,value')) || []).map(r => [r.key, r.value]));
+    },
+    async setSiteText(key, value) {
+      if (DEMO) { store.set('demo-texts', { ...(await api.siteTexts()), [key]: value }); return; }
+      must(await sb.from('site_texts').upsert({ key, value, updated_at: new Date().toISOString() }));
+    },
+    // Lås: Gjennomførte arrangementer er låst. URC kan låse opp for retting (logges).
+    async lockState(evId) {
+      if (DEMO) return { past: false, locked: false };
+      return must(await sb.rpc('event_lock_state', { p_event: evId })) || { past: false, locked: false };
+    },
+    async unlockEvent(evId, minutes) {
+      if (DEMO) return null;
+      return must(await sb.rpc('unlock_event', { p_event: evId, p_minutes: minutes }));
+    },
+    async duplicateEvent(evId, slug, name, date, participants, times) {
+      if (DEMO) return slug;
+      return must(await sb.rpc('duplicate_event', { p_event: evId, p_slug: slug, p_name: name || null, p_date: date || null, p_participants: !!participants, p_times: !!times }));
+    },
+    async moveRegistration(regId, evId) {
+      if (DEMO) return;
+      must(await sb.rpc('move_registration', { p_registration: regId, p_event: evId }));
+    },
+    async bestTimes(seriesId) {
+      if (DEMO) return { gate: { M: { ms: 263000, name: 'Demo', from: 'Mesterøkta Trondheim 2026' } } };
+      return must(await sb.rpc('mo_best_times', { p_series: seriesId })) || {};
+    },
+    // Løpere som har sagt ja til å bli vist og promotert (offentlig profil), med arrangementene de er påmeldt
+    async promoRunners() {
+      if (DEMO) return [];
+      return must(await sb.from('runners').select('id,first_name,last_name,nickname,gender,club,city,runner_types,backstory,photo_path,registrations(status,events(slug,name,kind,event_date))').eq('public_profile', true).order('last_name'));
+    },
     // ---------- Øktsiden ----------
     async sessionPage(ev, group) {
       if (!sb) return null;

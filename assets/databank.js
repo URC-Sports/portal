@@ -140,5 +140,20 @@
     render();
   }
 
-  window.Databank = { groups, ambassadors, GROUP_KIND, AMB_KIND };
+  // ---------- Løpere som kan promoteres ----------
+  // Én kilde: Løperprofilen. Her vises alle som har delt profilen, merket med arrangementene de er påmeldt.
+  // Under hvert arrangement (modulen Deltakere) vises de samme løperne for det arrangementet.
+  async function runners(root) {
+    const list = await P.api.promoRunners().catch(() => []);
+    const KIND = { lopernes_mester: 'LM', mesterokt: 'MØ', virtuell: 'Virtuell' };
+    root.innerHTML = `<div class="dbbar"><div><h3>Løpere som kan promoteres</h3>
+        <p class="dbsub">Løpere som har sagt ja til å dele profilen sin, med bilde, bakgrunnshistorie og løpertype. Merket med arrangementene de er påmeldt. Grunnlag for innhold, dueller og ambassadørkandidater.</p></div></div>
+      <div class="card scroll"><table class="tbl"><thead><tr><th>Løper</th><th>Løpertype</th><th>Arrangementer</th></tr></thead><tbody>${list.map(r => `<tr>
+        <td><b>${esc(r.first_name + ' ' + r.last_name)}</b>${r.nickname ? ` <i style="color:var(--dim)">«${esc(r.nickname)}»</i>` : ''}<div class="hint">${esc([r.club, r.city].filter(Boolean).join(' · '))}</div></td>
+        <td>${esc((r.runner_types || []).join(', '))}</td>
+        <td>${(r.registrations || []).filter(g => g.events && g.status !== 'cancelled').map(g => `<span class="chip plain" style="margin:2px 4px 2px 0">${KIND[g.events.kind] || ''} ${esc(g.events.name)}</span>`).join('')}</td></tr>`).join('')
+        || '<tr><td colspan="3" class="empty">Ingen løpere har delt profilen sin ennå. Deling velges av løperen selv i påmeldingen og på løperprofilen (kommer i januar).</td></tr>'}</tbody></table></div>`;
+  }
+
+  window.Databank = { groups, ambassadors, runners, GROUP_KIND, AMB_KIND };
 })();
