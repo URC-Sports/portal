@@ -52,6 +52,30 @@ section.block{padding:88px 0 0}
 .phase .phead .plede{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage)}
 .phase .phead p{flex-basis:100%;color:var(--muted);font-size:15px;max-width:60ch}
 
+/* Produktene (verktøyene) står i egne bånd, informasjonen om portalen kommer etterpå */
+.band{margin-top:72px;padding:64px 0 72px;background:#0e1d31;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+.band::before{content:"";position:absolute;left:0;right:0;top:-1px;height:3px;background:var(--gold)}
+.band .shead{margin-bottom:28px}
+.band .tag{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.band .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+/* Mesterøkta: Lys salvie, som Mesterøkta-sidene på urcsports.no og mesterokta.no */
+.band.mo{background:#e8ece8;color:#0d1b2e;border-color:#dde3e0;margin-top:0}
+.band.mo::before{background:#5f7d57}
+.band.mo .tag{color:#5f7d57}
+.band.mo h2,.band.mo h3{color:#0d1b2e}
+.band.mo .shead p,.band.mo .mlede{color:#46586b}
+.band.mo .mlede{font-size:clamp(17px,1.6vw,19px);max-width:52ch;margin-top:12px}
+.band.mo .tool{background:#fff;border:1px solid #dde3e0;box-shadow:0 1px 2px rgba(13,27,46,.05)}
+.band.mo .tool p{color:#46586b}
+.band.mo .tool .lede{color:#5f7d57}
+.band.mo .tool .ticon{color:#5f7d57;background:#eef3ee;border-color:#dde3e0}
+.band.mo .chip{background:#eef3ee;color:#46586b;border-color:#dde3e0}
+.band.mo .chip.live{background:#5f7d57;color:#fff;border-color:#5f7d57}
+.about{padding-top:80px}
+.about .ahead{display:flex;align-items:center;gap:16px;color:var(--dim);font:600 13px/1 var(--f-display);letter-spacing:.18em;text-transform:uppercase}
+.about .ahead::after{content:"";flex:1;height:1px;background:var(--line)}
+.about section.block:first-of-type{padding-top:40px}
+
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
 @media (max-width:900px){.steps{grid-template-columns:1fr}}
 .step{padding:26px 28px 6px 0}
@@ -107,12 +131,12 @@ section.block{padding:88px 0 0}
     </div>
   </section>
 
-  <section class="block" id="verktoy">
+  <section class="band" id="verktoy">
     <div class="container">
       <div class="shead">
-        <div style="position:relative"><div class="eyebrow inforow">Verktøyene <button class="ibtn" id="infoBtn" aria-expanded="false" aria-controls="infoPop" aria-label="Om portalen">i</button></div>
+        <div style="position:relative"><div class="tag">Løpernes Mester</div><div class="eyebrow inforow" style="margin-top:14px">Verktøyene <button class="ibtn" id="infoBtn" aria-expanded="false" aria-controls="infoPop" aria-label="Om portalen">i</button></div>
           <div class="ipop" id="infoPop" hidden>
-            <div><b>3</b> faser: Planlegging, deltakere og gjennomføring</div>
+            <div><b>3</b> faser: Planlegging, promotering og gjennomføring</div>
             <div><b>1</b> egen side per arrangement</div>
             <div>Tilgang kun for <b>nøkkelpersoner</b> du er invitert sammen med</div>
           </div>
@@ -122,6 +146,19 @@ section.block{padding:88px 0 0}
       <div id="tools"></div>
     </div>
   </section>
+
+  <section class="band mo" id="mesterokta">
+    <div class="container">
+      <div class="shead">
+        <div><div class="tag">Mesterøkta</div><h2 style="margin-top:14px">Mesterøkta gjennom sesongen</h2>
+          <p class="mlede">Det sosiale formatet for bedrifter, klubber og vennegjenger flere steder gjennom sesongen.</p></div>
+        <p>Mesterøkta krever ikke samme forberedelser som Løpernes Mester. Verktøyene handler om stedet, øktene og å vise fram dem som var med.</p>
+      </div>
+      <div class="tools" id="moTools"></div>
+    </div>
+  </section>
+
+  <div class="about"><div class="container"><div class="ahead">Om portalen</div></div>
 
   <section class="block">
     <div class="container">
@@ -177,6 +214,8 @@ section.block{padding:88px 0 0}
     </div>
   </section>
 
+  </div>
+
   <section class="final">
     <div class="container">
       <div class="eyebrow">Medarrangør eller partner?</div>
@@ -206,18 +245,24 @@ section.block{padding:88px 0 0}
   ['topCta', 'heroCta', 'finalCta'].forEach(id => document.getElementById(id).href = login);
   const card = (k, t, soon) => `
     <article class="card tool${soon ? ' soon' : ''}">
-      <div class="row"><div class="ticon">${P.ICONS[k]}</div><span class="chip ${soon ? 'gold' : 'sage'}">${soon ? (t.soon ? 'Under utvikling' : 'Kommer') : 'I bruk'}</span></div>
+      <div class="row"><div class="ticon">${P.ICONS[k]}</div><span class="chip ${soon && !t.chip ? 'gold' : 'sage'}">${t.chip || (soon ? (t.soon ? 'Under utvikling' : 'Kommer') : 'I bruk')}</span></div>
       <div><h3>${P.shy(t.name)}</h3></div>
       <div class="lede">${P.esc(t.lede)}</div>
       <p>${P.esc(t.desc)}</p>
     </article>`;
   const phases = P.PHASES.map(ph => ({ ...ph, cards: ph.items.map(k => P.TOOLS[k] ? card(k, P.TOOLS[k], !!P.TOOLS[k].soon) : card(k, P.MODULES[k], true)) }));
-  phases.push({ name: 'Mesterøkta', lede: 'Gjennom sesongen', desc: 'Det sosiale formatet med faste økter i klubber og byer.', cards: [card('mesterokta', P.MESTEROKTA, true)] });
   document.getElementById('tools').innerHTML = phases.map((ph, i) => `
     <div class="phase">
       <div class="phead"><h3><span>0${i + 1}</span>${ph.name}</h3><span class="plede">${ph.lede}</span><p>${ph.desc}</p></div>
       <div class="tools">${ph.cards.join('')}</div>
     </div>`).join('');
+  document.getElementById('moTools').innerHTML = Object.entries(P.MO_MODULES).map(([k, m]) => `
+    <article class="card tool">
+      <div class="row"><div class="ticon">${P.ICONS[k]}</div><span class="chip${m.chip === 'I bruk' ? ' live' : ''}">${P.esc(m.chip)}</span></div>
+      <div><h3>${P.esc(m.name)}</h3></div>
+      <div class="lede">${P.esc(m.lede)}</div>
+      <p>${P.esc(m.desc)}</p>
+    </article>`).join('');
   const ib = document.getElementById('infoBtn'), ip = document.getElementById('infoPop');
   ib.onclick = () => { ip.hidden = !ip.hidden; ib.setAttribute('aria-expanded', !ip.hidden); };
   P.ready();
