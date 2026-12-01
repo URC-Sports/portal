@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="assets/portal.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="assets/portal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="assets/mo-course.js"></script>
 <style>
 .head{padding:48px 0 24px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .head h1{font-size:clamp(36px,5vw,56px);margin-top:10px}
@@ -73,6 +77,19 @@ tr.ed>td{background:var(--bg-2);padding:18px}
 .gedit .big img{max-width:88%;max-height:88%;object-fit:contain}
 .gedit .big span{font:700 20px var(--f-display);color:#0b1626;text-transform:uppercase;text-align:center;padding:6px}
 @media (max-width:640px){.gedit{grid-template-columns:1fr}}
+.cover{height:180px;border-radius:12px;background:#1a3157 center/cover;display:grid;place-items:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-2)}
+.course{width:100%;border-collapse:collapse}
+.course td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.course td.nm{width:150px}
+.course .sname{display:flex;align-items:center;gap:8px;font:700 18px var(--f-display);text-transform:uppercase}
+.course .dot{width:24px;height:24px;border-radius:50%;color:#fff;display:grid;place-items:center;font:700 14px var(--f-display);flex:none}
+.course input{padding:8px 10px;font-size:14px}
+.course .num2{width:96px}
+.mv{display:flex;flex-direction:column;gap:2px}
+.mv button{background:none;border:1px solid var(--line-2);color:var(--muted);border-radius:6px;width:28px;height:22px;cursor:pointer;font-size:11px;line-height:1}
+#map{height:420px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.pubbar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 20px;margin-top:4px}
+.pubbar.on{border-color:#3c5a49;background:rgba(168,197,160,.08)}
 </style>
 </head>
 <body>
@@ -102,20 +119,15 @@ tr.ed>td{background:var(--bg-2);padding:18px}
   const isOpen = e => ['planlegging', 'bekreftet'].includes(e.status) && (!e.registration_opens_at || new Date() >= new Date(e.registration_opens_at))
     && new Date() < new Date(e.registration_closes_at || e.starts_at || (e.event_date ? e.event_date + 'T23:59:59' : '2999-01-01'));
   const img = (path, bucket, name) => path ? `<img src="${esc(P.api.logoUrl(path, bucket))}" alt="${esc(name || '')}">` : `<span>${esc((name || '').slice(0, 3))}</span>`;
-  // Bildet krympes i nettleseren før opplasting (lange sider maks 1800 px, JPEG)
-  async function shrink(file, max = 1800) {
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
-    const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    if (k === 1 && file.size < 1.5e6) return file;
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
-    return new File([blob], 'bilde.jpg', { type: 'image/jpeg' });
-  }
-  function pickFile(accept) {
-    return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || 'image/png,image/jpeg,image/webp,image/svg+xml'; i.onchange = () => res(i.files[0] || null); i.click(); });
-  }
 
+  function downloadQr(url, name) {
+    if (!window.qrcode) return alert('QR-biblioteket er ikke lastet. Prøv igjen.');
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    const n = q.getModuleCount(), cell = Math.floor(1200 / (n + 8)), size = cell * (n + 8), c = document.createElement('canvas');
+    c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#0d1b2e';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + 4) * cell, (r + 4) * cell, cell, cell);
+    c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'qr-' + name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
+  }
   $('#logo').innerHTML = P.LOGO; $('#brand').href = P.page('');
   try {
     const user = await P.requireUser();
@@ -123,7 +135,10 @@ tr.ed>td{background:var(--bg-2);padding:18px}
     $('#who').textContent = user.email;
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     if (!(await P.api.isAdmin())) return P.message('Ingen tilgang', 'Mesterøkta settes opp av URC det første året. Ta kontakt med URC hvis du skal ha tilgang.', { href: P.page('arrangementer'), label: 'Til dine arrangementer' });
-    if (qs.get('s')) await seasonView(qs.get('s')); else await listView();
+    if (qs.get('s')) await seasonView(qs.get('s'));
+    else if (qs.get('sted')) await locationView(qs.get('sted'));
+    else if (qs.get('ny')) await listView();
+    else { location.replace(P.page('arrangementer') + '#mo'); return; }
     P.ready();
   } catch (e) { console.error(e); P.message('Noe gikk galt', esc(e.message || e), { href: P.page('arrangementer'), label: 'Til dine arrangementer' }); }
 
@@ -134,11 +149,11 @@ tr.ed>td{background:var(--bg-2);padding:18px}
     const [series, events, locations] = await Promise.all([P.api.allSeries(), P.api.events(), P.api.allLocations()]);
     const count = id => events.filter(e => e.series_id === id).length;
     app.innerHTML = `
-      <div class="crumb"><a href="${P.page('arrangementer')}">← Arrangementer</a></div>
+      <div class="crumb"><a href="${P.page('arrangementer')}#mo">← Mesterøkta</a></div>
       <div class="head"><div><div class="eyebrow">Mesterøkta</div><h1>Sesonger</h1>
         <p class="sub">En sesong er Mesterøkta på ett sted gjennom ett år. Hver økt har egen dato, påmelding, partnere og grupper. Sesonglista samler beste tid per etappe på tvers av øktene.</p></div>
-        <button class="btn" id="newBtn">+ Ny sesong</button></div>
-      <form class="card box" id="newBox" hidden>
+        </div>
+      <form class="card box" id="newBox">
         <h3>Ny sesong</h3>
         <div class="form-row">
           <label class="field">Sted<select id="nLoc">${locations.map(l => `<option value="${l.id}">${esc(l.name)}${l.city && l.city !== l.name ? ', ' + esc(l.city) : ''}</option>`).join('')}<option value="">Nytt sted …</option></select></label>
@@ -156,11 +171,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
         <div id="nMsg" class="flash err" hidden></div>
         <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett sesong</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
       </form>
-      <div class="grid" id="sList">${series.map(s => `<a class="card sc" href="${self(s.slug)}">
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip ${s.is_public ? 'sage' : 'gold'}">${s.is_public ? 'Offentlig' : 'Ikke offentlig'}</span><span class="chip plain">${P.KIND_LABEL[s.kind] || ''}</span></div>
-          <div><h2>${esc(s.name)}</h2><div class="meta">Sesongen ${s.season}${s.locations ? ' · ' + esc(s.locations.name) + (s.locations.city && s.locations.city !== s.locations.name ? ', ' + esc(s.locations.city) : '') : ''}</div></div>
-          <div class="bottom"><span class="muted">${count(s.id)} ${count(s.id) === 1 ? 'økt' : 'økter'}</span><span class="go">Åpne sesong →</span></div></a>`).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen sesonger ennå.</div>'}</div>
-      <section class="sec" id="gSec"></section>`;
+`;
 
     // Ny sesong
     const loc = () => locations.find(l => l.id === $('#nLoc').value);
@@ -175,8 +186,9 @@ tr.ed>td{background:var(--bg-2);padding:18px}
     $('#nName').oninput = () => { nameTouched = true; }; $('#nSlug').oninput = () => { slugTouched = true; };
     ['#nLoc', '#nYear', '#nKind', '#nLocName', '#nLocCity'].forEach(s => $(s).addEventListener('input', () => {
       document.querySelectorAll('[data-newloc]').forEach(el => el.hidden = !!$('#nLoc').value); suggest(); }));
-    $('#newBtn').onclick = () => { $('#newBox').hidden = false; suggest(); };
-    $('#nCancel').onclick = () => { $('#newBox').hidden = true; };
+    if (qs.get('sted')) { const l0 = locations.find(l => l.slug === qs.get('sted')); if (l0) $('#nLoc').value = l0.id; }
+    document.querySelectorAll('[data-newloc]').forEach(el => el.hidden = !!$('#nLoc').value); suggest();
+    $('#nCancel').onclick = () => { history.length > 1 ? history.back() : location.href = P.page('arrangementer') + '#mo'; };
     $('#newBox').onsubmit = async ev => {
       ev.preventDefault(); const m = $('#nMsg'); m.hidden = true;
       try {
@@ -193,62 +205,116 @@ tr.ed>td{background:var(--bg-2);padding:18px}
         location.href = self(row.slug);
       } catch (e) { flash(m, /duplicate|unique/i.test(e.message) ? (/location_id/.test(e.message) ? 'Det finnes allerede en sesong for dette stedet og året.' : 'Adressen er allerede i bruk.') : e.message); }
     };
-    await groupsSection($('#gSec'));
   }
 
-  // ---------- Grupper: profil, logo og gruppeside ----------
-  async function groupsSection(root) {
-    let [groups, partners] = await Promise.all([P.api.allGroups(), P.api.allPartners().catch(() => [])]);
-    let open = null;
-    function render() {
-      root.innerHTML = `<div class="bar2"><div><div class="eyebrow">Grupper</div><h2>Bedrifter, klubber og andre grupper</h2></div><button class="btn" id="gNew">+ Ny gruppe</button></div>
-        <p class="sub">En gruppe har egen logo, tekst og gruppeside med intern resultatliste. Gruppebildet lastes opp per økt under sesongen.</p>
-        <div class="card scroll"><table class="tbl"><thead><tr><th></th><th>Gruppe</th><th>Type</th><th>Partner</th><th></th></tr></thead><tbody>${groups.map(g => `
-          <tr><td style="width:60px"><div class="thumb">${img(g.logo_path, 'group-media', g.name)}</div></td>
-          <td><b>${esc(g.name)}</b><div class="hint">${esc(g.description ? g.description.slice(0, 80) + (g.description.length > 80 ? ' …' : '') : 'Ingen beskrivelse')}</div></td>
-          <td>${GROUP_KIND[g.kind] || g.kind}</td><td>${esc((partners.find(p => p.id === g.partner_id) || {}).name || '')}</td>
-          <td class="r"><button class="btn sm" data-g="${g.id}">${open === g.id ? 'Lukk' : 'Rediger'}</button></td></tr>
-          ${open === g.id ? `<tr class="ed"><td colspan="5" id="gEd"></td></tr>` : ''}`).join('') || '<tr><td colspan="5" class="empty">Ingen grupper ennå.</td></tr>'}</tbody></table></div>`;
-      root.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { open = open === b.dataset.g ? null : b.dataset.g; render(); });
-      $('#gNew').onclick = async () => {
-        const name = prompt('Navn på gruppen'); if (!name || !name.trim()) return;
-        try { const g = await P.api.createGroup({ name, kind: 'bedrift' }); groups = await P.api.allGroups(); open = g.id; render(); }
-        catch (e) { alert(/duplicate|unique/i.test(e.message) ? 'Det finnes allerede en gruppe med det navnet.' : e.message); }
-      };
-      if (open) editor(groups.find(g => g.id === open));
+  // =====================================================================
+  // Sted: Innholdet til nettsiden (kort på urcsports.no/mesterokta og side på mesterokta.no/<sted>)
+  // =====================================================================
+  async function locationView(slug) {
+    const l = await P.api.locationBySlug(slug);
+    if (!l) { app.innerHTML = `<div class="crumb"><a href="${P.page('arrangementer')}#mo">← Mesterøkta</a></div><div class="card empty" style="margin-top:24px">Fant ikke stedet.</div>`; return; }
+    document.title = l.name + ' · Mesterøkta';
+    const series = (await P.api.allSeries()).filter(x => x.location_id === l.id).sort((a, b) => b.season - a.season);
+    const C = window.MoCourse;
+    let course = (l.course && l.course.length) ? l.course.slice() : C.defaultCourse(series[0] && series[0].stages);
+    const pr = l.practical || {};
+    const preview = P.page('pamelding') + '?sted=' + encodeURIComponent(l.slug);
+    app.innerHTML = `
+      <div class="crumb"><a href="${P.page('arrangementer')}#mo">← Mesterøkta</a></div>
+      <div class="head"><div><div class="eyebrow">Mesterøkt-sted</div><h1>${esc(l.name)}</h1><p class="sub" style="color:var(--muted);margin-top:8px">${esc(l.city || '')} · mesterokta.no/${esc(l.slug)}</p></div>
+        <a class="btn" href="${esc(preview)}" target="_blank" rel="noopener">Forhåndsvis stedssiden</a></div>
+      <div class="card pubbar${l.is_published ? ' on' : ''}" id="pubBar">
+        <label class="switch" style="color:var(--fg)"><input type="checkbox" id="lPub"${l.is_published ? ' checked' : ''}> <b>Publisert</b></label>
+        <span class="muted" style="font-size:14px">Publiserte steder vises som kort på urcsports.no/mesterokta og får egen side på mesterokta.no/${esc(l.slug)}. Siden ligger foreløpig i portalen (forhåndsvisningen) til mesterokta.no kan publiseres.</span>
+      </div>
+
+      <section class="sec"><div class="eyebrow">Kortet</div><h2>Kort på urcsports.no/mesterokta</h2>
+        <div class="card box" style="margin-top:14px"><div class="form-row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start">
+          <div><div class="cover" id="lCover" style="${l.photo_path ? `background-image:url('${esc(P.api.publicUrl(l.photo_path))}');border-style:solid` : ''}">${l.photo_path ? '' : 'Ingen kortbilde'}</div>
+            <button class="btn sm" id="lCoverBtn" style="margin-top:8px">Last opp kortbilde</button><p class="hint" style="margin-top:6px">Liggende bilde, minst 1200 px bredt.</p></div>
+          <div>
+            <div class="form-row"><label class="field">Navn på stedet<input id="lName" value="${esc(l.name)}"></label><label class="field">By<input id="lCity" value="${esc(l.city || '')}"></label></div>
+            <div class="form-row" style="margin-top:10px"><label class="field">Adresse på mesterokta.no<input id="lSlug" value="${esc(l.slug)}" pattern="[a-z0-9][a-z0-9-]{1,40}"></label><label class="field">Rekkefølge på kortene<input id="lSort" type="number" value="${l.sort ?? 100}"></label></div>
+            <label class="field" style="margin-top:10px">Kort tekst på kortet (maks 240 tegn)<textarea id="lCard" maxlength="240" style="min-height:64px">${esc(l.card_text || '')}</textarea></label>
+          </div></div></div>
+      </section>
+
+      <section class="sec"><div class="eyebrow">Stedssiden</div><h2>Intro og praktisk info</h2>
+        <div class="card box" style="margin-top:14px">
+          <label class="field">Intro (vises øverst på stedssiden)<textarea id="lIntro" maxlength="2500" style="min-height:120px" placeholder="Hva gjør dette stedet spesielt? Hvor går løypa, og hva kan deltakerne vente seg?">${esc(l.intro || '')}</textarea></label>
+          <div class="form-row" style="margin-top:12px">${C.PRACTICAL.map(([k, t, ph]) => `<label class="field">${t}<textarea data-pr="${k}" style="min-height:64px" placeholder="${ph}">${esc(pr[k] || '')}</textarea></label>`).join('')}</div>
+        </div>
+      </section>
+
+      <section class="sec"><div class="eyebrow">Løypa</div><h2>Etapper og kart</h2>
+        <p class="sub" style="color:var(--muted);margin:6px 0 14px">Last opp GPX per etappe. Lengde og høydemeter regnes ut fra fila hvis feltene er tomme. Rekkefølgen her er rekkefølgen etappene løpes i.</p>
+        <div class="card box"><div class="scroll"><table class="course" id="cTbl"></table></div></div>
+        <div id="map" style="margin-top:14px"></div>
+      </section>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:20px;position:sticky;bottom:12px;z-index:500"><button class="btn primary" id="lSave">Lagre stedet</button><span id="lMsg" hidden></span></div>
+
+      <section class="sec"><div class="bar2"><div><div class="eyebrow">Sesonger</div><h2>Sesonger på stedet</h2></div>
+        <a class="btn" href="${P.page('mesterokta')}?ny=1&sted=${encodeURIComponent(l.slug)}">+ Ny sesong</a></div>
+        <div class="card scroll" style="margin-top:12px"><table class="tbl">${series.map(x => `<tr><td><a href="${self(x.slug)}" style="color:var(--fg);font-weight:600">${esc(x.name)} ${x.season}</a>${x.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</td>
+          <td class="hint">${x.season === (series[0] || {}).season ? 'Årets sesong: mesterokta.no/' + esc(l.slug) : 'Arkiv: mesterokta.no/mo' + String(x.season).slice(2) + '/' + esc(l.slug)}</td><td class="r"><a class="btn sm" href="${self(x.slug)}">Åpne →</a></td></tr>`).join('') || '<tr><td class="empty">Ingen sesonger ennå.</td></tr>'}</table></div>
+      </section>`;
+
+    // Løypetabell og kart
+    let map = null, layer = null;
+    function drawMap() {
+      if (!window.L) return;
+      if (!map) {
+        map = L.map('map', { scrollWheelZoom: false }).setView([63.43, 10.39], 13);
+        L.tileLayer(C.TILES, { attribution: '© Kartverket', maxZoom: 18 }).addTo(map);
+      }
+      if (layer) layer.remove();
+      layer = C.drawCourse(L, map, course);
     }
-    async function editor(g) {
-      const el = $('#gEd'), pg = await P.api.groupPageSettings(g.id);
-      const url = P.api.groupPageUrl(g.slug, pg.token);
-      el.innerHTML = `<div class="gedit">
-        <div><div class="big" id="gLogo">${img(g.logo_path, 'group-media', g.name)}</div><button class="btn sm" id="gLogoBtn" style="margin-top:8px;width:120px">Last opp logo</button></div>
-        <div>
-          <div class="form-row"><label class="field">Navn<input id="gName" value="${esc(g.name)}"></label>
-            <label class="field">Type<select id="gKind">${Object.entries(GROUP_KIND).map(([k, t]) => `<option value="${k}"${k === g.kind ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="field">Nettside<input id="gWeb" value="${esc(g.website_url || '')}" placeholder="https://"></label>
-            <label class="field">Partner<select id="gPartner"><option value="">Ingen</option>${partners.map(p => `<option value="${p.id}"${p.id === g.partner_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
-          <label class="field" style="margin-top:12px">Beskrivelse (vises på gruppesiden)<textarea id="gDesc" maxlength="700">${esc(g.description || '')}</textarea></label>
-          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn primary sm" id="gSave">Lagre</button><span id="gMsg" hidden></span></div>
-          <h4 style="font:600 13px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:22px 0 8px">Gruppeside</h4>
-          <div class="linkbox"><code>${esc(url)}</code><button class="btn sm" id="gCopy">Kopier lenke</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Åpne</a><button class="btn sm" id="gTok">Ny lenke</button></div>
-          <label class="switch" style="margin-top:10px"><input type="checkbox" id="gPub"${pg.is_public ? ' checked' : ''}> <span><b>Offentlig</b>: Alle kan se siden uten lenken. Ellers bare de som har lenken.</span></label>
-        </div></div>`;
-      $('#gLogoBtn').onclick = async () => {
-        const f = await pickFile(); if (!f) return;
-        try { const path = await P.api.uploadGroupMedia(g.id, await shrink(f, 800), 'logo'); await P.api.updateGroup(g.id, { logo_path: path }); g.logo_path = path; $('#gLogo').innerHTML = img(path, 'group-media', g.name); }
-        catch (e) { alert('Kunne ikke laste opp: ' + e.message); }
-      };
-      $('#gSave').onclick = async () => {
-        const patch = { name: $('#gName').value.trim(), kind: $('#gKind').value, website_url: $('#gWeb').value.trim() || null, description: $('#gDesc').value.trim() || null, partner_id: $('#gPartner').value || null };
-        try { await P.api.updateGroup(g.id, patch); Object.assign(g, patch); flash($('#gMsg'), 'Lagret', true); }
-        catch (e) { flash($('#gMsg'), 'Kunne ikke lagre: ' + e.message); }
-      };
-      $('#gCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#gCopy').textContent = 'Kopiert'; } catch (e) { prompt('Kopier lenken', url); } };
-      $('#gTok').onclick = async () => { if (!confirm('Lag ny lenke? Den gamle slutter å virke.')) return; await P.api.newGroupPageToken(g.id); editor(g); };
-      $('#gPub').onchange = async () => { await P.api.updateGroupPage(g.id, { is_public: $('#gPub').checked }); };
+    function renderCourse() {
+      $('#cTbl').innerHTML = `<tr><th></th><th>Etappe</th><th>Lengde (m)</th><th>Høydemeter</th><th>Kort beskrivelse</th><th>GPX</th></tr>` + course.map((c, i) => `<tr>
+        <td><div class="mv"><button data-up="${i}"${i ? '' : ' disabled'} title="Flytt opp">▲</button><button data-dn="${i}"${i < course.length - 1 ? '' : ' disabled'} title="Flytt ned">▼</button></div></td>
+        <td class="nm"><div class="sname"><span class="dot" style="background:${C.COLOR[c.key]}">${i + 1}</span>${C.NAME[c.key]}</div></td>
+        <td><input class="num2" type="number" min="0" data-k="distance_m" data-i="${i}" value="${c.distance_m ?? ''}"></td>
+        <td><input class="num2" type="number" min="0" data-k="climb_m" data-i="${i}" value="${c.climb_m ?? ''}"></td>
+        <td><input data-k="description" data-i="${i}" value="${esc(c.description || '')}" maxlength="140" placeholder="${esc(C.TAG[c.key])}"></td>
+        <td style="white-space:nowrap"><button class="btn sm" data-gpx="${i}">${c.line && c.line.length ? 'Bytt GPX' : 'Last opp'}</button>${c.line && c.line.length ? ` <span class="hint">${c.line.length} pkt</span>` : ''}</td></tr>`).join('');
+      document.querySelectorAll('#cTbl [data-k]').forEach(inp => inp.oninput = () => { const c = course[+inp.dataset.i], k = inp.dataset.k; c[k] = k === 'description' ? inp.value : (inp.value === '' ? null : +inp.value); });
+      document.querySelectorAll('#cTbl [data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [course[i - 1], course[i]] = [course[i], course[i - 1]]; renderCourse(); });
+      document.querySelectorAll('#cTbl [data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [course[i + 1], course[i]] = [course[i], course[i + 1]]; renderCourse(); });
+      document.querySelectorAll('#cTbl [data-gpx]').forEach(b => b.onclick = async () => {
+        const f = await P.pickFile('.gpx,application/gpx+xml,application/xml,text/xml'); if (!f) return;
+        const c = course[+b.dataset.gpx];
+        try {
+          const g = C.parseGpx(await f.text());
+          if (g.line.length < 2) throw new Error('Fant ingen spor i fila');
+          c.line = g.line; if (c.distance_m == null) c.distance_m = g.distance_m; if (c.climb_m == null && g.climb_m != null) c.climb_m = g.climb_m;
+          try { c.gpx_path = await P.api.uploadPublicMedia('sted/' + l.id + '/' + c.key, new File([f], c.key + '.gpx'), 'application/gpx+xml'); } catch (x) { console.warn('GPX-originalen ble ikke lagret', x); }
+          renderCourse();
+        } catch (x) { alert('Kunne ikke lese GPX: ' + x.message); }
+      });
+      drawMap();
     }
-    render();
-    return () => groups;
+    renderCourse();
+
+    $('#lCoverBtn').onclick = async () => {
+      const f = await P.pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+      try { const path = await P.api.uploadPublicMedia('sted/' + l.id + '/kort', await P.shrinkImage(f, 2000)); await P.api.updateLocation(l.id, { photo_path: path }); l.photo_path = path;
+        $('#lCover').style.backgroundImage = `url('${P.api.publicUrl(path)}')`; $('#lCover').textContent = ''; $('#lCover').style.borderStyle = 'solid'; }
+      catch (x) { alert('Kunne ikke laste opp: ' + x.message); }
+    };
+    $('#lSave').onclick = async () => {
+      const practical = {}; document.querySelectorAll('[data-pr]').forEach(t => { if (t.value.trim()) practical[t.dataset.pr] = t.value.trim(); });
+      const patch = { name: $('#lName').value.trim(), city: $('#lCity').value.trim() || null, slug: $('#lSlug').value.trim(), sort: +$('#lSort').value || 100,
+        card_text: $('#lCard').value.trim() || null, intro: $('#lIntro').value.trim() || null, practical, course };
+      if (!patch.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(patch.slug) || /^mo\d\d$/.test(patch.slug)) return flash($('#lMsg'), 'Sjekk navn og adresse (mo26 og lignende er reservert for arkivet).');
+      try { await P.api.updateLocation(l.id, patch); flash($('#lMsg'), 'Lagret', true); if (patch.slug !== l.slug) location.replace(P.page('mesterokta') + '?sted=' + encodeURIComponent(patch.slug)); }
+      catch (x) { flash($('#lMsg'), /duplicate|unique/i.test(x.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke lagre: ' + x.message); }
+    };
+    $('#lPub').onchange = async () => {
+      const on = $('#lPub').checked;
+      try { await P.api.updateLocation(l.id, { is_published: on, published_at: on ? new Date().toISOString() : null }); $('#pubBar').classList.toggle('on', on); }
+      catch (x) { alert(x.message); $('#lPub').checked = !on; }
+    };
   }
 
   // =====================================================================
@@ -256,12 +322,12 @@ tr.ed>td{background:var(--bg-2);padding:18px}
   // =====================================================================
   async function seasonView(slug) {
     const s = await P.api.seriesBySlug(slug);
-    if (!s) { app.innerHTML = `<div class="crumb"><a href="${self()}">← Alle sesonger</a></div><div class="card empty" style="margin-top:24px">Fant ikke sesongen.</div>`; return; }
+    if (!s) { app.innerHTML = `<div class="crumb"><a href="${P.page('arrangementer')}#mo">← Mesterøkta</a>${s && s.locations ? ` · <a href="${P.page('mesterokta')}?sted=${encodeURIComponent(s.locations.slug || '')}">${esc(s.locations.name)}</a>` : ''}</div><div class="card empty" style="margin-top:24px">Fant ikke sesongen.</div>`; return; }
     document.title = s.name + ' ' + s.season + ' · Mesterøkta';
     const regUrl = P.api.registrationUrl(s.slug);
     const loc = s.locations || {};
     app.innerHTML = `
-      <div class="crumb"><a href="${self()}">← Alle sesonger</a></div>
+      <div class="crumb"><a href="${P.page('arrangementer')}#mo">← Mesterøkta</a>${s && s.locations ? ` · <a href="${P.page('mesterokta')}?sted=${encodeURIComponent(s.locations.slug || '')}">${esc(s.locations.name)}</a>` : ''}</div>
       <div class="head"><div><div class="eyebrow">${P.KIND_LABEL[s.kind] || 'Mesterøkta'} · Sesongen ${s.season}${loc.name ? ' · ' + esc(loc.name) + (loc.city && loc.city !== loc.name ? ', ' + esc(loc.city) : '') : ''}</div><h1>${esc(s.name)}</h1></div></div>
       <div class="card box">
         <div class="form-row" style="align-items:start">
@@ -284,8 +350,11 @@ tr.ed>td{background:var(--bg-2);padding:18px}
             <label class="field">Sted<input id="oVenue" value="${esc([loc.name, loc.city !== loc.name ? loc.city : ''].filter(Boolean).join(', '))}"></label>
             <label class="field">Maks deltakere<input id="oCap" type="number" min="1" placeholder="Ingen grense"></label>
           </div>
-          <label class="switch" style="margin-top:12px"><input type="checkbox" id="oPub" checked> Offentlig (vises på påmeldingssiden)</label>
-          <p class="hint" style="margin-top:8px">Påmeldingen er åpen til økta starter, med mindre du setter noe annet under oppsett.</p>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px">
+            <label class="switch"><input type="checkbox" id="oPub" checked> Offentlig</label>
+            <label class="switch"><input type="checkbox" id="oClosed"> <span><b>Lukket økt</b> for én bedrift eller ett lag: Vises ikke i den åpne lista, påmelding via egen lenke</span></label>
+          </div>
+          <p class="hint" style="margin-top:8px">Påmeldingen er åpen til økta starter, med mindre du setter noe annet under oppsett. Alle økter på stedet teller i sesonglista.</p>
           <div id="oMsg" class="flash err" hidden></div>
           <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Legg til økt</button><button class="btn" type="button" id="oCancel">Avbryt</button></div>
         </form>
@@ -311,7 +380,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
       $('#oList').innerHTML = `<thead><tr><th>Tidspunkt</th><th>Start</th><th>Sted</th><th class="r">Påmeldte</th><th>Status</th><th></th></tr></thead><tbody>` + (sessions.map(e => `
         <tr><td class="d">${e.event_date ? P.fmtDate(e.event_date) : 'Hele sesongen ' + s.season}</td><td class="d">${hhmm(e.starts_at)}</td><td>${esc(e.venue || '')}</td>
           <td class="r num">${e.taken}${e.capacity ? ' / ' + e.capacity : ''}</td>
-          <td>${P.isPast(e) ? `<span class="chip plain">${P.STATUS_LABEL[e.status]}</span>` : isOpen(e) ? '<span class="chip sage">Påmelding åpen</span>' : '<span class="chip gold">Påmelding stengt</span>'}${e.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</td>
+          <td>${P.isPast(e) ? `<span class="chip plain">${P.STATUS_LABEL[e.status]}</span>` : isOpen(e) ? '<span class="chip sage">Påmelding åpen</span>' : '<span class="chip gold">Påmelding stengt</span>'}${e.listed === false ? ' <span class="chip plain">Lukket</span>' : ''}${e.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</td>
           <td><div class="row-actions"><button class="btn sm" data-o="${e.id}">${open === e.id ? 'Lukk' : 'Oppsett'}</button><a class="btn sm" href="${P.href(e.slug)}">Deltakere og resultater →</a></div></td></tr>
         ${open === e.id ? `<tr class="ed"><td colspan="6" id="oEd"></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="empty">Ingen økter ennå. Legg til den første.</td></tr>') + '</tbody>';
       document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { open = open === b.dataset.o ? null : b.dataset.o; renderSessions(); });
@@ -319,7 +388,10 @@ tr.ed>td{background:var(--bg-2);padding:18px}
     }
     async function sessionEditor(e) {
       const el = $('#oEd');
-      const [eps, egs] = await Promise.all([P.api.eventPartnerList(e.id), P.api.eventGroups(e.id)]);
+      const [eps, egs, eas, allAmb] = await Promise.all([P.api.eventPartnerList(e.id), P.api.eventGroups(e.id), P.api.eventAmbassadors(e.id), P.api.allAmbassadors().catch(() => [])]);
+      const pageUrl = P.api.sessionUrl(e.slug), signUrl = P.api.signupUrl(e.slug);
+      const shareRow = (label, url, name, extra) => `<div class="li"><div class="nm">${label}<small style="word-break:break-all">${esc(url)}</small></div>
+        <button class="btn sm" data-copy="${esc(url)}">Kopier lenke</button><button class="btn sm" data-qr="${esc(url)}" data-qn="${esc(name)}">QR-kode</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Åpne</a>${extra || ''}</div>`;
       el.innerHTML = `<div class="edgrid">
         <div class="edcol"><h4>Økta</h4>
           <div class="form-row">
@@ -332,35 +404,48 @@ tr.ed>td{background:var(--bg-2);padding:18px}
             <label class="field">Påmelding åpner<input id="eOpen" type="datetime-local" value="${localDT(e.registration_opens_at)}"></label>
             <label class="field">Påmelding stenger<input id="eClose" type="datetime-local" value="${localDT(e.registration_closes_at)}"></label>
           </div>
-          <div class="form-row" style="margin-top:10px">
-            <label class="field">Status<select id="eStatus">${Object.entries(P.STATUS_LABEL).map(([k, t]) => `<option value="${k}"${k === e.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label class="switch" style="padding-bottom:10px"><input type="checkbox" id="ePub"${e.is_public ? ' checked' : ''}> Offentlig</label>
+          <label class="field" style="margin-top:10px">Status<select id="eStatus">${Object.entries(P.STATUS_LABEL).map(([k, t]) => `<option value="${k}"${k === e.status ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+            <label class="switch"><input type="checkbox" id="ePub"${e.is_public ? ' checked' : ''}> Offentlig (påmelding, øktside og resultater)</label>
+            <label class="switch"><input type="checkbox" id="eClosed"${e.listed === false ? ' checked' : ''}> Lukket økt (ikke i den åpne lista)</label>
           </div>
           <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn primary sm" id="eSave">Lagre økta</button><span id="eMsg" hidden></span></div>
         </div>
-        <div class="edcol"><h4>Partnere på økta</h4>
-          <div>${eps.map(x => { const p = x.partners || {}; return `<div class="li"><div class="thumb">${img(p.logo_path, 'partner-logos', p.name)}</div><div class="nm">${esc(p.name || '')}</div>
-            <select data-tier="${x.partner_id}">${['vert', 'leder', 'partner'].concat(['vert', 'leder', 'partner'].includes(x.tier) ? [] : [x.tier]).map(t => `<option value="${t}"${t === x.tier ? ' selected' : ''}>${TIER[t]}</option>`).join('')}</select>
-            <button class="btn sm danger" data-unp="${x.partner_id}" title="Fjern">✕</button></div>`; }).join('') || '<p class="hint">Ingen partner. Vert står bak økta, leder er trener eller profil som leder den.</p>'}</div>
+        <div class="edcol"><h4>Partnere</h4>
+          <div>${eps.map(x => { const p = x.partners || {}; const tiers = ['vert', 'partner'].concat(['vert', 'partner'].includes(x.tier) ? [] : [x.tier]); return `<div class="li"><div class="thumb">${img(p.logo_path, 'partner-logos', p.name)}</div><div class="nm">${esc(p.name || '')}</div>
+            <select data-tier="${x.partner_id}">${tiers.map(t => `<option value="${t}"${t === x.tier ? ' selected' : ''}>${TIER[t]}</option>`).join('')}</select>
+            <button class="btn sm danger" data-unp="${x.partner_id}" title="Fjern">✕</button></div>`; }).join('') || '<p class="hint">Ingen partner. Verten står bak økta, for eksempel Trondheimstafetten.</p>'}</div>
           <div class="addrow"><select id="pAdd"><option value="">Velg partner …</option>${allPartners.filter(p => !eps.some(x => x.partner_id === p.id)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
-            <select id="pTier" style="flex:0 0 auto"><option value="vert">Vert</option><option value="leder">Leder</option><option value="partner">Partner</option></select><button class="btn sm" id="pAddBtn">Legg til</button></div>
-          <p class="hint" style="margin-top:6px">Nye partnere opprettes under Partnere på forsiden.</p>
+            <select id="pTier" style="flex:0 0 auto"><option value="vert">Vert</option><option value="partner">Partner</option></select><button class="btn sm" id="pAddBtn">Legg til</button></div>
+          <h4 style="margin-top:22px">Ambassadør</h4>
+          <div>${eas.map(x => { const a = x.ambassadors || {}; return `<div class="li"><div class="thumb round">${img(a.photo_path, 'public-media', a.name)}</div><div class="nm">${esc(a.name || '')}<small>${esc(a.title || '')}</small></div>
+            <select data-arole="${x.ambassador_id}">${[['leder', 'Leder økta'], ['deltaker', 'Løper med'], ['gjest', 'Gjest']].map(([k, t]) => `<option value="${k}"${k === x.role ? ' selected' : ''}>${t}</option>`).join('')}</select>
+            <button class="btn sm danger" data-una="${x.ambassador_id}" title="Fjern">✕</button></div>`; }).join('') || '<p class="hint">Ingen ambassadør. Den som leder økta vises med bilde og lenker på øktsiden.</p>'}</div>
+          <div class="addrow"><select id="aAdd"><option value="">Velg ambassadør …</option>${allAmb.filter(a => !eas.some(x => x.ambassador_id === a.id)).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><button class="btn sm" id="aAddBtn">Legg til</button></div>
+          <p class="hint" style="margin-top:6px">Partnere og ambassadører opprettes i Databank.</p>
         </div>
-        <div class="edcol"><h4>Grupper på økta</h4>
+        <div class="edcol"><h4>Grupper</h4>
           <div>${egs.map(g => `<div class="li"><div class="thumb">${img(g.logo_path, 'group-media', g.name)}</div>
             <div class="nm">${esc(g.name)}<small>${GROUP_KIND[g.kind] || ''}</small><label class="switch" style="font-size:12px"><input type="checkbox" data-self="${g.group_id}"${g.self_select ? ' checked' : ''}> Kan velges ved påmelding</label></div>
-            <button class="photo" data-photo="${g.group_id}" title="Last opp gruppebilde fra denne økta" style="border:1px dashed var(--line-2);cursor:pointer">${g.photo_path ? `<img src="${esc(P.api.mediaUrl(g.photo_path))}" alt="">` : 'Gruppe&shy;bilde'}</button>
+            <button class="photo" data-photo="${g.group_id}" title="Last opp lagbilde fra denne økta" style="border:1px dashed var(--line-2);cursor:pointer">${g.photo_path ? `<img src="${esc(P.api.mediaUrl(g.photo_path))}" alt="">` : 'Lag&shy;bilde'}</button>
             <button class="btn sm danger" data-ung="${g.group_id}" title="Fjern fra økta">✕</button></div>`).join('') || '<p class="hint">Ingen grupper på økta.</p>'}</div>
           <div class="addrow"><select id="gAdd"><option value="">Velg gruppe …</option>${allGroups.filter(g => !egs.some(x => x.group_id === g.id)).map(g => `<option value="${g.id}">${esc(g.name)} (${GROUP_KIND[g.kind] || g.kind})</option>`).join('')}</select><button class="btn sm" id="gAddBtn">Legg til</button></div>
           <div class="addrow"><input id="gNewName" placeholder="Ny gruppe"><select id="gNewKind" style="flex:0 0 auto">${Object.entries(GROUP_KIND).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><button class="btn sm" id="gNewBtn">Opprett og legg til</button></div>
-          <p class="hint" style="margin-top:6px">Logo og tekst for gruppa redigeres under Grupper på oversikten.</p>
+          <p class="hint" style="margin-top:6px">Logo, tekst og lenker for gruppa redigeres i Databank.</p>
         </div>
+      </div>
+      <div class="edcol" style="margin-top:22px;border-top:1px solid var(--line);padding-top:16px"><h4>Del økta</h4>
+        ${e.listed === false ? shareRow('<b>Påmelding til den lukkede økta</b>', signUrl, 'pamelding-' + e.slug) : ''}
+        ${shareRow('<b>Øktside for hele økta</b>', pageUrl, 'okt-' + e.slug)}
+        ${egs.map(g => shareRow(`<b>Øktside for ${esc(g.name)}</b>${g.page_hidden ? ' <span class="chip gold">Skjult</span>' : ''}`, P.api.sessionUrl(e.slug, g.slug), 'okt-' + e.slug + '-' + g.slug,
+            `<label class="switch" style="font-size:12px"><input type="checkbox" data-hide="${g.group_id}"${g.page_hidden ? ' checked' : ''}> Skjul</label>`)).join('')}
+        <p class="hint" style="margin-top:8px">Øktsiden er offentlig når økta er offentlig. QR-koden lastes ned som PNG, klar for plakat eller skjerm.</p>
       </div>`;
       const reload = async () => { await sessionEditor(e); };
       $('#eSave').onclick = async () => {
         const d = $('#eDate').value || null, t = $('#eTime').value;
         const patch = { event_date: d, starts_at: d && t ? isoOf(d + 'T' + t) : null, capacity: +$('#eCap').value || null, venue: $('#eVenue').value.trim() || null,
-          registration_opens_at: isoOf($('#eOpen').value), registration_closes_at: isoOf($('#eClose').value), status: $('#eStatus').value, is_public: $('#ePub').checked };
+          registration_opens_at: isoOf($('#eOpen').value), registration_closes_at: isoOf($('#eClose').value), status: $('#eStatus').value, is_public: $('#ePub').checked, listed: !$('#eClosed').checked };
         if (d && d !== e.event_date) patch.name = s.name + ' · ' + P.fmtDate(d);
         try { await P.api.updateEvent(e.id, patch); Object.assign(e, patch); flash($('#eMsg'), 'Lagret', true); renderSessions(); }
         catch (x) { flash($('#eMsg'), 'Kunne ikke lagre: ' + x.message); }
@@ -368,16 +453,22 @@ tr.ed>td{background:var(--bg-2);padding:18px}
       el.querySelectorAll('[data-tier]').forEach(sel => sel.onchange = async () => { try { await P.api.setEventPartner(e.id, sel.dataset.tier, sel.value); } catch (x) { alert(x.message); } });
       el.querySelectorAll('[data-unp]').forEach(b => b.onclick = async () => { await P.api.setEventPartner(e.id, b.dataset.unp, null); reload(); });
       $('#pAddBtn').onclick = async () => { if (!$('#pAdd').value) return; try { await P.api.setEventPartner(e.id, $('#pAdd').value, $('#pTier').value); reload(); } catch (x) { alert(x.message); } };
+      el.querySelectorAll('[data-arole]').forEach(sel => sel.onchange = async () => { try { await P.api.setEventAmbassador(e.id, sel.dataset.arole, sel.value); } catch (x) { alert(x.message); } });
+      el.querySelectorAll('[data-una]').forEach(b => b.onclick = async () => { await P.api.setEventAmbassador(e.id, b.dataset.una, null); reload(); });
+      $('#aAddBtn').onclick = async () => { if (!$('#aAdd').value) return; try { await P.api.setEventAmbassador(e.id, $('#aAdd').value, 'leder'); reload(); } catch (x) { alert(x.message); } };
       el.querySelectorAll('[data-self]').forEach(c => c.onchange = async () => { try { await P.api.addEventGroup(e.id, c.dataset.self, c.checked); } catch (x) { alert(x.message); c.checked = !c.checked; } });
+      el.querySelectorAll('[data-hide]').forEach(c => c.onchange = async () => { try { await P.api.setEventGroupHidden(e.id, c.dataset.hide, c.checked); reload(); } catch (x) { alert(x.message); c.checked = !c.checked; } });
       el.querySelectorAll('[data-ung]').forEach(b => b.onclick = async () => {
         if (!confirm('Fjerne gruppa fra økta? Medlemskap for løperne på denne økta fjernes også.')) return;
         await P.api.removeEventGroup(e.id, b.dataset.ung); reload(); });
       el.querySelectorAll('[data-photo]').forEach(b => b.onclick = async () => {
-        const f = await pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+        const f = await P.pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
         b.textContent = 'Laster opp …';
-        try { const path = await P.api.uploadGroupMedia(b.dataset.photo, await shrink(f), 'okt-' + e.slug); await P.api.setEventGroupPhoto(e.id, b.dataset.photo, path); reload(); }
+        try { const path = await P.api.uploadGroupMedia(b.dataset.photo, await P.shrinkImage(f), 'okt-' + e.slug); await P.api.setEventGroupPhoto(e.id, b.dataset.photo, path); reload(); }
         catch (x) { alert('Kunne ikke laste opp: ' + x.message); reload(); }
       });
+      el.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Kopiert'; setTimeout(() => { b.textContent = 'Kopier lenke'; }, 1800); } catch (x) { prompt('Kopier lenken', b.dataset.copy); } });
+      el.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => downloadQr(b.dataset.qr, b.dataset.qn));
       $('#gAddBtn').onclick = async () => { if (!$('#gAdd').value) return; await P.api.addEventGroup(e.id, $('#gAdd').value, true); reload(); };
       $('#gNewBtn').onclick = async () => {
         const name = $('#gNewName').value.trim(); if (!name) return;
@@ -394,7 +485,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
       let slug = P.slugify(s.slug + '-' + d.slice(5).replace('-', ''));
       if (sessions.some(x => x.slug === slug)) slug += '-' + t.replace(':', '');
       const row = { slug, name: s.name + ' · ' + P.fmtDate(d), kind: s.kind, series_id: s.id, location_id: s.location_id, venue: $('#oVenue').value.trim() || null,
-        event_date: d, starts_at: isoOf(d + 'T' + t), capacity: +$('#oCap').value || null, is_public: $('#oPub').checked, tools: [], classes: s.classes || undefined };
+        event_date: d, starts_at: isoOf(d + 'T' + t), capacity: +$('#oCap').value || null, is_public: $('#oPub').checked, listed: !$('#oClosed').checked, tools: [], classes: s.classes || undefined };
       if (!row.classes) delete row.classes;
       try { const e = await P.api.createEvent(row); $('#oNew').hidden = true; open = e.id; await loadSessions(); }
       catch (x) { flash(m, /duplicate|unique/i.test(x.message) ? 'Det finnes allerede en økt med denne adressen (' + slug + ').' : 'Kunne ikke opprette: ' + x.message); }

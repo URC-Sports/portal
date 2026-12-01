@@ -91,11 +91,11 @@
   };
   // Mesterøkta-modulene på forsiden. Eget produkt, egen farge (salvie), ikke en fase i Løpernes Mester.
   const MO_MODULES = {
-    mo_steder: { name: 'Steder', lede: 'Kart, etapper og praktisk info', chip: 'Kommer',
+    mo_steder: { name: 'Steder', lede: 'Kart, etapper og praktisk info', chip: 'I bruk',
       desc: 'Hvert Mesterøkt-sted får sin egen side med kart, etapper og praktisk info. Når stedet publiseres, kommer det som et nytt kort på urcsports.no/mesterokta og får egen side på mesterokta.no.' },
     mo_okter: { name: 'Sesonger og påmelding', lede: 'Økter, plasser og sesongliste', chip: 'I bruk',
       desc: 'Sett opp sesongen med datoer, plasser og påmeldingsvindu. Deltakerne melder seg på uten konto, og beste tid per etappe teller i sesonglista for stedet.' },
-    mo_side: { name: 'Øktside', lede: 'Delbar side for bedriften og laget', chip: 'Under utvikling',
+    mo_side: { name: 'Øktside', lede: 'Delbar side for bedriften og laget', chip: 'I bruk',
       desc: 'Etter økta får bedriften eller laget en side de kan dele: Logoene til partner og bedrift, lagbilde, ambassadøren som ledet økta, intern resultatliste og lenker til alle. Klar for sosiale medier og QR-kode.' }
   };
   const ROLE_LABEL = { admin: 'URC-admin', arrangor: 'Arrangør', partner: 'Partner' };
@@ -380,10 +380,10 @@
     // Gruppene i et arrangement, med partnerens offentlige profil når gruppen er koblet til en partner
     async eventGroups(evId) {
       if (DEMO) { const all = demo.groups(), ps = demo.partners(); return store.get('demo-evgroups:' + evId, evId === 'demo-lm26' ? [{ group_id: 'demo-g-sparebank', self_select: true }, { group_id: 'demo-g-ntnu', self_select: false }] : []).map(x => { const g = all.find(a => a.id === x.group_id) || {}; return { ...x, ...g, group_id: x.group_id, partner: ps.find(p => p.id === g.partner_id) || null }; }); }
-      const rows = must(await sb.from('event_groups').select('group_id,self_select,photo_path,groups(id,slug,name,kind,partner_id,logo_path)').eq('event_id', evId));
+      const rows = must(await sb.from('event_groups').select('group_id,self_select,photo_path,page_hidden,groups(id,slug,name,kind,partner_id,logo_path)').eq('event_id', evId));
       const pids = [...new Set(rows.map(r => r.groups && r.groups.partner_id).filter(Boolean))];
       const ps = pids.length ? must(await sb.from('partners').select('id,slug,name,slogan,description,website_url,logo_path,published').in('id', pids)) : [];
-      return rows.map(r => ({ ...r.groups, group_id: r.group_id, self_select: r.self_select, photo_path: r.photo_path, partner: ps.find(p => p.id === (r.groups || {}).partner_id) || null }))
+      return rows.map(r => ({ ...r.groups, group_id: r.group_id, self_select: r.self_select, photo_path: r.photo_path, page_hidden: r.page_hidden, partner: ps.find(p => p.id === (r.groups || {}).partner_id) || null }))
         .sort((a, b) => a.name.localeCompare(b.name, 'nb'));
     },
     async addEventGroup(evId, groupId, selfSelect = false) {
@@ -418,11 +418,11 @@
     // ---------- Mesterøkta: sesonger og økter ----------
     async allSeries() {
       if (DEMO) return demo.series();
-      return must(await sb.from('series').select('*,locations(id,name,city)').order('season', { ascending: false }).order('name'));
+      return must(await sb.from('series').select('*,locations(id,slug,name,city)').order('season', { ascending: false }).order('name'));
     },
     async seriesBySlug(slug) {
       if (DEMO) return demo.series().find(x => x.slug === slug) || null;
-      return must(await sb.from('series').select('*,locations(id,name,city)').eq('slug', slug).maybeSingle());
+      return must(await sb.from('series').select('*,locations(id,slug,name,city)').eq('slug', slug).maybeSingle());
     },
     async createSeries(row) {
       if (DEMO) { const l = demo.series(); const n = { id: 'demo-s-' + row.slug, is_public: false, alt_public: false, ...row }; l.push(n); store.set('demo-series', l); return n; }
@@ -433,11 +433,12 @@
       must(await sb.from('series').update(patch).eq('id', id));
     },
     async allLocations() {
-      if (DEMO) return [{ id: 'demo-l-skansen', name: 'Skansen', city: 'Trondheim' }, { id: 'demo-l-rissa', name: 'Rissa', city: 'Rissa' }];
+      if (DEMO) return [{ id: 'demo-l-skansen', slug: 'trondheim', name: 'Skansen', city: 'Trondheim', is_published: true, card_text: 'Fem etapper rundt Skansen og Kalvskinnet.', course: [], practical: {}, map: {}, sort: 1 },
+                        { id: 'demo-l-rissa', slug: 'rissa', name: 'Rissa', city: 'Rissa', is_published: false, course: [], practical: {}, map: {}, sort: 2 }];
       return must(await sb.from('locations').select('*').order('city').order('name'));
     },
     async createLocation(l) {
-      const slug = slugify((l.city ? l.city + '-' : '') + l.name);
+      const slug = l.slug || slugify((l.city ? l.city + '-' : '') + l.name);
       if (DEMO) return { id: 'demo-l-' + slug, slug, ...l };
       return must(await sb.from('locations').insert({ slug, name: l.name.trim(), city: (l.city || '').trim() || null }).select().single());
     },
@@ -473,6 +474,79 @@
     async setEventPartner(evId, pid, tier) {
       if (DEMO) { const l = store.get('demo-evpartners:' + evId, []).filter(x => x.partner_id !== pid); if (tier) l.push({ partner_id: pid, tier, sort: 0 }); store.set('demo-evpartners:' + evId, l); return; }
       return api.setPartnerEvent(pid, evId, tier);
+    },
+    // ---------- Ambassadører (databank) ----------
+    async allAmbassadors() {
+      if (DEMO) return store.get('demo-amb', [{ id: 'demo-a-kari', slug: 'kari-coach', name: 'Kari Coach', kind: 'trener', title: 'Løpstrener', bio: 'Leder Mesterøkter for bedrifter i Trondheim.', links: { instagram: '@karicoach' }, is_public: true }]);
+      return must(await sb.from('ambassadors').select('*').order('name'));
+    },
+    async createAmbassador(a) {
+      const row = { slug: slugify(a.name) || 'ambassador', name: a.name.trim(), kind: a.kind || 'annet' };
+      if (DEMO) { const l = await api.allAmbassadors(); const n = { id: 'demo-a-' + row.slug, links: {}, is_public: true, ...row }; l.push(n); store.set('demo-amb', l); return n; }
+      return must(await sb.from('ambassadors').insert(row).select().single());
+    },
+    async updateAmbassador(id, patch) {
+      if (DEMO) { store.set('demo-amb', (await api.allAmbassadors()).map(x => x.id === id ? { ...x, ...patch } : x)); return; }
+      must(await sb.from('ambassadors').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id));
+    },
+    async eventAmbassadors(evId) {
+      if (DEMO) { const all = await api.allAmbassadors(); return store.get('demo-evamb:' + evId, []).map(x => ({ ...x, ambassadors: all.find(a => a.id === x.ambassador_id) || {} })); }
+      return must(await sb.from('event_ambassadors').select('ambassador_id,role,sort,ambassadors(id,slug,name,title,photo_path)').eq('event_id', evId).order('sort'));
+    },
+    async setEventAmbassador(evId, aid, role) {
+      if (DEMO) { const l = store.get('demo-evamb:' + evId, []).filter(x => x.ambassador_id !== aid); if (role) l.push({ ambassador_id: aid, role, sort: 0 }); store.set('demo-evamb:' + evId, l); return; }
+      if (!role) return must(await sb.from('event_ambassadors').delete().eq('event_id', evId).eq('ambassador_id', aid));
+      must(await sb.from('event_ambassadors').upsert({ event_id: evId, ambassador_id: aid, role }));
+    },
+    // Offentlige bilder og GPX (steder, ambassadører). Bare URC laster opp.
+    async uploadPublicMedia(prefix, file, type) {
+      const ct = type || file.type;
+      const ext = ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'application/gpx+xml': 'gpx' })[ct];
+      if (!ext) throw new Error('Filtypen støttes ikke');
+      if (file.size > 10 * 1024 * 1024) throw new Error('Filen kan være maks 10 MB');
+      if (DEMO) return ct.startsWith('image/') ? await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }) : 'demo.gpx';
+      const path = prefix + '-' + Date.now() + '.' + ext;
+      must(await sb.storage.from('public-media').upload(path, file, { contentType: ct, upsert: false }));
+      return path;
+    },
+    publicUrl(path) { return api.logoUrl(path, 'public-media'); },
+    async searchRunners(q) {
+      if (DEMO) return [{ id: 'demo-r1', first_name: 'Kari', last_name: 'Nordmann' }];
+      const t = q.replace(/[^\p{L}\p{N}\s-]/gu, '').trim().split(/\s+/); if (!t[0]) return [];
+      let x = sb.from('runners').select('id,first_name,last_name').limit(8);
+      x = t.length > 1 ? x.ilike('first_name', t[0] + '%').ilike('last_name', t.slice(1).join(' ') + '%') : x.or('first_name.ilike.' + t[0] + '%,last_name.ilike.' + t[0] + '%');
+      return must(await x);
+    },
+    async runnerName(id) {
+      if (!id) return null; if (DEMO) return 'Kari Nordmann';
+      const r = must(await sb.from('runners').select('first_name,last_name').eq('id', id).maybeSingle());
+      return r ? r.first_name + ' ' + r.last_name : null;
+    },
+    // ---------- Steder (Mesterøkta) ----------
+    async locationBySlug(slug) {
+      if (DEMO) return (await api.allLocations()).find(l => l.slug === slug) || null;
+      return must(await sb.from('locations').select('*').eq('slug', slug).maybeSingle());
+    },
+    async updateLocation(id, patch) {
+      if (DEMO) return;
+      must(await sb.from('locations').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id));
+    },
+    async moLocations() { if (!sb) return []; return must(await sb.rpc('mo_locations')) || []; },
+    async moLocation(slug, season) { if (!sb) return null; return must(await sb.rpc('mo_location', { p_slug: slug, p_season: season || null })); },
+    // ---------- Øktsiden ----------
+    async sessionPage(ev, group) {
+      if (!sb) return null;
+      return must(await sb.rpc('session_page', { p_event: ev, p_group: group || null }));
+    },
+    async sessionSignup(ev) {
+      if (DEMO) { const d = demo.sessions('trondheim-2027'); return { ...d, single: true, sessions: [d.sessions[0]] }; }
+      return must(await sb.rpc('session_signup', { p_event: ev }));
+    },
+    sessionUrl(ev, group) { return (DEMO ? 'https://portal.urcsports.no' : location.origin) + '/okt?o=' + encodeURIComponent(ev) + (group ? '&g=' + encodeURIComponent(group) : ''); },
+    signupUrl(ev) { return (DEMO ? 'https://portal.urcsports.no' : location.origin) + '/pamelding?o=' + encodeURIComponent(ev); },
+    async setEventGroupHidden(evId, groupId, hidden) {
+      if (DEMO) { store.set('demo-evgroups:' + evId, store.get('demo-evgroups:' + evId, []).map(x => x.group_id === groupId ? { ...x, page_hidden: hidden } : x)); return; }
+      must(await sb.from('event_groups').update({ page_hidden: hidden }).eq('event_id', evId).eq('group_id', groupId));
     },
     // ---------- Gruppeprofil og gruppeside ----------
     async uploadGroupMedia(groupId, file, prefix) {
@@ -824,6 +898,20 @@
     </div>`;
   }
 
+  // Velg en fil (åpner filvelgeren)
+  function pickFile(accept) {
+    return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept || 'image/png,image/jpeg,image/webp,image/svg+xml'; i.onchange = () => res(i.files[0] || null); i.click(); });
+  }
+  // Bildet krympes i nettleseren før opplasting (lengste side maks max px, JPEG)
+  async function shrinkImage(file, max = 1800) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+    const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    if (k === 1 && file.size < 1.5e6) return file;
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, file.type === 'image/png' && max <= 800 ? 'image/png' : 'image/jpeg', .86));
+    return new File([blob], 'bilde.' + (blob.type === 'image/png' ? 'png' : 'jpg'), { type: blob.type });
+  }
   const shy = s => esc(s).replace('Arrangements', 'Arrangements&shy;');
-  window.Portal = { slugify, shy, ICONS, api, TOOLS, MODULES, MO_MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, PAST, isPast, KIND_LABEL, STAGE_LIST, JERSEY_COLOR, fmtMs, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
+  window.Portal = { pickFile, shrinkImage, slugify, shy, ICONS, api, TOOLS, MODULES, MO_MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, PAST, isPast, KIND_LABEL, STAGE_LIST, JERSEY_COLOR, fmtMs, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
 })();

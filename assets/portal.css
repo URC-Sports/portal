@@ -81,3 +81,49 @@ input::placeholder{color:var(--dim)}
 .pdemo select{width:auto;margin-left:6px;padding:2px 6px;font-size:13px;border-radius:4px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- Felles for redigering (databank, Mesterøkta) ---------- */
+.hint{font-size:12px;color:var(--dim)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;color:var(--muted)}
+.switch input{width:auto;accent-color:var(--gold)}
+textarea{width:100%;min-height:84px;background:var(--bg-2);color:var(--fg);border:1px solid var(--line-2);border-radius:8px;padding:11px 12px;font:400 15px/1.5 var(--f-body);resize:vertical}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r,.tbl th.r{text-align:right}
+.tbl .d{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+.scroll{overflow-x:auto}
+tr.ed>td{background:var(--bg-2);padding:18px}
+.thumb{width:44px;height:44px;border-radius:8px;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.thumb img{max-width:90%;max-height:90%;object-fit:contain}
+.thumb.round,.big.round{border-radius:50%}
+.thumb.round img,.big.round img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+.thumb span,.big span{font:700 13px var(--f-display);color:#0b1626;text-transform:uppercase;text-align:center;padding:4px}
+.gedit{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+.gedit .big{width:120px;height:120px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.gedit .big img{max-width:88%;max-height:88%;object-fit:contain}
+.gedit .big span{font-size:20px}
+@media (max-width:640px){.gedit{grid-template-columns:1fr}}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.linkbox code{font-family:var(--f-mono);font-size:13px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:6px;padding:8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;flex:1;min-width:0}
+.addrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.addrow select,.addrow input{flex:1;min-width:120px;width:auto;padding:8px 10px;font-size:14px}
+.dbh4{font:600 13px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--sage);margin:22px 0 8px}
+.dbbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.dbbar h3{font-size:24px}
+.dbsub{color:var(--muted);font-size:14.5px;max-width:66ch;margin-top:4px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+/* Produktfaner: Løpernes Mester (gull), Mesterøkta (salvie), Databank */
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin:8px 0 30px}
+.ptabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:700 15px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;padding:14px 16px 12px;cursor:pointer;display:flex;align-items:center;gap:9px;margin-bottom:-1px}
+.ptabs button i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.ptabs button:hover{color:var(--fg)}
+.ptabs button.on{color:var(--fg);border-bottom-color:var(--fg)}
+.ptabs button[data-t=lm] i{background:var(--gold)} .ptabs button[data-t=lm].on{border-bottom-color:var(--gold)}
+.ptabs button[data-t=mo] i{background:var(--sage)} .ptabs button[data-t=mo].on{border-bottom-color:var(--sage)}
+.ptabs button[data-t=db] i{background:#8fa3b8} .ptabs button[data-t=db].on{border-bottom-color:#8fa3b8}
+.subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.subtabs button{background:none;border:1px solid var(--line-2);color:var(--muted);font:600 13px/1 var(--f-body);padding:9px 14px;border-radius:99px;cursor:pointer}
+.subtabs button.on{border-color:var(--fg);color:var(--fg);background:rgba(255,255,255,.06)}
+.gedit .big.round{border-radius:50%}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Dine arrangementer · URC Arrangementsportal</title>
+<title>Arrangementer · URC Arrangementsportal</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b1626">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/portal.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="assets/portal.js"></script>
+<script src="assets/databank.js"></script>
 <style>
 .head{padding:56px 0 28px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .head h1{font-size:clamp(36px,5vw,56px);margin-top:10px}
@@ -72,6 +73,24 @@
 .ptbl td.go{text-align:right}
 .ptbl td.go a{color:var(--sage);font-weight:600;font-size:14px}
 .ptbl tr.sub td{background:var(--bg-2);font-size:13px}
+.sec{margin-top:44px}
+.sec:first-child{margin-top:0}
+.sec>.headrow{margin-bottom:16px}
+.sec h2{font-size:clamp(26px,3vw,32px)}
+.sec .sub{color:var(--muted);max-width:62ch;margin-top:4px}
+.ev.mo::before{background:var(--sage)}
+.ev.lm::before{background:var(--gold)}
+.loc{display:flex;flex-direction:column;text-decoration:none;color:inherit;overflow:hidden;transition:border-color .15s,transform .15s}
+.loc:hover{border-color:var(--line-2);transform:translateY(-2px)}
+.loc .ph{height:150px;background:linear-gradient(135deg,#1a3157,#2c4a3a);background-size:cover;background-position:center;position:relative}
+.loc .ph .chips{position:absolute;left:14px;top:14px;display:flex;gap:6px}
+.loc .ph .chip{background:rgba(11,22,38,.78)}
+.loc .tx{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.loc h3{font-size:26px}
+.loc .meta{color:var(--muted);font-size:14.5px}
+.loc .bottom{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.loc .go{color:var(--sage);font-weight:600}
+.tab[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -86,61 +105,97 @@
 </header>
 <main>
   <div class="container">
-    <div class="head">
-      <div><div class="eyebrow" id="eyebrow">Arrangementer</div><h1>Dine arrangementer</h1></div>
-      <button class="btn" id="newBtn" hidden>+ Nytt arrangement</button>
+    <div class="head" style="padding-bottom:8px">
+      <div><div class="eyebrow" id="eyebrow">Arrangementer</div><h1 id="h1">Arrangementer</h1></div>
     </div>
-    <div class="evs" id="list"></div>
+    <nav class="ptabs" id="tabs" hidden></nav>
 
-    <section class="past" id="pastSec" hidden>
-      <div class="eyebrow">Historikk</div>
-      <h2>Tidligere arrangementer</h2>
-      <p class="sub">Gjennomførte arrangementer med deltakere og resultater.</p>
-      <div class="kf" id="pastFilter"></div>
-      <div class="card scroll"><table class="tbl ptbl" id="pastList"></table></div>
-    </section>
+    <!-- Løpernes Mester -->
+    <div class="tab" id="tab-lm" hidden>
+      <section class="sec">
+        <div class="headrow"><div><div class="eyebrow">Kommende</div><h2>Løpernes Mester</h2></div><button class="btn" id="newBtn" hidden>+ Nytt arrangement</button></div>
+        <form class="card" id="newBox" hidden>
+          <h3>Nytt arrangement</h3>
+          <div class="form-row">
+            <label class="field">Navn<input id="nName" placeholder="Løpernes Mester 2027" required></label>
+            <label class="field">Adresse (slug)<input id="nSlug" placeholder="lm27" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
+            <label class="field">Sted<input id="nVenue" placeholder="Granåsen, Trondheim"></label>
+            <label class="field">Dato<input id="nDate" type="date"></label>
+          </div>
+          <p class="hint" style="margin:10px 0 14px">Adressen blir portal.urcsports.no/<b id="slugPrev">…</b>. Små bokstaver, tall og bindestrek.</p>
+          <div id="nMsg" class="flash err" hidden></div>
+          <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
+        </form>
+        <div class="evs" id="lmList" style="margin-top:16px"></div>
+      </section>
+      <section class="sec" id="lmPastSec" hidden>
+        <div class="eyebrow">Historikk</div><h2>Tidligere</h2>
+        <p class="sub" style="margin-bottom:16px">Gjennomførte arrangementer med deltakere og resultater.</p>
+        <div class="card scroll"><table class="tbl ptbl" id="lmPast"></table></div>
+      </section>
+    </div>
 
-    <form class="card" id="newBox" hidden>
-      <h3>Nytt arrangement</h3>
-      <div class="form-row">
-        <label class="field">Navn<input id="nName" placeholder="Løpernes Mester 2027" required></label>
-        <label class="field">Adresse (slug)<input id="nSlug" placeholder="lm27" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
-        <label class="field">Sted<input id="nVenue" placeholder="Granåsen, Trondheim"></label>
-        <label class="field">Dato<input id="nDate" type="date"></label>
-      </div>
-      <p class="hint" style="margin:10px 0 14px">Adressen blir portal.urcsports.no/<b id="slugPrev">…</b>. Små bokstaver, tall og bindestrek.</p>
-      <div id="nMsg" class="flash err" hidden></div>
-      <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="nCancel">Avbryt</button></div>
-    </form>
+    <!-- Mesterøkta -->
+    <div class="tab" id="tab-mo" hidden>
+      <section class="sec" id="moSteder" hidden>
+        <div class="headrow"><div><div class="eyebrow">Steder</div><h2>Mesterøkt-steder</h2>
+          <p class="sub">Hvert sted har sin egen side med kart, etapper og info. Publiserte steder vises som kort på urcsports.no/mesterokta.</p></div>
+          <button class="btn" id="locNewBtn">+ Nytt sted</button></div>
+        <form class="card" id="locNew" hidden style="padding:22px;margin-bottom:16px">
+          <h3>Nytt sted</h3>
+          <div class="form-row" style="margin-top:12px">
+            <label class="field">Navn på stedet<input id="lnName" placeholder="Skansen" required></label>
+            <label class="field">By<input id="lnCity" placeholder="Trondheim"></label>
+            <label class="field">Adresse på mesterokta.no<input id="lnSlug" placeholder="trondheim" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
+          </div>
+          <p class="hint" style="margin-top:10px">Adressen blir mesterokta.no/<b id="lnPrev">…</b>. To løyper i samme by får hver sin adresse, for eksempel trondheim-ost og trondheim-vest.</p>
+          <div id="lnMsg" class="flash err" hidden></div>
+          <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett og åpne</button><button class="btn" type="button" id="lnCancel">Avbryt</button></div>
+        </form>
+        <div class="evs" id="locList"></div>
+      </section>
+      <section class="sec">
+        <div class="headrow"><div><div class="eyebrow">Kommende</div><h2>Økter</h2></div><a class="btn" id="seasonNew" hidden>+ Ny sesong</a></div>
+        <div class="card scroll" id="moUpWrap"><table class="tbl ptbl" id="moUp"></table></div>
+        <div class="evs" id="moMine"></div>
+      </section>
+      <section class="sec" id="moSeasonSec" hidden>
+        <div class="eyebrow">Sesonger</div><h2>Alle sesonger</h2>
+        <p class="sub" style="margin-bottom:16px">Én sesong er Mesterøkta på ett sted gjennom ett år. Tidligere sesonger ligger i arkivet med sesonglista.</p>
+        <div class="card scroll"><table class="tbl ptbl" id="moSeasons"></table></div>
+      </section>
+      <section class="sec" id="moPastSec" hidden>
+        <div class="eyebrow">Historikk</div><h2>Tidligere økter</h2>
+        <div class="card scroll" style="margin-top:16px"><table class="tbl ptbl" id="moPast"></table></div>
+      </section>
+    </div>
 
-    <section class="more" id="partnerSec" hidden>
-      <div class="headrow"><div><div class="eyebrow">Partnerprofil</div><h2 id="pTitle">Din partnerprofil</h2></div><button class="btn" id="pNewBtn" hidden>+ Ny partner</button></div>
-      <p class="sub" id="pSub">Logo, slagord og kort tekst som URC bruker i sosiale medier, i duellene og på arrangementssidene.</p>
-      <div class="grid" id="pGrid"></div>
-      <form class="card" id="pNew" hidden>
-        <h3>Ny partner</h3>
-        <div class="form-row" style="margin-top:12px">
-          <label class="field">Navn<input id="pnName" placeholder="Sparebank Midt" required></label>
-          <label class="field">Adresse (slug)<input id="pnSlug" placeholder="sparebank" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
-        </div>
-        <p class="hint" style="margin:10px 0 0">Etter at partneren er opprettet, gir du kontaktpersonen tilgang inne på profilen.</p>
-        <div id="pnMsg" class="flash err" hidden></div>
-        <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="pnCancel">Avbryt</button></div>
-      </form>
-    </section>
-
-    <section class="more" id="more" hidden>
-      <div class="eyebrow">Mesterøkta</div>
-      <h2>Faste økter gjennom året</h2>
-      <p class="sub">Mesterøkta er det sosiale formatet med faste økter gjennom sesongen. Klubber og byer arrangerer Mesterøkter, og resultatene samles per lokasjon.</p>
-      <div class="grid" id="moreGrid"></div>
-    </section>
+    <!-- Databank -->
+    <div class="tab" id="tab-db" hidden>
+      <div class="subtabs" id="dbTabs"></div>
+      <section id="db-partnere">
+        <div class="dbbar"><div><h3 id="pTitle">Partnere og sponsorer</h3><p class="dbsub" id="pSub">Partnerne fyller ut logo, slagord og kort tekst selv. Du publiserer og knytter dem til arrangementer og økter.</p></div><button class="btn sm" id="pNewBtn" hidden>+ Ny partner</button></div>
+        <form class="card" id="pNew" hidden style="padding:22px;margin-bottom:16px">
+          <h3>Ny partner</h3>
+          <div class="form-row" style="margin-top:12px">
+            <label class="field">Navn<input id="pnName" placeholder="Trondheimstafetten" required></label>
+            <label class="field">Adresse (slug)<input id="pnSlug" placeholder="trondheimstafetten" pattern="[a-z0-9][a-z0-9-]{1,40}" required></label>
+          </div>
+          <p class="hint" style="margin:10px 0 0">Etter at partneren er opprettet, gir du kontaktpersonen tilgang inne på profilen.</p>
+          <div id="pnMsg" class="flash err" hidden></div>
+          <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" type="submit">Opprett</button><button class="btn" type="button" id="pnCancel">Avbryt</button></div>
+        </form>
+        <div class="evs" id="pGrid"></div>
+      </section>
+      <section id="db-grupper" hidden></section>
+      <section id="db-ambassadorer" hidden></section>
+    </div>
   </div>
 </main>
 <footer class="foot"><div class="container"><span>URC · Ultimate Running Championship</span><span><a href="mailto:urcsportsno@gmail.com">urcsportsno@gmail.com</a></span></div></footer>
 <script>
 (async function () {
-  const P = window.Portal, $ = s => document.querySelector(s);
+  const P = window.Portal, $ = s => document.querySelector(s), esc = P.esc;
   $('#logo').innerHTML = P.LOGO; $('#brand').href = P.page('');
   try {
     const user = await P.requireUser();
@@ -149,119 +204,173 @@
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
     const all = events.filter(e => e.role);
-    const mine = all.filter(e => !P.isPast(e) && !(admin && e.series_id));  // Mesterøkter settes opp i Mesterøkta-modulen
-    const past = all.filter(e => P.isPast(e)).sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '') || a.name.localeCompare(b.name, 'nb'));
-    let pastKind = '', openSeries = new Set();
-    // Økter i samme sesong vises som én rad (Mesterøkta Trondheim · 2026) som kan foldes ut til øktdatoene
-    const seriesList = past.some(e => e.series_id) ? await P.api.allSeries().catch(() => []) : [];
-    const yearOf = e => e.event_date ? e.event_date.slice(0, 4) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1];
-    const pastRows = [];
-    past.forEach(e => {
-      const se = e.series_id && seriesList.find(x => x.id === e.series_id);
-      if (!se) { pastRows.push({ kind: e.kind, name: e.name, venue: e.venue, when: e.event_date ? P.fmtDate(e.event_date) : yearOf(e), sort: e.event_date || yearOf(e) + '-00', ev: e, pub: e.is_public }); return; }
-      let r = pastRows.find(x => x.series && x.series.id === se.id);
-      if (!r) pastRows.push(r = { kind: se.kind, name: se.name, venue: e.venue, when: String(se.season), sort: se.season + '-99', series: se, list: [], pub: se.is_public });
-      r.list.push(e);
-      if (e.event_date && (r.sort.endsWith('-99') || e.event_date > r.sort)) r.sort = e.event_date;  // sorteres etter siste økt
-    });
-    pastRows.sort((a, b) => b.sort.localeCompare(a.sort) || a.name.localeCompare(b.name, 'nb'));
-    function renderPast() {
-      const kinds = [...new Set(pastRows.map(e => e.kind).filter(Boolean))];
-      $('#pastFilter').innerHTML = kinds.length > 1 ? [['', 'Alle'], ...kinds.map(k => [k, P.KIND_LABEL[k] || k])]
-        .map(([k, t]) => `<button type="button" data-kind="${k}" class="${k === pastKind ? 'on' : ''}">${t} · ${pastRows.filter(e => !k || e.kind === k).length}</button>`).join('') : '';
-      $('#pastFilter').querySelectorAll('button').forEach(b => b.onclick = () => { pastKind = b.dataset.kind; renderPast(); });
-      const hidden = pub => pub ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>';
-      $('#pastList').innerHTML = `<thead><tr><th>Arrangement</th><th>Format</th><th>Sted</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` + pastRows.filter(r => !pastKind || r.kind === pastKind).map(r => {
-        if (!r.series || r.list.length === 1) {
-          const e = r.ev || r.list[0];
-          return `<tr><td><a href="${P.href(e.slug)}">${P.esc(r.name)}</a>${hidden(r.pub)}</td><td>${P.KIND_LABEL[r.kind] || ''}</td><td>${P.esc(r.venue || '')}</td>
-            <td class="d">${r.series && e.event_date ? P.fmtDate(e.event_date) : r.when}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`;
-        }
-        const on = openSeries.has(r.series.id);
-        return `<tr><td><a href="#" data-ser="${r.series.id}">${on ? '▾' : '▸'} ${P.esc(r.name)}</a>${hidden(r.pub)} <span class="muted" style="font-size:13px">${r.list.length} økter</span></td>
-            <td>${P.KIND_LABEL[r.kind] || ''}</td><td>${P.esc(r.venue || '')}</td><td class="d">${r.when}</td>
-            <td class="go">${admin ? `<a href="${P.page('mesterokta')}?s=${encodeURIComponent(r.series.slug)}">Sesongliste →</a>` : ''}</td></tr>` +
-          (on ? r.list.slice().sort((a, b) => (a.event_date || '').localeCompare(b.event_date || '')).map(e => `<tr class="sub"><td style="padding-left:34px"><a href="${P.href(e.slug)}">${e.event_date ? P.fmtDate(e.event_date) : P.esc(e.name)}</a></td>
-            <td></td><td>${P.esc(e.venue || '')}</td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : ''}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') : '');
-      }).join('') + '</tbody>';
-      $('#pastList').querySelectorAll('[data-ser]').forEach(a => a.onclick = ev => { ev.preventDefault(); const id = a.dataset.ser; openSeries.has(id) ? openSeries.delete(id) : openSeries.add(id); renderPast(); });
-    }
-    if (past.length) { $('#pastSec').hidden = false; renderPast(); }
+    const isMo = e => e.series_id || e.kind === 'mesterokt' || e.kind === 'virtuell';
+    const lmUp = all.filter(e => !isMo(e) && !P.isPast(e)), lmPast = all.filter(e => !isMo(e) && P.isPast(e));
+    const moAll = all.filter(isMo);
     const partners = admin ? await P.api.allPartners() : myPartners;
-    if (admin) $('#eyebrow').textContent = 'URC-admin · Alle arrangementer';
+    if (admin) $('#eyebrow').textContent = 'URC-admin';
 
-    $('#list').innerHTML = mine.length ? mine.map(e => {
+    // ---------- Faner (produkt først) ----------
+    const tabs = [];
+    if (admin || lmUp.length || lmPast.length) tabs.push(['lm', 'Løpernes Mester']);
+    if (admin || moAll.length) tabs.push(['mo', 'Mesterøkta']);
+    if (admin) tabs.push(['db', 'Databank']);
+    else if (partners.length) tabs.push(['db', partners.length > 1 ? 'Partnerprofiler' : 'Partnerprofil']);
+    if (!tabs.length) {
+      $('#lmList').innerHTML = `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+      $('#tab-lm').hidden = false; P.ready(); return;
+    }
+    const ready = {};
+    function show(t) {
+      if (!tabs.some(x => x[0] === t)) t = tabs[0][0];
+      tabs.forEach(([k]) => { $('#tab-' + k).hidden = k !== t; });
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+      if (!ready[t]) { ready[t] = true; ({ lm: renderLm, mo: renderMo, db: renderDb })[t](); }
+      history.replaceState(null, '', '#' + t);
+    }
+    $('#tabs').innerHTML = tabs.map(([k, n]) => `<button type="button" data-t="${k}"><i></i>${n}</button>`).join('');
+    $('#tabs').hidden = tabs.length < 2;
+    document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+    const cardFor = (e, cls) => {
       const d = P.daysTo(e.event_date);
       const cd = d === null ? '' : d > 0 ? `<div class="cd num">${d}<small>dager igjen</small></div>` : d === 0 ? `<div class="cd">I dag<small>løpsdag</small></div>` : `<div class="cd" style="font-size:26px">${P.STATUS_LABEL[e.status] || ''}<small>${P.fmtDate(e.event_date)}</small></div>`;
-      return `<a class="card ev" href="${P.href(e.slug)}">
+      return `<a class="card ev ${cls}" href="${P.href(e.slug)}">
         <div class="chips"><span class="chip ${e.role === 'admin' ? 'gold' : 'sage'}">${P.ROLE_LABEL[e.role]}</span><span class="chip plain">${P.STATUS_LABEL[e.status] || e.status}</span></div>
-        <div><h2>${P.esc(e.name)}</h2><div class="meta">${P.esc(e.venue || 'Sted ikke satt')} · ${P.fmtDate(e.event_date)}</div></div>
-        <div class="bottom">${cd || '<span></span>'}<span class="go">Åpne arrangement →</span></div>
-      </a>`;
-    }).join('') : (partners.length || past.length) ? '' : `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${P.esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
+        <div><h2>${esc(e.name)}</h2><div class="meta">${esc(e.venue || 'Sted ikke satt')} · ${P.fmtDate(e.event_date)}</div></div>
+        <div class="bottom">${cd || '<span></span>'}<span class="go">Åpne arrangement →</span></div></a>`;
+    };
+    const hiddenChip = pub => pub ? '' : ' <span class="chip gold" title="Resultatene er ikke publisert">Ikke offentlig</span>';
 
-    // Partnerprofiler
-    if (!mine.length && partners.length && !admin) { $('.head').hidden = true; $('#partnerSec').style.marginTop = '48px'; }
-    if (admin || partners.length) {
-      $('#partnerSec').hidden = false;
-      if (admin) { $('#pTitle').textContent = 'Partnere'; $('#pSub').textContent = 'Partnerne fyller ut logo, slagord og kort tekst selv. Du publiserer og knytter dem til arrangementer.'; }
-      else if (partners.length > 1) $('#pTitle').textContent = 'Dine partnerprofiler';
-      $('#pGrid').innerHTML = partners.map(pt => {
-        const url = P.api.logoUrl(pt.logo_path);
-        return `<a class="card pc" href="${P.partnerHref(pt.slug)}">
-          <div class="pl">${url ? `<img src="${P.esc(url)}" alt="">` : `<span>${P.esc(pt.name)}</span>`}</div>
-          <div><h3>${P.esc(pt.name)}</h3><div class="sl">${P.esc(pt.slogan || (admin ? 'Ikke fylt ut ennå' : 'Legg inn slagord og logo'))}</div></div>
-          <div class="bottom"><span class="chip ${pt.published ? 'sage' : 'gold'}">${pt.published ? 'Publisert' : 'Ikke publisert'}</span><span class="go">Åpne profil →</span></div>
-        </a>`;
-      }).join('') || '<div class="card empty" style="grid-column:1/-1"><p>Ingen partnere ennå.</p></div>';
-    }
-
-    if (admin) {
-      $('#moreGrid').innerHTML = `<a class="card t" href="${P.page('mesterokta')}" style="text-decoration:none;color:inherit">
-        <div class="row"><div class="ticon">${P.ICONS.mesterokta}</div><span class="chip sage">Klar</span></div>
-        <div><h3>Mesterøkta</h3><div class="lede">Sesonger, økter og grupper</div></div>
-        <p>Sett opp sesonger med økter, påmelding, partnere og grupper. Sesonglista samler beste tid per etappe på tvers av øktene.</p>
-        <div class="foot2"><span style="color:var(--sage);font-weight:600">Åpne Mesterøkta →</span></div></a>`;
-      $('#more').hidden = false;
-    } else if (mine.some(e => e.role === 'arrangor')) {
-      $('#moreGrid').innerHTML = P.soonCard('mesterokta', P.MESTEROKTA);
-      $('#more').hidden = false;
-    }
-
-    if (admin) {
+    // ---------- Løpernes Mester ----------
+    function renderLm() {
+      $('#lmList').innerHTML = lmUp.map(e => cardFor(e, 'lm')).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen kommende arrangementer.</div>';
+      if (lmPast.length) {
+        $('#lmPastSec').hidden = false;
+        const yearOf = e => e.event_date ? P.fmtDate(e.event_date) : (e.name.match(/\b(20\d\d)\b/) || [, ''])[1];
+        $('#lmPast').innerHTML = `<thead><tr><th>Arrangement</th><th>Sted</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` +
+          lmPast.sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '')).map(e => `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a>${hiddenChip(e.is_public)}</td>
+            <td>${esc(e.venue || '')}</td><td class="d">${yearOf(e)}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>';
+      }
+      if (!admin) return;
       $('#newBtn').hidden = false;
       $('#newBtn').onclick = () => { $('#newBox').hidden = false; $('#nName').focus(); };
       $('#nCancel').onclick = () => { $('#newBox').hidden = true; };
-      const slugify = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
       let touched = false;
       $('#nSlug').addEventListener('input', () => { touched = true; $('#slugPrev').textContent = $('#nSlug').value || '…'; });
-      $('#nName').addEventListener('input', () => { if (!touched) { $('#nSlug').value = slugify($('#nName').value); $('#slugPrev').textContent = $('#nSlug').value || '…'; } });
-      $('#pNewBtn').hidden = false;
-      $('#pNewBtn').onclick = () => { $('#pNew').hidden = false; $('#pnName').focus(); };
-      $('#pnCancel').onclick = () => { $('#pNew').hidden = true; };
-      let pTouched = false;
-      $('#pnSlug').addEventListener('input', () => { pTouched = true; });
-      $('#pnName').addEventListener('input', () => { if (!pTouched) $('#pnSlug').value = slugify($('#pnName').value); });
-      $('#pNew').addEventListener('submit', async ev => {
-        ev.preventDefault();
-        const m = $('#pnMsg'); m.hidden = true;
-        const row = { name: $('#pnName').value.trim(), slug: $('#pnSlug').value.trim() };
-        if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
-        try { await P.api.createPartner(row); location.href = P.partnerHref(row.slug); }
-        catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
-      });
+      $('#nName').addEventListener('input', () => { if (!touched) { $('#nSlug').value = P.slugify($('#nName').value); $('#slugPrev').textContent = $('#nSlug').value || '…'; } });
       $('#newBox').addEventListener('submit', async ev => {
         ev.preventDefault();
         const m = $('#nMsg'); m.hidden = true;
-        const row = { name: $('#nName').value.trim(), slug: $('#nSlug').value.trim(), venue: $('#nVenue').value.trim() || null, event_date: $('#nDate').value || null };
-        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase', 'partner', 'bedrift', 'mesterokta', 'pamelding', 'gruppe'];
+        const row = { name: $('#nName').value.trim(), slug: $('#nSlug').value.trim(), venue: $('#nVenue').value.trim() || null, event_date: $('#nDate').value || null, kind: 'lopernes_mester' };
+        const reserved = ['assets', 'verktoy', 'logg-inn', 'arrangementer', 'arrangement', 'index', 'supabase', 'partner', 'bedrift', 'mesterokta', 'pamelding', 'gruppe', 'okt'];
         if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug) || reserved.includes(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
         try { await P.api.createEvent(row); location.href = P.href(row.slug); }
         catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
       });
     }
+
+    // ---------- Mesterøkta: steder, kommende økter, sesonger, arkiv ----------
+    async function renderMo() {
+      if (!admin) {   // Arrangør eller partner på enkeltøkter: bare egne økter
+        $('#moUpWrap').hidden = true;
+        $('#moMine').innerHTML = moAll.filter(e => !P.isPast(e)).map(e => cardFor(e, 'mo')).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen kommende økter.</div>';
+        const past = moAll.filter(P.isPast);
+        if (past.length) { $('#moPastSec').hidden = false; $('#moPast').innerHTML = '<tbody>' + past.map(e => `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a></td><td class="d">${e.event_date ? P.fmtDate(e.event_date) : ''}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`).join('') + '</tbody>'; }
+        return;
+      }
+      const [locs, series] = await Promise.all([P.api.allLocations(), P.api.allSeries()]);
+      const evOf = s => moAll.filter(e => e.series_id === s.id);
+      $('#moSteder').hidden = false; $('#moSeasonSec').hidden = false;
+      $('#seasonNew').hidden = false; $('#seasonNew').href = P.page('mesterokta') + '?ny=1';
+      // Steder
+      $('#locList').innerHTML = locs.map(l => {
+        const ss = series.filter(s => s.location_id === l.id).sort((a, b) => b.season - a.season);
+        const next = moAll.filter(e => ss.some(s => s.id === e.series_id) && !P.isPast(e) && e.event_date).sort((a, b) => a.event_date.localeCompare(b.event_date))[0];
+        return `<a class="card loc" href="${P.page('mesterokta')}?sted=${encodeURIComponent(l.slug)}">
+          <div class="ph"${l.photo_path ? ` style="background-image:url('${esc(P.api.publicUrl(l.photo_path))}')"` : ''}><div class="chips"><span class="chip ${l.is_published ? 'sage' : 'gold'}">${l.is_published ? 'Publisert' : 'Utkast'}</span></div></div>
+          <div class="tx"><h3>${esc(l.name)}</h3><div class="meta">${esc(l.city || '')}${ss.length ? ' · Sesong ' + ss.map(s => s.season).join(', ') : ''}</div>
+          <div class="bottom"><span class="muted">${next ? 'Neste økt ' + P.fmtDate(next.event_date) : 'Ingen kommende økter'}</span><span class="go">Åpne sted →</span></div></div></a>`;
+      }).join('') || '<div class="card empty" style="grid-column:1/-1">Ingen steder ennå.</div>';
+      // Kommende økter på tvers av sesongene
+      const up = moAll.filter(e => !P.isPast(e)).sort((a, b) => (a.event_date || '9').localeCompare(b.event_date || '9'));
+      $('#moUp').innerHTML = up.length ? `<thead><tr><th>Tidspunkt</th><th>Sesong</th><th>Sted</th><th></th></tr></thead><tbody>` + up.map(e => {
+        const s = series.find(x => x.id === e.series_id);
+        return `<tr><td class="d">${e.event_date ? P.fmtDate(e.event_date) : '–'}</td><td><a href="${s ? P.page('mesterokta') + '?s=' + encodeURIComponent(s.slug) : P.href(e.slug)}">${esc(s ? s.name + ' ' + s.season : e.name)}</a>${e.listed === false ? ' <span class="chip plain">Lukket</span>' : ''}${hiddenChip(e.is_public)}</td>
+          <td>${esc(e.venue || '')}</td><td class="go"><a href="${P.href(e.slug)}">Deltakere →</a></td></tr>`;
+      }).join('') + '</tbody>' : '<tbody><tr><td class="empty">Ingen kommende økter. Legg til økter i en sesong.</td></tr></tbody>';
+      // Alle sesonger
+      $('#moSeasons').innerHTML = `<thead><tr><th>Sesong</th><th>Sted</th><th>Økter</th><th></th></tr></thead><tbody>` + series.map(s => `<tr>
+        <td><a href="${P.page('mesterokta')}?s=${encodeURIComponent(s.slug)}">${esc(s.name)} ${s.season}</a> <span class="chip plain">${P.KIND_LABEL[s.kind] || ''}</span>${hiddenChip(s.is_public)}</td>
+        <td>${esc(s.locations ? s.locations.name + (s.locations.city && s.locations.city !== s.locations.name ? ', ' + s.locations.city : '') : '')}</td>
+        <td class="num">${evOf(s).length}</td><td class="go"><a href="${P.page('mesterokta')}?s=${encodeURIComponent(s.slug)}">Åpne sesong →</a></td></tr>`).join('') + '</tbody>';
+      // Tidligere økter, gruppert per sesong
+      const past = moAll.filter(P.isPast);
+      if (past.length) {
+        $('#moPastSec').hidden = false;
+        $('#moPast').innerHTML = `<thead><tr><th>Økt</th><th>Sesong</th><th>Tidspunkt</th><th></th></tr></thead><tbody>` + past.sort((a, b) => (b.event_date || '').localeCompare(a.event_date || '')).map(e => {
+          const s = series.find(x => x.id === e.series_id);
+          return `<tr><td><a href="${P.href(e.slug)}">${esc(e.name)}</a>${hiddenChip(e.is_public)}</td><td>${esc(s ? s.name + ' ' + s.season : '')}</td>
+            <td class="d">${e.event_date ? P.fmtDate(e.event_date) : (s ? s.season : '')}</td><td class="go"><a href="${P.href(e.slug)}">Resultater →</a></td></tr>`;
+        }).join('') + '</tbody>';
+      }
+      // Nytt sted
+      $('#locNewBtn').onclick = () => { $('#locNew').hidden = false; $('#lnName').focus(); };
+      $('#lnCancel').onclick = () => { $('#locNew').hidden = true; };
+      let lt = false;
+      $('#lnSlug').oninput = () => { lt = true; $('#lnPrev').textContent = $('#lnSlug').value || '…'; };
+      const sug = () => { if (!lt) { $('#lnSlug').value = P.slugify($('#lnCity').value || $('#lnName').value); $('#lnPrev').textContent = $('#lnSlug').value || '…'; } };
+      $('#lnName').oninput = sug; $('#lnCity').oninput = sug;
+      $('#locNew').onsubmit = async ev => {
+        ev.preventDefault(); const m = $('#lnMsg'); m.hidden = true;
+        const slug = $('#lnSlug').value.trim(), name = $('#lnName').value.trim();
+        if (!name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug) || /^mo\d\d$/.test(slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse (mo26 og lignende er reservert for arkivet).'; m.hidden = false; return; }
+        try { await P.api.createLocation({ name, city: $('#lnCity').value, slug }); location.href = P.page('mesterokta') + '?sted=' + encodeURIComponent(slug); }
+        catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : e.message; m.hidden = false; }
+      };
+    }
+
+    // ---------- Databank: partnere og sponsorer, grupper, ambassadører ----------
+    function renderDb() {
+      const subs = admin ? [['partnere', 'Partnere og sponsorer'], ['grupper', 'Grupper'], ['ambassadorer', 'Ambassadører']] : [['partnere', '']];
+      const done = {};
+      const sub = k => {
+        subs.forEach(([x]) => { $('#db-' + x).hidden = x !== k; });
+        document.querySelectorAll('#dbTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === k));
+        if (done[k]) return; done[k] = true;
+        if (k === 'grupper') Databank.groups($('#db-grupper'));
+        if (k === 'ambassadorer') Databank.ambassadors($('#db-ambassadorer'));
+      };
+      if (admin) { $('#dbTabs').innerHTML = subs.map(([k, n]) => `<button type="button" data-s="${k}">${n}</button>`).join(''); document.querySelectorAll('#dbTabs button').forEach(b => b.onclick = () => sub(b.dataset.s)); }
+      else { $('#pTitle').textContent = partners.length > 1 ? 'Dine partnerprofiler' : 'Din partnerprofil'; $('#pSub').textContent = 'Logo, slagord og kort tekst som URC bruker i sosiale medier, i duellene og på arrangementssidene.'; }
+      $('#pGrid').innerHTML = partners.map(pt => {
+        const url = P.api.logoUrl(pt.logo_path);
+        return `<a class="card pc" href="${P.partnerHref(pt.slug)}">
+          <div class="pl">${url ? `<img src="${esc(url)}" alt="">` : `<span>${esc(pt.name)}</span>`}</div>
+          <div><h3>${esc(pt.name)}</h3><div class="sl">${esc(pt.slogan || (admin ? 'Ikke fylt ut ennå' : 'Legg inn slagord og logo'))}</div></div>
+          <div class="bottom"><span class="chip ${pt.published ? 'sage' : 'gold'}">${pt.published ? 'Publisert' : 'Ikke publisert'}</span><span class="go">Åpne profil →</span></div></a>`;
+      }).join('') || '<div class="card empty" style="grid-column:1/-1"><p>Ingen partnere ennå.</p></div>';
+      if (admin) {
+        $('#pNewBtn').hidden = false;
+        $('#pNewBtn').onclick = () => { $('#pNew').hidden = false; $('#pnName').focus(); };
+        $('#pnCancel').onclick = () => { $('#pNew').hidden = true; };
+        let pt = false;
+        $('#pnSlug').addEventListener('input', () => { pt = true; });
+        $('#pnName').addEventListener('input', () => { if (!pt) $('#pnSlug').value = P.slugify($('#pnName').value); });
+        $('#pNew').addEventListener('submit', async ev => {
+          ev.preventDefault(); const m = $('#pnMsg'); m.hidden = true;
+          const row = { name: $('#pnName').value.trim(), slug: $('#pnSlug').value.trim() };
+          if (!row.name || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(row.slug)) { m.textContent = 'Fyll inn navn og en gyldig adresse.'; m.hidden = false; return; }
+          try { await P.api.createPartner(row); location.href = P.partnerHref(row.slug); }
+          catch (e) { m.textContent = /duplicate|unique/i.test(e.message) ? 'Adressen er allerede i bruk.' : 'Kunne ikke opprette: ' + e.message; m.hidden = false; }
+        });
+      }
+      const want = (location.hash.split('/')[1] || 'partnere');
+      sub(subs.some(x => x[0] === want) ? want : 'partnere');
+    }
+
+    show((location.hash.slice(1).split('/')[0]) || tabs[0][0]);
     P.ready();
-  } catch (e) { console.error(e); P.message('Noe gikk galt', P.esc(e.message || e), { href: P.page(''), label: 'Til forsiden' }); }
+  } catch (e) { console.error(e); P.message('Noe gikk galt', esc(e.message || e), { href: P.page(''), label: 'Til forsiden' }); }
 })();
 </script>
 </body>
