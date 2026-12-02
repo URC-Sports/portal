@@ -31,9 +31,8 @@
     if (!list.length) return;
     if (!document.getElementById('urcmo-css')) { const s = document.createElement('style'); s.id = 'urcmo-css'; s.textContent = css; document.head.appendChild(s); }
     const name = l => (l.name || '').replace(/^(Mesterøkta|URC)\s+/i, '') || (l.location || {}).city || l.path;
-    // Historiske kort lenker til arkivet for sesongen: mesterokta.no/moYY/<path>, eller &ar=<år> når base er portal-appen
-    const link = l => { const p = encodeURIComponent(l.path), y = l.status === 'historikk' && l.season ? String(l.season) : '';
-      return !y ? base + p : /=$/.test(base) ? base + p + '&ar=' + y : base + 'mo' + y.slice(2) + '/' + p; };
+    // Kortet lenker til stedet. Uten aktiv sesong viser siden siste offentlige sesong (arkivet), f.eks. Romsdal 2021.
+    const link = l => base + encodeURIComponent(l.path);
     el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(link(l))}"${l.photo_path ? ` style="background-image:url('${esc(img(l.photo_path))}')"` : ''} title="${esc(l.card_text || l.name)}">
       ${l.status === 'kommende' ? '<span class="urcmo-tag">Kommer</span>' : l.status === 'historikk' ? `<span class="urcmo-tag" style="background:#1e3a5f">${esc(l.season)}</span>` : ''}<span class="urcmo-nm">${esc(name(l))}</span></a>`).join('') + '</div>';
   }
