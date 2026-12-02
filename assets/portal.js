@@ -688,7 +688,7 @@
     },
     logoUrl(path, bucket) {
       if (!path) return '';
-      if (/^data:/.test(path)) return path;
+      if (/^(data:|https?:\/\/)/.test(path)) return path;   // innebygd eller ekstern adresse (f.eks. bilde i WordPress)
       return SUPABASE_URL + '/storage/v1/object/public/' + (bucket || 'partner-logos') + '/' + path.split('/').map(encodeURIComponent).join('/');
     },
     mediaUrl(path) { return api.logoUrl(path, 'group-media'); },
