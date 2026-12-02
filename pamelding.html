@@ -177,6 +177,8 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
 (async function () {
   const P = window.Portal, esc = P.esc, $ = s => document.querySelector(s);
   const qs = new URLSearchParams(location.search);
+  // Mesterøkt-siden og appen er nå én side (app?m=). Gamle lenker sendes videre.
+  if (qs.get('m') || qs.get('sted')) { location.replace('app?m=' + encodeURIComponent(qs.get('m') || qs.get('sted')) + (qs.get('ar') ? '&ar=' + qs.get('ar') : '') + (location.hash || '')); return; }
   const TIER = { vert: 'Vert', leder: 'Leder', partner: 'Partner', hovedpartner: 'Hovedpartner', leverandor: 'Leverandør' };
   // Mesterøkta har lys salvie som standard (skiller den fra Løpernes Mester). Valgt tema huskes.
   try { const t = localStorage.getItem('urc-theme'); if (t === 'bla') document.documentElement.removeAttribute('data-theme'); else if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) { }

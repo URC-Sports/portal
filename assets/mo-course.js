@@ -59,10 +59,17 @@
       html: `<div style="width:28px;height:28px;border-radius:50%;background:${color};border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;line-height:23px;text-align:center">${n}</div>` });
   }
   // Tegner hele ruta (hvis den finnes), etappene og nummererte startpunkter. Returnerer laget så det kan fjernes.
+  // Etappeikon som markør (samme ikon som i resultatlista), ellers nummer
+  function stageIcon(L, key, n) {
+    const svg = window.MO_ICONS && window.MO_ICONS[key];
+    if (!svg) return numIcon(L, n, COLOR[key]);
+    return L.divIcon({ className: '', iconSize: [36, 36], iconAnchor: [18, 18],
+      html: `<div style="width:36px;height:36px;border-radius:50%;background:#1a3157;border:2.5px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);overflow:hidden;display:flex;align-items:center;justify-content:center">${svg}</div>` });
+  }
   function drawCourse(L, map, course, route) {
     const g = L.layerGroup().addTo(map), all = [];
     if (route && route.line && route.line.length > 1) {
-      L.polyline(route.line, { color: '#0d1b2e', weight: 4, opacity: .55, dashArray: '2 7', lineCap: 'round' }).addTo(g);
+      L.polyline(route.line, { color: '#0d1b2e', weight: 4, opacity: .6, lineCap: 'round', lineJoin: 'round' }).addTo(g);
       all.push(...route.line);
     }
     course.forEach((c, i) => {
@@ -70,7 +77,7 @@
       const pop = `<b style="color:${COLOR[c.key]}">${i + 1}. ${NAME[c.key]}</b><br>${c.description || TAG[c.key]}${c.distance_m ? '<br>' + fmtLen(c.distance_m) + (c.climb_m ? ' · ' + c.climb_m + ' hm' : '') : ''}${link}`;
       if (c.line && c.line.length > 1) { L.polyline(c.line, { color: COLOR[c.key], weight: 5, opacity: .92, lineJoin: 'round' }).bindPopup(pop).addTo(g); all.push(...c.line); }
       const start = c.start || (c.line && c.line[0]);
-      if (start) { L.marker(start, { icon: numIcon(L, i + 1, COLOR[c.key]) }).bindPopup(pop).addTo(g); all.push(start); }
+      if (start) { L.marker(start, { icon: stageIcon(L, c.key, i + 1) }).bindPopup(pop).addTo(g); all.push(start); }
     });
     if (all.length) map.fitBounds(L.latLngBounds(all), { padding: [24, 24], maxZoom: 16 });
     return g;
@@ -88,5 +95,5 @@
     return m + ':' + (s < 10 ? '0' : '') + (Math.round(s * 10) / 10).toFixed(s % 1 ? 1 : 0).replace('.', ',');
   }
   const fmtLen = m => m >= 1000 ? (m / 1000).toLocaleString('nb-NO', { maximumFractionDigits: 2 }) + ' km' : m + ' m';
-  window.MoCourse = { STAGES, NAME, TAG, COLOR, TILES, PRACTICAL, defaultCourse, parseGpx, drawCourse, fmtLen, parseTime, fmtTime };
+  window.MoCourse = { stageIcon, STAGES, NAME, TAG, COLOR, TILES, PRACTICAL, defaultCourse, parseGpx, drawCourse, fmtLen, parseTime, fmtTime };
 })();

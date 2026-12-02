@@ -1,5 +1,5 @@
 // URC · Mesterøkta-kort («Velg arena») til urcsports.no/mesterokta
-// Henter offentlige Mesterøkter (pågående og kommende) fra portalen. Kommende får merket «Kommer».
+// Henter offentlige Mesterøkter fra portalen, ett kort per sted. Kommende får merket «Kommer», historiske får årstallet.
 // Hvilke kort som vises styres i portalen: Mesterøkta-fanen → Mesterøkta → «Offentlig».
 // Settes inn én gang i WordPress (blokken «Egendefinert HTML»):
 //   <div id="urc-mo-kort">(de faste kortene kan ligge her som reserve, de byttes ut når kortene er hentet)</div>
@@ -30,9 +30,9 @@
     list = (Array.isArray(list) ? list : []).filter(l => l.path && !skip.includes(l.path));
     if (!list.length) return;
     if (!document.getElementById('urcmo-css')) { const s = document.createElement('style'); s.id = 'urcmo-css'; s.textContent = css; document.head.appendChild(s); }
-    const name = l => (l.name || '').replace(/^Mesterøkta\s+/i, '') || (l.location || {}).city || l.path;
+    const name = l => (l.name || '').replace(/^(Mesterøkta|URC)\s+/i, '') || (l.location || {}).city || l.path;
     el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(base + encodeURIComponent(l.path))}"${l.photo_path ? ` style="background-image:url('${esc(img(l.photo_path))}')"` : ''} title="${esc(l.card_text || l.name)}">
-      ${l.status === 'kommende' ? '<span class="urcmo-tag">Kommer</span>' : ''}<span class="urcmo-nm">${esc(name(l))}</span></a>`).join('') + '</div>';
+      ${l.status === 'kommende' ? '<span class="urcmo-tag">Kommer</span>' : l.status === 'historikk' ? `<span class="urcmo-tag" style="background:#1e3a5f">${esc(l.season)}</span>` : ''}<span class="urcmo-nm">${esc(name(l))}</span></a>`).join('') + '</div>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

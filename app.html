@@ -464,9 +464,10 @@
 </svg></span></a>Mesterøkta</h1>
     <div class="mo-sub" id="mo-sub"></div>
     <nav class="tabs">
-      <button id="tab-guide" onclick="show('guide')">Informasjon</button>
-      <button id="tab-list" class="active" onclick="show('list')">Deltakerliste</button>
-      <button id="tab-results" onclick="show('results')">Resultatliste</button>
+      <button id="tab-guide" class="active" onclick="show('guide')">Informasjon</button>
+      <button id="tab-list" onclick="show('list')">Deltakere</button>
+      <button id="tab-results" onclick="show('results')">Resultater</button>
+      <button id="tab-delta" class="tab-delta" onclick="openDelta()">Delta</button>
       <span class="theme-picker" role="group" aria-label="Velg fargetema">
         <button class="theme-sw theme-sw-bla" onclick="setTheme('bla')" aria-label="Blått tema" title="Blått tema"></button>
         <button class="theme-sw theme-sw-gronn" onclick="setTheme('gronn')" aria-label="Grønt tema" title="Grønt tema"></button>
@@ -476,14 +477,14 @@
   </header>
 
   <!-- ===== VIEW 1: DELTAKERLISTE ===== -->
-  <section id="view-list" class="view active">
+  <section id="view-list" class="view">
     <div class="panel">
       <div class="panel-head">
         <div class="panel-head-left">
-          <h2>Deltakerliste</h2>
+          <h2>Deltakere</h2>
           <div class="info-wrap">
             <button class="info-btn" onclick="toggleInfo('info-list')" title="Info">i</button>
-            <div class="info-popup" id="info-list">Trykk «Delta» for å melde deg på en økt. «Min side» åpnes med e-posten du meldte deg på med, og der registrerer du tidene dine. Trykk på et navn for å se Stat Cardet (for deltakere over 18 som ikke har skjult det). Lista oppdateres automatisk. Bruk liggende format på mobil for å se hele lista.</div>
+            <div class="info-popup" id="info-list">Alle som har meldt seg på Mesterøkta. Trykk «Stat Card» for å se en deltakers ferdighetskort. Tidene dine registrerer du på «Min side». Lista oppdateres automatisk. Bruk liggende format på mobil for å se hele lista.</div>
           </div>
         </div>
       </div>
@@ -491,7 +492,6 @@
         <button class="pill active" data-g="all" onclick="setListClass('all')">Alle</button>
         <button class="pill" data-g="k" onclick="setListClass('k')">Kvinner</button>
         <button class="pill" data-g="m" onclick="setListClass('m')">Menn</button>
-        <button class="btn register-btn" onclick="openRegModal()">Delta</button>
       </div>
       <div class="table-scroll">
       <table class="plist">
@@ -509,7 +509,7 @@
 
   <!-- ===== VIEW 2: INDIVIDUELL PRESTASJON ===== -->
   <section id="view-calc" class="view">
-    <button class="btn" style="margin-bottom:14px" onclick="show('list')">← Tilbake til deltakerliste</button>
+    <button class="btn" style="margin-bottom:14px" onclick="show(calcBack)">← Tilbake</button>
     <div class="panel" id="reg-panel"></div>
     <div class="raceday-divider"><span>Løpsdag</span></div>
     <p class="sub" id="calc-sub" style="margin:0 0 14px">Feltene under fylles inn på løpsdagen, etter at du har løpt hver etappe. Trykk «Rediger tider» for å skrive inn eller endre.</p>
@@ -540,7 +540,7 @@
     <div class="panel" id="results-panel">
       <div class="panel-head">
         <div class="panel-head-left">
-          <h2>Resultatliste</h2>
+          <h2>Resultater</h2>
           <div class="info-wrap">
             <button class="info-btn" onclick="toggleInfo('info-results')" title="Info">i</button>
             <div class="info-popup" id="info-results">Rangert på totalscore fra 0–100 (gjennomsnitt for alle etapper). Klikk på en rad for å se etappedetaljer, eller på et etappe-ikon i toppen for å se resultatene for den enkelte etappen. Statcard vises når alle etappetider er registrert. Bruk liggende format på mobilen for å se hele resultatlista.</div>
@@ -580,42 +580,68 @@
     </div>
   </section>
 
-  <!-- ===== VIEW 4: GUIDE ===== -->
-  <section id="view-guide" class="view">
-    <div class="panel guide-intro">
-      <h2>Introduksjon</h2>
-      <div class="body" id="guide-intro" style="white-space:pre-line"></div>
+  <!-- ===== INFORMASJON (standard) ===== -->
+  <section id="view-guide" class="view active">
+    <div id="cover" class="cover"><div class="in"><div class="hero-meta" id="cMeta"></div><div class="hero-season" id="cName">Mesterøkta</div></div></div>
+    <div id="notice" class="notice" hidden></div>
+    <div class="panel" id="g-intro" hidden><p class="hero-desc" id="guide-intro" style="margin:0"></p></div>
+    <div class="panel" id="g-sessions" hidden>
+      <div class="panel-head"><h2>Velg økt</h2></div>
+      <div id="sessions"></div>
     </div>
+    <div class="panel" id="g-course" hidden>
+      <div class="panel-head"><h2>Løypa</h2><a class="linkbtn admin-only" hidden target="_blank" rel="noopener">Rediger i portalen ↗</a></div>
+      <p class="sub" id="courseSub"></p>
+      <div id="map"></div>
+      <div class="stg" id="stg"></div>
+    </div>
+    <div class="panel" id="g-prac" hidden>
+      <div class="panel-head"><h2>Praktisk info</h2><a class="linkbtn admin-only" hidden target="_blank" rel="noopener">Rediger i portalen ↗</a></div>
+      <p class="body" id="pracBox" style="margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-line"></p>
+    </div>
+    <div class="panel" id="g-about">
+      <h2>Slik fungerer det</h2>
+      <div id="aboutBox"></div>
+    </div>
+  </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Løype</h2>
-        <a class="linkbtn admin-only" id="etapper-btn" hidden target="_blank" rel="noopener">Rediger i portalen ↗</a>
+  <!-- ===== DELTA: Velg økt og meld deg på ===== -->
+  <section id="view-delta" class="view">
+    <section id="pick" class="panel">
+      <h2>Meld deg på</h2>
+      <p class="sub">Velg økta du vil være med på. Du trenger ingen konto.</p>
+      <div id="sessions2"></div>
+      <div class="mine"><span>Allerede påmeldt?</span><input type="email" id="mineEmail" placeholder="E-posten du meldte deg på med"><button class="btn" onclick="openMineByEmail()">Åpne Min side</button><span id="mineMsg" style="color:var(--muted)"></span></div>
+    </section>
+  <section id="form" class="panel" hidden>
+    <h2>Påmelding</h2>
+    <p class="sub">Det tar et halvt minutt. Du trenger ingen konto.</p>
+    <div class="chosen" id="chosen"></div>
+    <form class="frm" id="frm" novalidate>
+      <label class="f">Fornavn<input type="text" id="fFirst" autocomplete="given-name" maxlength="60" required></label>
+      <label class="f">Etternavn<input type="text" id="fLast" autocomplete="family-name" maxlength="60" required></label>
+      <label class="f full">E-post<input type="email" id="fEmail" autocomplete="email" maxlength="200" required></label>
+      <div class="f full"><label class="f" style="margin-bottom:6px">Klasse</label>
+        <div class="seg"><label><input type="radio" name="g" value="K">Kvinner</label><label><input type="radio" name="g" value="M">Menn</label></div></div>
+      <label class="f">Fødselsdato<input type="date" id="fBirth" min="1920-01-01" required></label>
+      <label class="f">Kallenavn (valgfritt)<input type="text" id="fNick" maxlength="40" placeholder="Vises i resultatlista"></label>
+      <div class="f full" id="grpBox" hidden><label class="f" style="margin-bottom:6px">Løper du for en bedrift, klubb eller gruppe? (valgfritt)</label><div class="grp" id="grp"></div></div>
+      <div class="full" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <label class="chk"><input type="checkbox" id="fTerms"><span>Jeg godtar vilkårene for å delta.</span></label>
+        <details class="terms"><summary>Les vilkårene</summary>
+          <p>Du deltar på eget ansvar og må selv vurdere om du er i form til å løpe. Mesterøkta er åpen fra 13 år. Er du under 18, må en foresatt samtykke før økta.</p>
+          <p>Navn, kallenavn, gruppe, resultater og Stat Card publiseres i resultatlister fra URC. E-post og fødselsdato vises ikke offentlig. De brukes til påmeldingen, til å plassere deg i riktig klasse og til å sende deg informasjon om økta.</p>
+          <p>Du kan når som helst be om at opplysningene dine slettes ved å skrive til <a href="mailto:urcsportsno@gmail.com">urcsportsno@gmail.com</a>.</p>
+        </details>
+        <label class="chk"><input type="checkbox" id="fMkt"><span>Send meg nyheter om nye økter og Løpernes Mester (valgfritt).</span></label>
       </div>
-      <p class="sub">Løypebeskrivelse, oversiktskart og etappenes Strava-segmenter. Segment-lenkene vises også på Min side.</p>
-      <div id="loype-block" style="margin-top:6px"></div>
-      <div id="guide-etapper" style="margin-top:6px"></div>
-    </div>
+      <div class="full err" id="fErr" hidden></div>
+      <div class="full" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-go" type="submit" id="fGo">Meld meg på</button><button class="btn-ghost" type="button" id="fBack" onclick="backToSessions()">Velg en annen økt</button></div>
+    </form>
+  </section>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Informasjon</h2>
-        <a class="linkbtn admin-only" id="prac-btn" hidden target="_blank" rel="noopener">Rediger i portalen ↗</a>
-      </div>
-      <div id="guide-practical"></div>
+  <section id="done" class="panel" hidden><div class="done" id="doneBox"></div></section>
 
-      <div id="guide-sessions"></div>
-      <h3>Deltakelse</h3>
-      <p class="body" id="txt-deltakelse" style="white-space:pre-line"></p>
-
-      <h3>Poeng</h3>
-      <p class="body" id="txt-poeng">Hver etappe gir poeng etter hvor nær man er beste kjente etappetid. Beste tid regnes til 100 poeng, og tidsdifferansen man har fra denne tiden avgjør poengscoren man oppnår. Totalscoren er snittet av de fem etappene (0–100). En dominerende løper innenfor én disiplin kan skaffe seg et strategisk forsprang. Men fem etapper skal løpes, så god taktikk og tilpasningsevne gjennom hver etappe skal ikke undervurderes. Smarthet og kløkt kan slå rå styrke.</p>
-
-      <h3>Trøyegradering</h3>
-      <p class="body">Du får en trøye per etappe basert på prestasjon:</p>
-      <div id="guide-jerseys" style="margin-top:10px"></div>
-      <p class="body" id="txt-troyer" style="margin-top:12px">Trøyene er inspirert av beltegrader i kampsport, fra hvit til svart trøye. På samme måte som en kampsport-utøver kan ha svart belte i karate og blått belte i Jiu jitsu, kan en løper ha svart trøye i motbakkeløping og blå trøye i Sprint. Den mest allsidige utøveren vinner kampen, i begge verdener.</p>
-    </div>
   </section>
 </div>
 
@@ -649,6 +675,94 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://portal.urcsports.no/assets/mo-icons.js"></script>
+<script src="https://portal.urcsports.no/assets/mo-course.js"></script>
+<style>
+/* ===== Påmelding ===== */
+.hero-season{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,7vw,50px);text-transform:uppercase;letter-spacing:1px;line-height:1}
+.hero-meta{color:var(--sage);font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;font-size:15px;margin-top:8px}
+.hero-desc{margin:14px 0 0;max-width:66ch;line-height:1.55;opacity:.92;white-space:pre-line}
+.ses{display:grid;grid-template-columns:auto 1fr auto;gap:16px 20px;align-items:center;padding:18px 0;border-top:1px solid var(--border)}
+.ses:first-child{border-top:0;padding-top:4px}
+.ses-date{width:74px;text-align:center;border:1px solid var(--border);border-radius:12px;padding:8px 0;background:var(--input)}
+.ses-date b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:34px;line-height:1;color:var(--gold)}
+.ses-date span{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.ses-main{min-width:0}
+.ses-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
+.ses-sub{color:var(--muted);font-size:14px;margin-top:3px}
+.ses-ptn{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px}
+.ptn{display:flex;align-items:center;gap:8px;font-size:13px}
+.ptn .lg{height:34px;min-width:34px;max-width:110px;padding:4px 8px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.ptn .lg img{max-height:26px;max-width:94px;object-fit:contain;display:block}
+.ptn .lg i{font-style:normal;color:#0d1b2e;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;text-transform:uppercase}
+.ptn small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.ses-groups{margin-top:8px;font-size:13px;color:var(--muted)}
+.ses-groups span{display:inline-block;border:1px solid var(--border);border-radius:99px;padding:1px 9px;margin:3px 4px 0 0;color:var(--text)}
+.ses-cta{text-align:right}
+.ses-cta small{display:block;color:var(--muted);font-size:12px;margin-top:6px;white-space:nowrap}
+.btn-go{appearance:none;background:var(--sage);color:var(--bg);border:0;border-radius:10px;padding:11px 18px;font:700 15px 'Barlow',sans-serif;cursor:pointer;white-space:nowrap}
+.btn-go:hover{filter:brightness(1.06)}
+.btn-go[disabled]{background:var(--input);color:var(--muted);border:1px solid var(--border);cursor:not-allowed;filter:none}
+.btn-ghost{appearance:none;background:none;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font:600 14px 'Barlow',sans-serif;cursor:pointer}
+.spots{height:5px;border-radius:3px;background:var(--input);margin-top:8px;overflow:hidden;width:130px;margin-left:auto}
+.spots span{display:block;height:100%;background:var(--sage)}
+@media (max-width:640px){.ses{grid-template-columns:auto 1fr}.ses-cta{grid-column:1/-1;text-align:left;display:flex;align-items:center;gap:14px}.ses-cta small{margin:0}.spots{margin:0}}
+.frm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.frm .full{grid-column:1/-1}
+.frm label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.frm input[type=text],.frm input[type=email],.frm input[type=date]{background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px;font:400 16px 'Barlow',sans-serif;width:100%;box-sizing:border-box}
+.frm input:focus{outline:2px solid var(--sage);outline-offset:1px}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;border:1px solid var(--border);background:var(--input);border-radius:10px;padding:11px;text-align:center;cursor:pointer;color:var(--text);font-weight:600}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--sage);color:var(--bg);border-color:var(--sage)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--text);cursor:pointer;line-height:1.45}
+.chk input{width:18px;height:18px;margin-top:2px;accent-color:var(--sage);flex:none}
+.grp{display:flex;flex-wrap:wrap;gap:8px}
+.grp label{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--input);border-radius:99px;padding:7px 13px;cursor:pointer;font-size:14px;color:var(--text)}
+.grp input{accent-color:var(--sage)}
+.grp label:has(input:checked){border-color:var(--sage)}
+details.terms{font-size:13px;color:var(--muted);margin-top:4px}
+details.terms summary{cursor:pointer;color:var(--sage)}
+details.terms p{margin:8px 0 0;line-height:1.5}
+.err{background:#2b1418;border:1px solid #6b2a31;color:#ffb3b6;border-radius:10px;padding:10px 14px;font-size:14px}
+.chosen{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--sage);border-radius:12px;margin-bottom:18px;background:var(--input)}
+.chosen b{font-family:'Barlow Condensed',sans-serif;font-size:20px;text-transform:uppercase;letter-spacing:.5px}
+.done{text-align:center;padding:12px 4px}
+.done .bib{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:72px;color:var(--gold);line-height:1;margin:10px 0 2px}
+.done h2{font-size:30px!important;color:var(--text)!important}
+.done p{max-width:50ch;margin:10px auto 0;line-height:1.55}
+.cover{border-radius:16px;min-height:230px;background:#1e3a5f center/cover;margin-bottom:18px;position:relative;overflow:hidden;display:flex;align-items:flex-end}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,27,46,0) 30%,rgba(13,27,46,.78))}
+.cover .in{position:relative;z-index:1;padding:22px;color:#fff}
+.cover .in .hero-meta{color:#cfe3c8}
+.cover .in .hero-season{color:#fff}
+.notice{border:1px solid var(--border);background:var(--input);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:18px}
+.notice a{color:var(--sage);font-weight:600}
+#map{height:400px;border-radius:12px;overflow:hidden;border:1px solid var(--border);margin:6px 0 16px}
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.stg div{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--input)}
+.stg b{display:flex;align-items:center;gap:8px;font:700 18px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.stg b i{width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px/22px 'Barlow Condensed',sans-serif;text-align:center;font-style:normal}
+.stg span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.stg em{display:block;font-style:normal;font-weight:700;margin-top:6px;font-size:14px}
+.prac{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.prac h3{margin:0 0 4px!important}
+.prac p{font-size:14px;line-height:1.5;white-space:pre-line}
+.seasons{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ft{margin:30px 0 12px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:.5px}
+.ft a{color:var(--sage)}
+@media (max-width:560px){.frm{grid-template-columns:1fr}}
+
+.stg b .sic{width:26px;height:26px;border-radius:50%;background:#1a3157;display:inline-flex;overflow:hidden;flex:none}
+nav.tabs .tab-delta{background:var(--sage);color:var(--bg);border-color:var(--sage);font-weight:700}
+nav.tabs .tab-delta.active{outline:2px solid var(--text);outline-offset:1px}
+.mine{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);font-size:14px}
+.mine input{background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font:400 15px Barlow,sans-serif;min-width:220px}
+#view-guide .jlegend{margin:8px 0 12px}
+</style>
 <script>
 /* ---------- data ---------- */
 const STAGES = [
@@ -848,7 +962,8 @@ let currentStage = null;
 
 let state = { participants: [], config: {} };
 let currentId = null;
-let currentView = 'list';
+let currentView = 'guide';
+let calcBack = 'list';
 let editEtapper = false;
 let editPractical = false;
 let editUnlocked = false;   // låser opp «Rediger» på Informasjon-siden (samme PIN som Admin)
@@ -1206,6 +1321,7 @@ function show(view){
   document.getElementById('tab-list').classList.toggle('active', view==='list');
   document.getElementById('tab-results').classList.toggle('active', view==='results');
   document.getElementById('tab-guide').classList.toggle('active', view==='guide');
+  document.getElementById('tab-delta').classList.toggle('active', view==='delta' || (view==='calc' && calcMode!=='view'));
   if(view==='list') renderList();
   if(view==='results') renderResults();
   if(view==='guide') renderGuide();
@@ -1230,11 +1346,11 @@ function renderList(){
     const penIcon = '<svg class="rowbtn-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
     const btn = adminActive
       ? `<button class="rowbtn" onclick="openOwnPage('${p.id}')">Åpne</button>`
-      : `<button class="rowbtn" onclick="openMyPage('${p.id}')">${penIcon}Min side</button>`;
+      : p.statcard ? `<button class="rowbtn" onclick="viewCard('${p.id}')">Stat Card</button>` : '';
     const nm = esc(fullName(p)) || '<span style="color:var(--muted)">(uten navn)</span>';
     tr.innerHTML = `
       <td class="num">${i+1}</td>
-      <td>${p.statcard ? `<button class="rname-btn" title="Se Stat Card" onclick="viewCard('${p.id}')">${nm}</button>` : nm}</td>
+      <td>${nm}</td>
       <td>${btn}</td>
       <td>${p.nick?`<i style="color:var(--sage)">«${esc(p.nick)}»</i>`:'<span style="color:var(--muted)">–</span>'}</td>
       <td>${p.sport?SPORT_LABEL[p.sport]:'<span style="color:var(--muted)">–</span>'}</td>
@@ -1279,6 +1395,9 @@ function renderCalc(){
   recalcCalc();
 }
 function renderTimesTools(p){
+  const dl = document.getElementById('pngbtn'), opts = document.querySelector('.png-opts');
+  if(dl) dl.style.display = calcMode === 'view' ? 'none' : '';
+  if(opts) opts.style.display = calcMode === 'view' ? 'none' : '';
   const el = document.getElementById('times-tools'); if(!el) return;
   const own = p._own, reg = own && own.regs[own.sel];
   if(calcMode === 'view' || !reg){ el.innerHTML = calcMode === 'view' ? '<span class="mo-note">Tidene registreres av løperen selv på Min side.</span>' : ''; return; }
@@ -1561,27 +1680,161 @@ function renderStageResults(){
 }
 
 /* ---------- view 4: guide ---------- */
-function renderGuide(){
-  if(MO){
-    document.getElementById('guide-intro').textContent = MO.intro || '';
-    const T = MO.texts || {};
-    if(T.mo_deltakelse) document.getElementById('txt-deltakelse').textContent = T.mo_deltakelse;
-    if(T.mo_poeng) document.getElementById('txt-poeng').textContent = T.mo_poeng;
-    if(T.mo_troyer) document.getElementById('txt-troyer').textContent = T.mo_troyer;
-    const today = new Date().toISOString().slice(0, 10);
-    const up = (MO.sessions || []).filter(x => !x.event_date || x.event_date >= today);
-    document.getElementById('guide-sessions').innerHTML = MO.series.status === 'historikk' ? '' : `<h3>Økter</h3>`
-      + (up.length ? `<div class="ses-list">${up.map(x => `<div class="ses-row"><b>${x.event_date ? fmtD(x.event_date).replace(/ \d{4}$/, '') : '–'}</b><span>${esc(x.name)}</span></div>`).join('')}</div>`
-                   : '<p class="body">Nye økter publiseres fortløpende. Du kan melde deg på og løpe etappene når det passer i perioden.</p>')
-      + `<button class="btn primary" style="margin-top:12px" onclick="openRegModal()">Meld deg på</button>`;
-  }
-  renderLoype();
-  renderEtapper();
-  document.getElementById('guide-jerseys').innerHTML =
-    `<div class="jlegend">${JERSEY_LEGEND.map(j =>
-      `<div class="jrow">${jerseyIcon({v:j.v},22)}<span class="jname">${j.name}</span>${j.band?`<span class="jband">${j.band}</span>`:''}</div>`).join('')}</div>`;
-  renderPractical();
+/* ---------- Informasjon: banner, intro, Velg økt, løypa, praktisk info, slik fungerer det ---------- */
+let PAGE = null, SES = null, _map = null;
+async function loadPage(){
+  try{
+    const r = await sb.rpc('mo_page', { p_path: MO_PATH, p_year: MO_YEAR, p_slug: null });
+    if(r.error) throw r.error; PAGE = r.data;
+    if(PAGE && PAGE.series){ const r2 = await sb.rpc('series_sessions', { p_slug: PAGE.series.slug }); SES = r2.data || null; }
+  }catch(e){ console.error('mo_page', e); }
 }
+const TIER = { vert: 'Vert', leder: 'Leder', partner: 'Partner', hovedpartner: 'Hovedpartner', leverandor: 'Leverandør' };
+const sDay = d => new Date(d + 'T12:00:00');
+const sTime = ts => ts ? new Date(ts).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '';
+const sLong = e => e.event_date ? sDay(e.event_date).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+const logoUrl = p => /^(https?:|data:)/.test(p) ? p : SUPABASE_URL + '/storage/v1/object/public/partner-logos/' + p.split('/').map(encodeURIComponent).join('/');
+const mediaUrl = p => !p ? '' : /^(https?:|data:)/.test(p) ? p : SUPABASE_URL + '/storage/v1/object/public/public-media/' + p.split('/').map(encodeURIComponent).join('/');
+function upcomingSessions(){
+  if(!SES || !SES.sessions || (PAGE && PAGE.series.archive)) return [];
+  return SES.sessions.filter(e => !['gjennomfort', 'arkivert'].includes(e.status));
+}
+function sessionsHtml(list, attr){
+  const logo = p => `<span class="lg">${p.logo_path ? `<img src="${esc(logoUrl(p.logo_path))}" alt="${esc(p.name)}">` : `<i>${esc(p.name)}</i>`}</span>`;
+  return list.map((e, i) => {
+    const full = e.capacity && e.taken >= e.capacity;
+    const why = full ? 'Fullt' : e.open ? '' : (e.opens_at && new Date(e.opens_at) > new Date() ? 'Åpner ' + new Date(e.opens_at).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Påmeldingen er stengt');
+    const d = e.event_date ? sDay(e.event_date) : null;
+    return `<div class="ses">
+      <div class="ses-date">${d ? `<b>${d.getDate()}</b><span>${d.toLocaleDateString('nb-NO', { month: 'short' }).replace('.', '')}</span>` : '<b>–</b>'}</div>
+      <div class="ses-main">
+        <div class="ses-title">${esc(sLong(e) || e.name)}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</div>
+        <div class="ses-sub">${esc(e.venue || '')}</div>
+        ${(e.partners || []).length ? `<div class="ses-ptn">${e.partners.map(p => `<div class="ptn">${logo(p)}<div><small>${TIER[p.tier] || 'Partner'}</small>${esc(p.name)}</div></div>`).join('')}</div>` : ''}
+        ${(e.groups || []).length ? `<div class="ses-groups">Med på økta: ${e.groups.map(g => `<span>${esc(g.name)}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="ses-cta"><button class="btn-go" ${attr}="${i}"${why ? ' disabled' : ''}>${why || 'Meld deg på'}</button>
+        ${e.capacity ? `<small>${Math.max(0, e.capacity - e.taken)} av ${e.capacity} plasser ledig</small><div class="spots"><span style="width:${Math.min(100, e.taken / e.capacity * 100)}%"></span></div>` : `<small>${e.taken} påmeldt</small>`}</div>
+    </div>`;
+  }).join('');
+}
+function renderGuide(){
+  if(!PAGE) return;
+  const se = PAGE.series, l = PAGE.location || {}, ct = PAGE.content || {}, C = window.MoCourse;
+  const cover = document.getElementById('cover');
+  if(ct.photo_path) cover.style.backgroundImage = `url('${mediaUrl(ct.photo_path)}')`;
+  const per = se.start_date ? sDay(se.start_date).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) + (se.end_date ? ' til ' + sDay(se.end_date).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '') : String(se.season);
+  document.getElementById('cMeta').textContent = [l.name, per].filter(Boolean).join(' · ');
+  document.getElementById('cName').textContent = se.name;
+  const active = (PAGE.editions || []).find(x => x.status !== 'historikk' && x.path);
+  const older = (PAGE.editions || []).filter(x => x.status === 'historikk' && x.slug !== se.slug);
+  const nt = document.getElementById('notice');
+  if(se.archive){ nt.hidden = false; nt.innerHTML = `Du ser arkivet: ${esc(se.name)} ${se.season}.` + (active ? ` <a href="?m=${encodeURIComponent(active.path)}">Til ${esc(active.name)} ${active.season} →</a>` : ''); }
+  else if(older.length){ nt.hidden = false; nt.innerHTML = 'Tidligere: ' + older.map(x => `<a href="?m=${encodeURIComponent(x.path)}&ar=${x.season}">${esc(x.name)} ${x.season}</a>`).join(' · '); }
+  const intro = [ct.intro, se.description].filter(Boolean).join('\n\n');
+  document.getElementById('g-intro').hidden = !intro; document.getElementById('guide-intro').textContent = intro;
+  const up = upcomingSessions();
+  document.getElementById('g-sessions').hidden = !!se.archive;
+  document.getElementById('sessions').innerHTML = sessionsHtml(up, 'data-si') || '<p class="sub" style="margin:0">Ingen kommende økter er lagt ut ennå. Følg med på urcsports.no.</p>';
+  document.querySelectorAll('[data-si]').forEach(b => b.onclick = () => chooseSession(up[+b.dataset.si]));
+  const course = (ct.course || []).filter(c => c.key), route = ct.route || {};
+  document.getElementById('g-course').hidden = !course.length;
+  if(course.length){
+    document.getElementById('courseSub').innerHTML = esc(route.note || 'Fem etapper i den rekkefølgen de løpes. Trykk på en etappe i kartet for detaljer.')
+      + (route.strava_url ? ` <a href="${esc(route.strava_url)}" target="_blank" rel="noopener" style="color:var(--sage);font-weight:600">Hele løypa på Strava ↗</a>` : '');
+    const ic = k => `<span class="sic">${(window.MO_ICONS || {})[k] || ''}</span>`;
+    document.getElementById('stg').innerHTML = course.map(c => `<div><b>${ic(c.key)}${C.NAME[c.key]}</b><span>${esc(c.description || C.TAG[c.key])}</span>
+      ${c.distance_m ? `<em>${C.fmtLen(c.distance_m)}${c.climb_m ? ' · ' + c.climb_m + ' hm' : ''}</em>` : ''}
+      ${c.strava_url ? `<a href="${esc(c.strava_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--sage);font-weight:600">${/strava\.com/.test(c.strava_url) ? 'Strava-segment' : 'Se traséen'} ↗</a>` : ''}</div>`).join('');
+    const hasMap = course.some(c => c.start || (c.line && c.line.length > 1)) || (route.line && route.line.length > 1);
+    document.getElementById('map').hidden = !hasMap || !window.L;
+    if(hasMap && window.L && !_map){
+      _map = L.map('map', { scrollWheelZoom: false }).setView([63.43, 10.39], 14);
+      L.tileLayer(C.TILES, { attribution: '© Kartverket', maxZoom: 18 }).addTo(_map);
+      C.drawCourse(L, _map, course, route);
+    } else if(_map) setTimeout(() => _map.invalidateSize(), 50);
+  }
+  document.getElementById('g-prac').hidden = !ct.practical; document.getElementById('pracBox').textContent = ct.practical || '';
+  const T = PAGE.texts || {};
+  const part = (h, t) => t ? `<h3>${h}</h3><p class="body" style="font-size:14.5px;line-height:1.6;white-space:pre-line">${esc(t)}</p>` : '';
+  document.getElementById('aboutBox').innerHTML = part('Deltakelse', T.mo_deltakelse) + part('Poeng', T.mo_poeng)
+    + `<h3>Trøyegradering</h3><p class="body">Du får en trøye per etappe basert på prestasjon:</p>
+       <div class="jlegend">${JERSEY_LEGEND.map(j => `<div class="jrow">${jerseyIcon({ v: j.v }, 22)}<span class="jname">${j.name}</span>${j.band ? `<span class="jband">${j.band}</span>` : ''}</div>`).join('')}</div>`
+    + (T.mo_troyer ? `<p class="body" style="font-size:14.5px;line-height:1.6">${esc(T.mo_troyer)}</p>` : '');
+}
+
+/* ---------- Delta: velg økt, påmelding og Min side ---------- */
+let chosen = null;
+function myRunner(){
+  try{ const m = JSON.parse(localStorage.getItem('urc-mo-me') || '{}'); const p = state.participants.find(x => m[x.id]); return p ? p.id : null; }catch(e){ return null; }
+}
+function updateDeltaTab(){ const t = document.getElementById('tab-delta'); if(t) t.textContent = myRunner() ? 'Min side' : 'Delta'; }
+function openDelta(){
+  const me = myRunner();
+  if(me){ openOwnPage(me, rememberedEmail(me)); return; }
+  const up = upcomingSessions();
+  document.getElementById('form').hidden = true; document.getElementById('done').hidden = true; document.getElementById('pick').hidden = false;
+  document.getElementById('sessions2').innerHTML = sessionsHtml(up, 'data-sj') || '<p class="sub" style="margin:0">Ingen økter er åpne for påmelding akkurat nå.</p>';
+  document.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => chooseSession(up[+b.dataset.sj]));
+  show('delta');
+  if(up.length === 1 && up[0].open && !(up[0].capacity && up[0].taken >= up[0].capacity)) chooseSession(up[0]);
+}
+function chooseSession(e){
+  chosen = e;
+  document.getElementById('chosen').innerHTML = `<div><b>${esc(sLong(e))}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</b><div class="ses-sub">${esc(PAGE ? PAGE.series.name : '')} · ${esc(e.venue || '')}</div></div>`;
+  const gs = (e.groups || []).filter(g => g.self_select);
+  document.getElementById('grpBox').hidden = !gs.length;
+  document.getElementById('grp').innerHTML = gs.map(g => `<label><input type="checkbox" value="${g.id}">${esc(g.name)}</label>`).join('');
+  document.getElementById('pick').hidden = true; document.getElementById('form').hidden = false; document.getElementById('done').hidden = true; document.getElementById('fErr').hidden = true;
+  if(currentView !== 'delta') show('delta');
+  window.scrollTo({ top: 0 }); document.getElementById('fFirst').focus();
+}
+function backToSessions(){ document.getElementById('form').hidden = true; document.getElementById('pick').hidden = false; }
+async function openMineByEmail(){
+  const email = document.getElementById('mineEmail').value.trim().toLowerCase(), msg = document.getElementById('mineMsg');
+  if(!isValidEmail(email)){ msg.textContent = 'Skriv en gyldig e-post.'; return; }
+  msg.textContent = 'Leter …';
+  try{
+    const r = await sb.rpc('mo_self_find', { p_path: MO_PATH, p_year: MO_YEAR, p_email: email });
+    if(r.error) throw r.error;
+    if(!r.data){ msg.textContent = 'Fant ingen påmelding med den e-posten i denne Mesterøkta.'; return; }
+    msg.textContent = ''; rememberMe(r.data, email); await loadRemote(); openOwnPage(r.data, email);
+  }catch(e){ msg.textContent = 'Noe gikk galt. Prøv igjen.'; }
+}
+document.addEventListener('submit', async ev => {
+  if(ev.target.id !== 'frm') return;
+  ev.preventDefault();
+  const $ = q => document.querySelector(q);
+  const err = t => { $('#fErr').textContent = t; $('#fErr').hidden = false; };
+  const g = (document.querySelector('input[name=g]:checked') || {}).value;
+  const v = { first: $('#fFirst').value.trim(), last: $('#fLast').value.trim(), email: $('#fEmail').value.trim(), gender: g,
+    birth: $('#fBirth').value || null, nick: $('#fNick').value.trim() || null, groups: [...document.querySelectorAll('#grp input:checked')].map(x => x.value),
+    mkt: $('#fMkt').checked, terms: $('#fTerms').checked };
+  if(!v.first || !v.last) return err('Skriv fornavn og etternavn.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) return err('Sjekk e-postadressen.');
+  if(!v.gender) return err('Velg klasse.');
+  if(!v.birth) return err('Skriv fødselsdato.');
+  if(!v.terms) return err('Du må godta vilkårene for å melde deg på.');
+  $('#fGo').disabled = true; $('#fGo').textContent = 'Melder på …';
+  try{
+    const r = await sb.rpc('mesterokt_register', { p_event: chosen.id, p_first_name: v.first, p_last_name: v.last, p_email: v.email, p_gender: v.gender,
+      p_birth_date: v.birth, p_nickname: v.nick, p_groups: v.groups, p_marketing: v.mkt, p_terms: v.terms });
+    if(r.error) throw r.error;
+    const d = r.data, when = esc(sLong(chosen)) + (chosen.starts_at ? ' kl. ' + sTime(chosen.starts_at) : '');
+    if(d.runner) rememberMe(d.runner, v.email.toLowerCase());
+    $('#form').hidden = true; $('#done').hidden = false; window.scrollTo({ top: 0 });
+    $('#doneBox').innerHTML = (d.status === 'pending_consent'
+      ? `<h2>Nesten i mål, ${esc(v.first)}</h2><div class="bib">${d.bib}</div><div class="ses-sub">Startnummer</div>
+         <p>Du er registrert til ${when}. Siden du er under 18 år, må en foresatt samtykke før du kan løpe. URC tar kontakt på ${esc(v.email)}.</p>`
+      : `<h2>Du er påmeldt, ${esc(v.first)}!</h2><div class="bib">${d.bib}</div><div class="ses-sub">Startnummer</div>
+         <p>Vi ses ${when}${chosen.venue ? ' på ' + esc(chosen.venue) : ''}. Kom i god tid, ta med løpesko for terreng og klær etter været.</p>
+         <p style="margin-top:18px"><button class="btn primary" onclick="openOwnPage('${d.runner}', rememberedEmail('${d.runner}'))">Gå til Min side</button></p>
+         <p class="ses-sub" style="margin-top:8px">På Min side registrerer du tidene dine etter hver etappe og ser Stat Cardet ditt.</p>`);
+    await loadRemote(); await loadPage(); updateDeltaTab();
+  }catch(e){ err(e.message || 'Noe gikk galt. Prøv igjen.'); }
+  finally{ $('#fGo').disabled = false; $('#fGo').textContent = 'Meld meg på'; }
+});
+
 function renderEtapper(){
   const wrap = document.getElementById('guide-etapper');
   const cfg = (state.config && state.config.stages) || {};
@@ -2072,7 +2325,7 @@ function closeModal(id){
 }
 function isValidEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
 
-function openRegModal(){ location.href = signupUrl(); }
+function openRegModal(){ openDelta(); }
 
 /* Husker e-posten på denne enheten, så Min side åpnes direkte neste gang */
 function rememberMe(runner, email){ try{ const m = JSON.parse(localStorage.getItem('urc-mo-me') || '{}'); m[runner] = email; localStorage.setItem('urc-mo-me', JSON.stringify(m)); }catch(e){} }
@@ -2118,7 +2371,8 @@ async function openOwnPage(id, email, quiet){
   p.sport = data.sport || p.sport;
   selectReg(p, sel);
   calcMode = adminActive && !email ? 'admin' : 'own';
-  openCalc(id);
+  calcBack = adminActive ? 'list' : 'guide';
+  openCalc(id); updateDeltaTab();
   return true;
 }
 function selectReg(p, i){
@@ -2131,7 +2385,7 @@ function changeReg(id, i){
 }
 function viewCard(id){
   state.participants.forEach(x => { delete x._own; delete x._token; });
-  calcMode = 'view'; openCalc(id);
+  calcMode = 'view'; calcBack = currentView === 'calc' ? calcBack : currentView; openCalc(id);
 }
 
 /* ---------- registreringssone på Stat Card-siden ---------- */
@@ -2153,9 +2407,7 @@ function renderRegZone(p){
   const regSel = own.regs.length > 1
     ? `<div class="reg-field"><label>Økt</label><select onchange="changeReg('${p.id}',this.value)">${own.regs.map((r, i) => `<option value="${i}"${i === own.sel ? ' selected' : ''}>${esc(r.event_date ? fmtD(r.event_date) : r.event)}</option>`).join('')}</select></div>`
     : `<div class="reg-field"><label>Økt</label><input type="text" value="${esc(own.regs[0].event_date ? fmtD(own.regs[0].event_date) : own.regs[0].event)}" readonly></div>`;
-  const cardSwitch = own.adult
-    ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" ${own.statcard_hidden ? '' : 'checked'} onchange="setRegField('${p.id}','statcard',this.checked)"> Vis Stat Cardet mitt for andre (trykk på navnet ditt i deltakerlista)</label>`
-    : '<div class="reg-note">Stat Cardet ditt vises bare for deg, fordi du er under 18.</div>';
+  const cardSwitch = own.adult ? '' : '<div class="reg-note">Stat Cardet ditt vises bare for deg, fordi du er under 18.</div>';
   const reg = own.regs[own.sel];
   panel.innerHTML = `
     <h2>Min side${calcMode === 'admin' ? ' <span style="font-size:13px;color:var(--gold)">(URC-admin)</span>' : ''}</h2>
@@ -2212,7 +2464,7 @@ async function checkAdmin(){
 initTheme();
 load();
 renderList();
-loadRemote().then(() => { renderGuide(); checkAdmin(); if(QS.get('meg')) openMyPage(QS.get('meg')); });
+Promise.all([loadRemote(), loadPage()]).then(() => { renderGuide(); updateDeltaTab(); checkAdmin(); if(QS.get('meg')) openMyPage(QS.get('meg')); else if(location.hash === '#form' || location.hash === '#delta') openDelta(); });
 subscribeRealtime();
 </script>
 </body>
