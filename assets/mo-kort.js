@@ -2,7 +2,7 @@
 // Henter offentlige Mesterøkter (pågående og kommende) fra portalen. Kommende får merket «Kommer».
 // Hvilke kort som vises styres i portalen: Mesterøkta-fanen → Mesterøkta → «Offentlig».
 // Settes inn én gang i WordPress (blokken «Egendefinert HTML»):
-//   <div id="urc-mo-kort"></div>
+//   <div id="urc-mo-kort">(de faste kortene kan ligge her som reserve, de byttes ut når kortene er hentet)</div>
 //   <script src="https://portal.urcsports.no/assets/mo-kort.js" defer></script>
 // data-base: Adressen kortene lenker til, med adressen (path) til slutt. Standard er https://mesterokta.no/
 //            (dagens app). Når den nye appen tar over: data-base="https://portal.urcsports.no/app?m=".
@@ -13,11 +13,10 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const img = p => /^https?:\/\//.test(p) ? p : URL + '/storage/v1/object/public/public-media/' + p.split('/').map(encodeURIComponent).join('/');
   // Samme uttrykk som de faste kortene på siden: Bilde med navn nederst og oransje «Kommer»-merke
-  const css = `.urcmo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:760px;margin:18px auto}
-@media(max-width:600px){.urcmo-grid{grid-template-columns:1fr}}
-.urcmo-card{position:relative;display:block;height:210px;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15);background:#1a3157 center/cover no-repeat;text-decoration:none!important;transition:transform .15s,box-shadow .15s}
+  const css = `.urcmo-grid{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;margin-top:10px}
+.urcmo-card{position:relative;display:block;width:320px;max-width:100%;height:210px;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15);background:#1a3157 center/cover no-repeat;text-decoration:none!important;transition:transform .15s,box-shadow .15s}
 .urcmo-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(13,27,46,.22)}
-.urcmo-nm{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 14px;background:linear-gradient(transparent,rgba(13,27,46,.72));color:#fff!important;font:700 22px/1.05 'Barlow',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.urcmo-nm{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff!important;font:700 22px/1.05 'Barlow',sans-serif;letter-spacing:1px;text-transform:uppercase}
 .urcmo-tag{position:absolute;top:10px;right:10px;background:#e8833a;color:#fff;border-radius:20px;padding:6px 12px;font:700 12px/1.25 'Barlow',sans-serif;letter-spacing:1px;text-transform:uppercase}`;
   async function run() {
     const el = document.getElementById('urc-mo-kort'); if (!el) return;
