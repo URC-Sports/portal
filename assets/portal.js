@@ -418,7 +418,7 @@
       return row.id ? must(await sb.from('event_news').update(row).eq('id', row.id)) : must(await sb.from('event_news').insert(row));
     },
     async deleteNews(id) { if (DEMO) return; return must(await sb.from('event_news').delete().eq('id', id)); },
-    lmPageUrl(ev) { const y = /^lm(\d\d)$/.exec(ev.slug || ''); return 'https://lopernesmester-web.vercel.app/' + (y ? '20' + y[1] : ev.slug); },
+    lmPageUrl(ev) { const y = /^lm(\d\d)$/.exec(ev.slug || ''); return 'https://lopernesmester.no/' + (y ? '20' + y[1] : ev.slug); },
     // Manuell påmelding, betaling og promokoder (bare URC)
     async adminRegister(evId, f) {
       if (DEMO) return { bib: 99, status: 'confirmed', payment_status: f.payment || 'gratis' };
