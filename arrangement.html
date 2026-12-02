@@ -179,7 +179,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 
         <div class="card panel" id="pageCard" hidden>
           <h3>Arrangementssiden</h3>
-          <p class="sub muted">Teksten, bildet og nyhetene vises på arrangementssiden (lopernesmester.no). Etapper, deltakere, resultater og partnere hentes automatisk.</p>
+          <p class="sub muted">Teksten, bildet og sakene i Aktuelt vises på arrangementssiden (lopernesmester.no). Etapper, program og arena fra Simulatoren og Riggen, deltakere, resultater, partnere og profiler hentes automatisk. Tidsrommet settes under «Arrangementet».</p>
           <div class="linkbox" style="margin:10px 0 14px"><code id="pgUrl"></code><a class="btn sm" id="pgOpen" target="_blank" rel="noopener">Åpne testsiden</a></div>
           <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
             <div><div class="thumb" id="pgPhoto" style="width:180px;height:110px;border-radius:10px;background:#1a3157 center/cover"></div><button class="btn sm" type="button" id="pgUp" style="margin-top:8px">Last opp toppbilde</button></div>
@@ -189,9 +189,10 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
               <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn primary sm" type="button" id="pgSave">Lagre teksten</button><span class="muted" id="pgMsg"></span></div>
             </div>
           </div>
-          <h4 style="margin-top:22px">Siste nytt</h4>
+          <h4 style="margin-top:22px">Aktuelt</h4>
           <form id="nwNew" style="display:flex;flex-direction:column;gap:8px;max-width:640px">
-            <input id="nwTitle" maxlength="140" placeholder="Overskrift" required>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="nwKind" style="max-width:190px"><option value="nyhet">Nyhet</option><option value="deltaker">Deltakerhistorie</option><option value="duell">Duell</option><option value="annet">Annet</option></select>
+            <input id="nwTitle" maxlength="140" placeholder="Overskrift" required style="flex:1;min-width:220px"></div>
             <textarea id="nwBody" maxlength="4000" placeholder="Tekst" style="min-height:80px"></textarea>
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label class="switch"><input type="checkbox" id="nwPub" checked> Publiser nå</label><button class="btn sm" type="submit">Legg til nyhet</button></div>
           </form>
@@ -286,6 +287,9 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
             <label class="field">Sted<input id="eVenue"></label>
             <label class="field">Dato<input id="eDate" type="date"></label>
             <label class="field">Status<select id="eStatus"></select></label>
+            <label class="field" id="eLiveF">Pågår fra (dato og klokkeslett)<input id="eLiveFrom" type="datetime-local"></label>
+            <label class="field" id="eLiveT">Pågår til<input id="eLiveTo" type="datetime-local"></label>
+            <label class="field" id="eStartF">Løpsstart (nedtellingen går hit)<input id="eStart" type="datetime-local"></label>
             <label class="switch" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="ePublic"> Offentlig (startliste og resultater vises i URCs kanaler)</label>
           </div>
           <div style="display:flex;gap:12px;align-items:center;margin-top:14px"><button class="btn primary" type="submit">Lagre</button><span id="eMsg" class="dim" style="font-size:13px"></span></div>
@@ -440,7 +444,8 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       if (!ev.series_id) {
         $('#pageCard').hidden = false;
         const url = P.api.lmPageUrl(ev); $('#pgUrl').textContent = url; $('#pgOpen').href = url;
-        if (!ev.is_public) $('#pgUrl').textContent = url + ' (vises først når arrangementet er offentlig)';
+        // Skjult arrangement (f.eks. testkopi): Hemmelig forhåndsvisningslenke
+        if (!ev.is_public) { const pv = url + '?forhandsvis=' + ev.preview_token; $('#pgUrl').textContent = pv; $('#pgOpen').href = pv; $('#pgOpen').textContent = 'Åpne forhåndsvisning'; }
         $('#pgIntro').value = ev.page_intro || ''; $('#pgPrac').value = ev.page_practical || '';
         const showPhoto = () => { $('#pgPhoto').style.backgroundImage = ev.photo_path ? `url('${P.api.publicUrl(ev.photo_path)}')` : ''; };
         showPhoto();
@@ -457,14 +462,14 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
         let news = [];
         const loadNews = async () => { news = await P.api.eventNews(ev.id).catch(() => []); renderNews(); };
         const renderNews = () => {
-          $('#nwTbl').innerHTML = news.length ? `<tr><th>Nyhet</th><th>Status</th><th></th></tr>` + news.map(n => `<tr><td><b>${esc(n.title)}</b><div class="dim" style="font-size:13px">${esc((n.body || '').slice(0, 120))}${(n.body || '').length > 120 ? ' …' : ''}</div></td>
+          $('#nwTbl').innerHTML = news.length ? `<tr><th>Nyhet</th><th>Status</th><th></th></tr>` + news.map(n => `<tr><td><span class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:1px">${{ nyhet: 'Nyhet', deltaker: 'Deltakerhistorie', duell: 'Duell', annet: 'Annet' }[n.kind] || ''}</span><br><b>${esc(n.title)}</b><div class="dim" style="font-size:13px">${esc((n.body || '').slice(0, 120))}${(n.body || '').length > 120 ? ' …' : ''}</div></td>
             <td class="dim" style="font-size:13px">${n.published_at ? 'Publisert ' + P.fmtStamp(n.published_at) : 'Utkast'}</td>
             <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-nwpub="${n.id}">${n.published_at ? 'Avpubliser' : 'Publiser'}</button> <button class="btn sm danger" data-nwdel="${n.id}">Slett</button></td></tr>`).join('')
             : '<tr><td class="dim">Ingen nyheter ennå.</td></tr>';
         };
         $('#nwNew').onsubmit = async e => {
           e.preventDefault();
-          try { await P.api.saveNews({ event_id: ev.id, title: $('#nwTitle').value.trim(), body: $('#nwBody').value.trim() || null, published_at: $('#nwPub').checked ? new Date().toISOString() : null });
+          try { await P.api.saveNews({ event_id: ev.id, kind: $('#nwKind').value, title: $('#nwTitle').value.trim(), body: $('#nwBody').value.trim() || null, published_at: $('#nwPub').checked ? new Date().toISOString() : null });
             $('#nwTitle').value = ''; $('#nwBody').value = ''; await loadNews(); }
           catch (x) { alert('Kunne ikke lagre nyheten: ' + x.message); }
         };
@@ -714,9 +719,19 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       // ---- Arrangementet ----
       $('#eStatus').innerHTML = Object.entries(P.STATUS_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
       $('#eName').value = ev.name; $('#eVenue').value = ev.venue || ''; $('#eDate').value = ev.event_date || ''; $('#eStatus').value = ev.status; $('#ePublic').checked = !!ev.is_public;
+      // Tidsrommet (Løpernes Mester): Pågående mellom «fra» og «til». Lokal tid i feltene, lagres med tidssone.
+      const toLocal = ts => { if (!ts) return ''; const d = new Date(ts); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+      const fromLocal = v => v ? new Date(v).toISOString() : null;
+      ['eLiveF', 'eLiveT', 'eStartF'].forEach(id => { $('#' + id).hidden = !!ev.series_id; });
+      $('#eLiveFrom').value = toLocal(ev.live_from); $('#eLiveTo').value = toLocal(ev.live_to); $('#eStart').value = toLocal(ev.starts_at);
       $('#evForm').addEventListener('submit', async e => {
         e.preventDefault();
         const patch = { name: $('#eName').value.trim(), venue: $('#eVenue').value.trim() || null, event_date: $('#eDate').value || null, status: $('#eStatus').value, is_public: $('#ePublic').checked };
+        if (!ev.series_id) {
+          Object.assign(patch, { live_from: fromLocal($('#eLiveFrom').value), live_to: fromLocal($('#eLiveTo').value), starts_at: fromLocal($('#eStart').value) });
+          if (patch.live_from && patch.live_to && patch.live_to <= patch.live_from) { $('#eMsg').textContent = '«Til» må være etter «fra».'; return; }
+          if (patch.live_from && !patch.event_date) patch.event_date = $('#eLiveFrom').value.slice(0, 10);
+        }
         try { await P.api.updateEvent(ev.id, patch); ev = { ...ev, ...patch }; renderHead(); if (P.isPast(ev)) renderResults(); $('#eMsg').textContent = 'Lagret.'; }
         catch (err) { $('#eMsg').textContent = 'Kunne ikke lagre: ' + err.message; }
       });

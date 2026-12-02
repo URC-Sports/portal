@@ -233,7 +233,12 @@
 
     // ---------- Kommende, pågående og historikk ut fra datoene ----------
     const todayStr = (() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })();
-    const evStatus = e => !e.event_date ? 'kommende' : e.event_date > todayStr ? 'kommende' : e.event_date < todayStr ? 'historikk' : 'pagaende';
+    // Tidsrommet (pågår fra/til) gjelder når det er satt, ellers datoen
+    const evStatus = e => { const now = Date.now();
+      if (e.live_from && now < Date.parse(e.live_from)) return 'kommende';
+      if (e.live_to && now > Date.parse(e.live_to)) return 'historikk';
+      if (e.live_from) return 'pagaende';
+      return !e.event_date ? 'kommende' : e.event_date > todayStr ? 'kommende' : e.event_date < todayStr ? 'historikk' : 'pagaende'; };
     const moStatus = x => { const st = x.start_date || x.season + '-01-01', en = x.end_date || (x.start_date ? x.start_date.slice(0, 4) : x.season) + '-12-31';
       return todayStr < st ? 'kommende' : todayStr > en ? 'historikk' : 'pagaende'; };
     const GROUPS = [['kommende', 'Kommende'], ['pagaende', 'Pågående'], ['historikk', 'Historikk']];
