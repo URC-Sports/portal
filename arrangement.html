@@ -375,8 +375,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       const filter = used.length ? `<div class="gfilter"><span class="l">Gruppe</span><button type="button" data-grp="" class="${resGroup ? '' : 'on'}">Alle</button>${used.map(g => `<button type="button" data-grp="${esc(g.slug)}" class="${g.slug === resGroup ? 'on' : ''}">${esc(g.name)}</button>`).join('')}</div>` : '';
       const cell = st => {
         if (!st || st.time_ms == null) return '<td class="st">–</td>';
-        const c = P.JERSEY_COLOR[st.jersey] || 'transparent';
-        return `<td class="st"><span class="jd" style="background:${c}" title="${esc(st.jersey || '')}"></span>${P.fmtMs(st.time_ms)}<small>${st.points != null ? st.points.toFixed(1) + ' p' : ''}</small></td>`;
+        return `<td class="st">${P.jerseyIcon(st.jersey, 16, esc(st.jersey || ''))} ${P.fmtMs(st.time_ms)}<small>${st.points != null ? st.points.toFixed(1) + ' p' : ''}</small></td>`;
       };
       const pub = ev.is_public ? '' : '<b>Ikke offentlig ennå.</b> Bare URC og arrangøren ser lista. ';
       box.innerHTML = `
@@ -393,7 +392,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
             ${order.map(k => cell((r.stages || {})[k])).join('')}
             <td class="tot">${(r.total / 5).toFixed(1)}</td><td class="tot">${r.ur_score != null ? r.ur_score.toFixed(2) : '–'}</td></tr>`).join('')}</tbody>
         </table></div>
-        <div class="legend">${[['svart', 'Svart ≤ 10 %'], ['rod', 'Rød ≤ 25 %'], ['bla', 'Blå ≤ 50 %'], ['gronn', 'Grønn ≤ 75 %'], ['gul', 'Gul ≤ 100 %'], ['hvit', 'Hvit']].map(([k, t]) => `<span><span class="jd" style="background:${P.JERSEY_COLOR[k]}"></span>${t}</span>`).join('')}<span>Grå rad: Ikke fullført alle fem etapper (ingen UR-Score)</span></div>`
+        <div class="legend">${[['svart', 'Svart ≤ 10 %'], ['rod', 'Rød ≤ 25 %'], ['bla', 'Blå ≤ 50 %'], ['gronn', 'Grønn ≤ 75 %'], ['gul', 'Gul ≤ 100 %'], ['hvit', 'Hvit']].map(([k, t]) => `<span>${P.jerseyIcon(k, 16)} ${t}</span>`).join('')}<span>Grå rad: Ikke fullført alle fem etapper (ingen UR-Score)</span></div>`
         : '<div class="card empty"><p>Ingen resultater å vise.</p></div>'}`;
       box.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { resG = b.dataset.g; renderResults(); });
       box.querySelectorAll('.gfilter button').forEach(b => b.onclick = () => { resGroup = b.dataset.grp || null; renderResults(); });

@@ -105,6 +105,14 @@
   const KIND_LABEL = { lopernes_mester: 'Løpernes Mester', mesterokt: 'Mesterøkta', virtuell: 'Virtuell' };
   // Etappene i fast rekkefølge, og trøyefargene (svart er best)
   const STAGE_LIST = [['gate', 'Gate'], ['sprint', 'Sprint'], ['teknisk', 'Teknisk'], ['vertikal', 'Vertikal'], ['utfor', 'Utfor']];
+  // Trøyeikon som i Mesterøkta-appen (literal hex, så det også virker i PNG-eksport)
+  const JERSEY_HEX = { svart: ['#111', '#666'], rod: ['#8a1a1a', '#e08080'], bla: ['#1a2a7a', '#7a9bbf'], gronn: ['#1a4a2a', '#a8c5a0'], gul: ['#7a5e00', '#d4a020'], hvit: ['#cfcfcf', '#888'] };
+  const JERSEY_KEY = { 'rød': 'rod', 'blå': 'bla', 'grønn': 'gronn' };
+  const jerseyIcon = (v, size = 18, title) => {
+    const k = JERSEY_KEY[v] || v, c = JERSEY_HEX[k];
+    const fill = c ? c[0] : 'none', stroke = c ? c[1] : 'rgba(127,140,160,.55)';
+    return `<svg class="jersey-ic" width="${size}" height="${size}" viewBox="0 0 24 24" style="vertical-align:middle"${title ? ` aria-label="${title}"` : ''}><path d="M8 3 L10.3 3 C10.3 4.6 13.7 4.6 13.7 3 L16 3 L20.5 6.6 L17.6 10.2 L16.6 9.2 L16.6 21 L7.4 21 L7.4 9.2 L6.4 10.2 L3.5 6.6 Z" fill="${fill}" stroke="${stroke}" stroke-width="${c ? 0.9 : 1}" stroke-linejoin="round"/>${title ? `<title>${title}</title>` : ''}</svg>`;
+  };
   const JERSEY_COLOR = { svart: '#0a0a0a', rod: '#e0463c', 'rød': '#e0463c', bla: '#3b7dd8', 'blå': '#3b7dd8', gronn: '#4caf6a', 'grønn': '#4caf6a', gul: '#f2c230', hvit: '#f4f4f4' };
   // 263000 -> "4:23", 19440 -> "0:19,44"
   function fmtMs(ms) {
@@ -971,5 +979,5 @@
     return new File([blob], 'bilde.' + (blob.type === 'image/png' ? 'png' : 'jpg'), { type: blob.type });
   }
   const shy = s => esc(s).replace('Arrangements', 'Arrangements&shy;');
-  window.Portal = { pickFile, shrinkImage, slugify, shy, ICONS, api, TOOLS, MODULES, MO_MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, PAST, isPast, KIND_LABEL, STAGE_LIST, JERSEY_COLOR, fmtMs, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
+  window.Portal = { jerseyIcon, pickFile, shrinkImage, slugify, shy, ICONS, api, TOOLS, MODULES, MO_MODULES, PHASES, MESTEROKTA, soonCard, ROLE_LABEL, STATUS_LABEL, PAST, isPast, KIND_LABEL, STAGE_LIST, JERSEY_COLOR, fmtMs, DEMO, LOGO, esc, fmtDate, fmtStamp, daysTo, page, href, partnerHref, currentPartnerSlug, currentSlug, requireUser, ready, message, demoBanner, bindDemo, bootTool, store };
 })();

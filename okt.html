@@ -51,7 +51,7 @@
 .links a:hover{border-color:var(--sage)}
 .links svg{width:15px;height:15px}
 .jr{display:inline-flex;gap:4px}
-.jr i{width:13px;height:13px;border-radius:50%;border:1px solid rgba(0,0,0,.18);display:inline-block}
+.jr{align-items:center}
 .share{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn-go{appearance:none;background:var(--sage);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 15px 'Barlow',sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
 .btn-ghost{appearance:none;background:none;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font:600 14px 'Barlow',sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
@@ -189,7 +189,7 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
       $('#resTbl').innerHTML = `<thead><tr><th></th><th>Løper</th><th style="text-align:center">Trøyer</th><th style="text-align:right">Snitt</th></tr></thead><tbody>` +
         runners.filter(r => r.gender === G).map(r => { const rk = g ? r.rank_in : r.rank_gender; return `<tr><td class="rank ${rk <= 3 ? 'top' + rk : ''}">${rk}</td>
           <td><span class="rname">${esc(r.first_name + ' ' + r.last_name)}${r.nickname ? `<i>«${esc(r.nickname)}»</i>` : ''}</span>${!g && r.groups && r.groups.length ? `<div style="font-size:12px;color:var(--muted)">${r.groups.map(esc).join(' · ')}</div>` : ''}</td>
-          <td style="text-align:center"><span class="jr">${order.map(k => { const s = (r.stages || {})[k]; return `<i title="${STAGE[k]}" style="background:${s ? (P.JERSEY_COLOR[s.jersey] || 'transparent') : 'transparent'}"></i>`; }).join('')}</span></td>
+          <td style="text-align:center"><span class="jr">${order.map(k => { const s = (r.stages || {})[k]; return P.jerseyIcon(s ? s.jersey : null, 16, STAGE[k]); }).join('')}</span></td>
           <td class="rtotal">${nb(r.total / 5)}</td></tr>`; }).join('') + '</tbody>';
     };
     render();

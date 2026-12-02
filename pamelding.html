@@ -133,6 +133,7 @@ details.terms p{margin:8px 0 0;line-height:1.5}
     <div class="pills" id="resMode" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px" hidden></div>
     <div class="pills" id="resG" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
     <div class="table-scroll"><table class="rlist" id="resTbl"></table></div>
+    <p style="margin-top:14px"><a class="btn-ghost" id="resApp" hidden>Åpne Mesterøkta-appen: Etapper, trøyer, Stat Card og Min side →</a></p>
   </section>
 
   <section id="about" class="panel" hidden>
@@ -266,7 +267,11 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
            <p>Du er registrert til ${when}. Siden du er under 18 år, må en foresatt samtykke før du kan løpe. URC tar kontakt på ${esc(v.email)}.</p>`
         : `<h2>Du er påmeldt, ${esc(v.first_name)}!</h2><div class="bib">${r.bib}</div><div class="ses-sub">Startnummer</div>
            <p>Vi ses ${when}${chosen.venue ? ' på ' + esc(chosen.venue) : ''}. Kom i god tid, ta med løpesko for terreng og klær etter været.</p>`;
-      $('#doneBox').innerHTML += `<p style="margin-top:18px"><button class="btn-ghost" onclick="location.reload()">Meld på en til</button></p>`;
+      // Husk e-posten på denne enheten, så Min side i Mesterøkta-appen åpnes direkte
+      if (r.runner) { try { const m = JSON.parse(localStorage.getItem('urc-mo-me') || '{}'); m[r.runner] = v.email.toLowerCase(); localStorage.setItem('urc-mo-me', JSON.stringify(m)); } catch (x) {} }
+      const appUrl = r.path ? P.page('app') + '?m=' + encodeURIComponent(r.path) + '&meg=' + encodeURIComponent(r.runner || '') : null;
+      $('#doneBox').innerHTML += `<p style="margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${appUrl && r.status !== 'pending_consent' ? `<a class="btn" href="${appUrl}">Gå til Min side</a>` : ''}<button class="btn-ghost" onclick="location.reload()">Meld på en til</button></p>`
+        + (appUrl ? '<p class="ses-sub" style="margin-top:8px">På Min side registrerer du tidene dine etter hver etappe og ser Stat Cardet ditt.</p>' : '');
     } catch (e) {
       err(e.message || 'Noe gikk galt. Prøv igjen.');
     } finally { $('#fGo').disabled = false; $('#fGo').textContent = 'Meld meg på'; }
@@ -300,6 +305,7 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
        || '<tr><td colspan="5" style="color:var(--muted);padding:14px">Ingen resultater ennå.</td></tr>') + '</tbody>';
   }
   if (!D.single) loadRes();
+  if (s.path) { $('#resApp').hidden = false; $('#resApp').href = P.page('app') + '?m=' + encodeURIComponent(s.path) + (s.status === 'historikk' ? '&ar=' + s.season : ''); }
 
   // ---------- Mesterøkt-siden: Kortbilde, intro, løype med kart, praktisk info og slik fungerer det ----------
   function renderLocation(X) {
@@ -338,7 +344,7 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
     const T = X.texts || {}, J = [['svart', 'Svart', 'Elite'], ['rod', 'Rød', ''], ['bla', 'Blå', 'Supermosjonist'], ['gronn', 'Grønn', 'Mosjonist'], ['gul', 'Gul', ''], ['hvit', 'Hvit', 'Fullført etappe']];
     const part = (h, t) => t ? `<h3>${h}</h3><p class="body" style="font-size:14.5px;line-height:1.6;white-space:pre-line">${esc(t)}</p>` : '';
     const about = part('Deltakelse', T.mo_deltakelse) + part('Poeng', T.mo_poeng)
-      + (T.mo_troyer ? `<h3>Trøyegradering</h3><div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px">${J.map(([k, n, d]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><i style="width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:${P.JERSEY_COLOR[k]};display:inline-block"></i>${n}${d ? ` <span style="color:var(--muted)">${d}</span>` : ''}</span>`).join('')}</div><p class="body" style="font-size:14.5px;line-height:1.6">${esc(T.mo_troyer)}</p>` : '');
+      + (T.mo_troyer ? `<h3>Trøyegradering</h3><div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px">${J.map(([k, n, d]) => `<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${P.jerseyIcon(k, 20)}${n}${d ? ` <span style="color:var(--muted)">${d}</span>` : ''}</span>`).join('')}</div><p class="body" style="font-size:14.5px;line-height:1.6">${esc(T.mo_troyer)}</p>` : '');
     if (about) { $('#about').hidden = false; $('#aboutBox').innerHTML = about; }
   }
 })();
