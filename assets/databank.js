@@ -11,6 +11,30 @@
   const copy = async (btn, url) => { try { await navigator.clipboard.writeText(url); btn.textContent = 'Kopiert'; setTimeout(() => { btn.textContent = 'Kopier lenke'; }, 1800); } catch (e) { prompt('Kopier lenken', url); } };
   const h4 = t => `<h4 class="dbh4">${t}</h4>`;
 
+  // ---------- Sletting: viser hva som er koblet, og lar deg flytte koblingene først ----------
+  const KIND_TXT = { group: ['gruppen', 'gruppe'], partner: ['partneren', 'partner'], ambassador: ['ambassadøren', 'ambassadør'] };
+  async function deleteFlow(kind, item, others, box, onDone) {
+    const u = await P.api.relationUsage(kind, item.id).catch(() => ({}));
+    const parts = [];
+    if (u.events) parts.push(`${u.events} ${u.events === 1 ? 'arrangement eller økt' : 'arrangementer eller økter'}`);
+    if (u.runners) parts.push(`${u.runners} ${u.runners === 1 ? 'løper' : 'løpere'}`);
+    if (u.groups) parts.push(`${u.groups} ${u.groups === 1 ? 'gruppe' : 'grupper'}`);
+    if (u.members) parts.push(`${u.members} ${u.members === 1 ? 'kontaktperson' : 'kontaktpersoner'}`);
+    if (u.page) parts.push('en gruppeside');
+    const canMove = kind !== 'ambassador' && others.length && (u.events || u.runners || u.groups);
+    box.hidden = false;
+    box.innerHTML = `<div class="delbox"><b>Slette ${KIND_TXT[kind][0]} ${esc(item.name)}?</b>
+      <p>${parts.length ? 'Koblet til ' + parts.join(', ') + '.' : 'Ingen koblinger.'} Slettingen logges, men kan ikke angres i portalen.</p>
+      ${canMove ? `<label class="field" style="max-width:340px">Flytt koblingene til<select data-mv><option value="">Ikke flytt (koblingene forsvinner)</option>${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label>` : ''}
+      <div style="display:flex;gap:10px;margin-top:10px"><button class="btn sm danger" data-yes>Slett</button><button class="btn sm" data-no>Avbryt</button></div></div>`;
+    box.querySelector('[data-no]').onclick = () => { box.hidden = true; box.innerHTML = ''; };
+    box.querySelector('[data-yes]').onclick = async () => {
+      const mv = box.querySelector('[data-mv]');
+      try { await P.api.deleteRelation(kind, item.id, mv && mv.value ? mv.value : null); onDone(); }
+      catch (e) { alert('Kunne ikke slette: ' + e.message); }
+    };
+  }
+
   // ---------- Grupper: profil, logo og gruppeside ----------
   async function groups(root) {
     let [list, partners] = await Promise.all([P.api.allGroups(), P.api.allPartners().catch(() => [])]);
@@ -45,7 +69,8 @@
           <div class="form-row" style="margin-top:10px"><label class="field">Nettside<input data-f="website_url" value="${esc(g.website_url || '')}" placeholder="https://"></label>
             <label class="field">Instagram<input data-f="instagram" value="${esc(g.instagram || '')}" placeholder="@brukernavn"></label></div>
           <label class="field" style="margin-top:10px">Beskrivelse (vises på gruppesiden og øktsiden)<textarea data-f="description" maxlength="700">${esc(g.description || '')}</textarea></label>
-          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn primary sm" data-save>Lagre</button><span data-msg hidden></span></div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn primary sm" data-save>Lagre</button><span data-msg hidden></span><button class="btn sm danger" data-del style="margin-left:auto">Slett gruppe</button></div>
+          <div data-delbox hidden></div>
           ${h4('Gruppeside (alle økter)')}
           <div class="linkbox"><code>${esc(url)}</code><button class="btn sm" data-copy>Kopier lenke</button><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Åpne</a><button class="btn sm" data-tok>Ny lenke</button></div>
           <label class="switch" style="margin-top:10px"><input type="checkbox" data-pub${pg.is_public ? ' checked' : ''}> <span><b>Offentlig</b>: Alle kan se siden uten lenken. Ellers bare de som har lenken.</span></label>
@@ -66,6 +91,7 @@
       $('[data-copy]').onclick = e => copy(e.target, url);
       $('[data-tok]').onclick = async () => { if (!confirm('Lag ny lenke? Den gamle slutter å virke.')) return; await P.api.newGroupPageToken(g.id); editor(g, el); };
       $('[data-pub]').onchange = async e => { await P.api.updateGroupPage(g.id, { is_public: e.target.checked }); };
+      $('[data-del]').onclick = () => deleteFlow('group', g, list.filter(x => x.id !== g.id), $('[data-delbox]'), async () => { list = await P.api.allGroups(); open = null; render(); });
     }
     render();
   }
@@ -108,7 +134,8 @@
           <div class="addrow"><input data-rq placeholder="Søk på navn" value=""><span data-rname class="hint" style="align-self:center">${runner ? 'Koblet til ' + esc(runner) : 'Ikke koblet'}</span>${a.runner_id ? '<button class="btn sm" data-unlink>Fjern kobling</button>' : ''}</div>
           <div data-rres></div>
           <div style="display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn primary sm" data-save>Lagre</button><span data-msg hidden></span>
-            <label class="switch"><input type="checkbox" data-pub${a.is_public ? ' checked' : ''}> Offentlig på øktsiden</label></div>
+            <label class="switch"><input type="checkbox" data-pub${a.is_public ? ' checked' : ''}> Offentlig på øktsiden</label><button class="btn sm danger" data-del style="margin-left:auto">Slett ambassadør</button></div>
+          <div data-delbox hidden></div>
         </div></div>`;
       $('[data-up]').onclick = async () => {
         const f = await P.pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
@@ -136,6 +163,7 @@
         }, 250);
       };
       if ($('[data-unlink]')) $('[data-unlink]').onclick = async () => { await P.api.updateAmbassador(a.id, { runner_id: null }); a.runner_id = null; editor(a, el); };
+      $('[data-del]').onclick = () => deleteFlow('ambassador', a, [], $('[data-delbox]'), async () => { list = await P.api.allAmbassadors(); open = null; render(); });
     }
     render();
   }
@@ -155,5 +183,5 @@
         || '<tr><td colspan="3" class="empty">Ingen løpere har delt profilen sin ennå. Deling velges av løperen selv i påmeldingen og på løperprofilen (kommer i januar).</td></tr>'}</tbody></table></div>`;
   }
 
-  window.Databank = { groups, ambassadors, runners, GROUP_KIND, AMB_KIND };
+  window.Databank = { deleteFlow, groups, ambassadors, runners, GROUP_KIND, AMB_KIND };
 })();

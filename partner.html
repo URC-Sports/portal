@@ -181,6 +181,12 @@
         <span class="help">Arrangører og partnere på arrangementet ser profilen i portalen.</span>
         <div class="list" id="aEvents"></div>
       </div>
+      <div class="sec">
+        <b>Slett partner</b>
+        <span class="help">Viser hva partneren er koblet til. Du kan flytte arrangementene og gruppene til en annen partner først.</span>
+        <div><button class="btn danger" type="button" id="aDel">Slett partner</button></div>
+        <div id="aDelBox" hidden></div>
+      </div>
       <div id="aMsg" class="flash" hidden></div>
     </section>
   </div>
@@ -313,6 +319,22 @@
 
     if (admin) {
       $('#admin').hidden = false;
+      $('#aDel').onclick = async () => {
+        const [u, all] = await Promise.all([P.api.relationUsage('partner', p.id).catch(() => ({})), P.api.allPartners().catch(() => [])]);
+        const others = all.filter(x => x.id !== p.id), parts = [];
+        if (u.events) parts.push(u.events + (u.events === 1 ? ' arrangement eller økt' : ' arrangementer eller økter'));
+        if (u.groups) parts.push(u.groups + (u.groups === 1 ? ' gruppe' : ' grupper'));
+        if (u.members) parts.push(u.members + (u.members === 1 ? ' person med tilgang' : ' personer med tilgang'));
+        const box = $('#aDelBox'); box.hidden = false;
+        box.innerHTML = `<p>${parts.length ? 'Koblet til ' + parts.join(', ') + '.' : 'Ingen koblinger.'} Slettingen logges, men kan ikke angres i portalen.</p>`
+          + ((u.events || u.groups) && others.length ? `<label class="field" style="max-width:340px">Flytt koblingene til<select id="aMv"><option value="">Ikke flytt</option>${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select></label>` : '')
+          + `<div class="row" style="margin-top:10px"><button class="btn danger" type="button" id="aYes">Slett ${esc(p.name)}</button><button class="btn" type="button" id="aNo">Avbryt</button></div>`;
+        $('#aNo').onclick = () => { box.hidden = true; };
+        $('#aYes').onclick = async () => {
+          try { await P.api.deleteRelation('partner', p.id, $('#aMv') && $('#aMv').value || null); location.href = P.page('arrangementer') + '#db'; }
+          catch (e) { flash($('#aMsg'), 'Kunne ikke slette: ' + e.message, 'err'); }
+        };
+      };
       $('#aSlug').textContent = p.slug;
       $('#aPub').checked = !!p.published;
       $('#aPub').onchange = async () => {

@@ -117,6 +117,9 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 .lockbar b{display:block;font:700 17px var(--f-display);text-transform:uppercase;letter-spacing:.06em}
 .lockbar span{color:var(--muted);font-size:14px}
 .lockbar.open{border-color:#3c5a49;background:rgba(168,197,160,.08)}
+.addbox>summary{list-style:none;display:inline-flex;cursor:pointer}
+.addbox>summary::-webkit-details-marker{display:none}
+#partCard h4{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -172,6 +175,42 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
             <button class="btn primary" type="submit">Legg til</button>
           </form>
           <div id="mMsg" class="flash" style="margin-top:12px" hidden></div>
+        </div>
+
+        <div class="card panel" id="partCard">
+          <h3>Deltakere og betaling</h3>
+          <p class="sub muted" id="partSum">Henter deltakere …</p>
+          <div id="partLocked" class="flash err" style="margin-top:10px" hidden>Arrangementet er låst. Slå på redigeringsmodus øverst for å melde på eller endre betaling.</div>
+          <input id="pSearch" placeholder="Søk etter navn" style="max-width:280px;margin:10px 0">
+          <div class="scroll"><table class="tbl" id="partTbl"></table></div>
+          <details class="addbox" id="pAddBox" style="margin-top:16px">
+            <summary class="btn">+ Meld på deltaker manuelt</summary>
+            <form id="pAdd" style="margin-top:12px">
+              <div class="grid2">
+                <label class="field">Fornavn<input id="paFirst" maxlength="60" required></label>
+                <label class="field">Etternavn<input id="paLast" maxlength="60" required></label>
+                <label class="field">Kjønn<select id="paGender"><option value="K">Kvinne</option><option value="M">Mann</option></select></label>
+                <label class="field">E-post (valgfri)<input id="paEmail" type="email" placeholder="Kobler til løperen hvis den finnes"></label>
+                <label class="field">Fødselsdato (valgfri)<input id="paBirth" type="date"></label>
+                <label class="field">Kallenavn (valgfri)<input id="paNick" maxlength="40"></label>
+                <label class="field">Startnummer (valgfritt)<input id="paBib" type="number" min="1"></label>
+                <label class="field">Promokode (valgfri)<input id="paCode" placeholder="LM26" style="text-transform:uppercase"></label>
+                <label class="field">Betaling<select id="paPay"><option value="">Automatisk (kode gir fritatt)</option><option value="betalt">Betalt</option><option value="ikke_betalt">Ikke betalt</option><option value="fritatt">Fritatt</option><option value="gratis">Gratis (ingen pris)</option></select></label>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn primary" type="submit">Meld på</button><span id="paMsg" class="muted"></span></div>
+              <p class="sub muted" style="margin-top:8px">Uten e-post kobles deltakeren til en løper med nøyaktig samme navn og kjønn hvis det finnes én. Ellers opprettes en ny løper i løperarkivet.</p>
+            </form>
+          </details>
+          <h4 style="margin-top:22px">Promokoder</h4>
+          <div class="scroll"><table class="tbl" id="promoTbl"></table></div>
+          <form class="gadd" id="promoNew">
+            <label class="field">Kode<input id="pcCode" placeholder="LM27" maxlength="31" required style="text-transform:uppercase"></label>
+            <label class="field">Rabatt %<input id="pcPct" type="number" min="1" max="100" value="100" required></label>
+            <label class="field">Maks antall<input id="pcMax" type="number" min="1" placeholder="Ubegrenset"></label>
+            <label class="field">Merknad<input id="pcNote" maxlength="200" placeholder="Gratis pilotplass"></label>
+            <button class="btn" type="submit">Lag kode</button>
+          </form>
+          <div id="pcMsg" class="flash" style="margin-top:10px" hidden></div>
         </div>
 
         <div class="card panel" id="groupsCard">
@@ -259,6 +298,10 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
       $('#count').innerHTML = d > 0 ? `<b class="num">${d}</b><span>dager til start</span>` : d === 0 ? '<b>I dag</b><span>løpsdag</span>' : '';
     }
     renderHead();
+    // Gjennomført og låst? I redigeringsmodus brukes verktøyene som om arrangementet planlegges.
+    const lock = await P.api.lockState(ev.id).catch(() => ({ past: false, locked: false }));
+    const editMode = P.isPast(ev) && lock.past && !lock.locked;
+    const showTools = !P.isPast(ev) || editMode;
 
     let meta = await P.api.toolMeta(ev.id);
     function toolCard(k, t) {
@@ -280,7 +323,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           return m && m.roles.includes(ev.role) ? P.soonCard(k, m) : '';
         }).filter(Boolean);
         return { ...ph, cards };
-      }).filter(ph => ph.cards.length && !P.isPast(ev));  // Gjennomført: bare resultatene, ikke planleggingsverktøy
+      }).filter(ph => ph.cards.length && showTools);  // Gjennomført og låst: bare resultatene
       $('#tools').innerHTML = phases.map((ph, i) => `
         <div class="phase" id="${ph.key}">
           <div class="phead"><h2><span>0${i + 1}</span>${ph.name}</h2><span class="plede">${ph.lede}</span></div>
@@ -358,18 +401,82 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     if (P.isPast(ev)) await renderResults();
     trackPhase();
 
-    // ---- Gjennomført og låst (tider, deltakere og etapper). URC kan låse opp for retting. ----
-    const lock = await P.api.lockState(ev.id).catch(() => ({ past: false, locked: false }));
+    // ---- Gjennomført og låst (tider, deltakere, etapper og verktøy). URC kan slå på redigeringsmodus. ----
     if (lock.past) {
-      const open = !lock.locked;
+      const open = !lock.locked, forever = open && /^(infinity|9999)/.test(String(lock.unlocked_until || ''));
       $('#lockBar').hidden = false; $('#lockBar').classList.toggle('open', open);
-      $('#lockBar').innerHTML = `<div><b>${open ? 'Låst opp for retting' : 'Gjennomført og låst'}</b><span>${open ? 'Til ' + new Date(lock.unlocked_until).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '. Alle endringer logges.' : 'Tider, deltakere og etapper kan ikke endres.' + (admin ? ' Dupliser arrangementet under Administrasjon for å teste med de samme tallene.' : '')}</span></div>`
-        + (admin ? `<button class="btn sm" id="unlockBtn">${open ? 'Lås igjen' : 'Lås opp for retting i 2 timer'}</button>` : '');
-      if (admin) $('#unlockBtn').onclick = async () => { try { await P.api.unlockEvent(ev.id, open ? 0 : 120); location.reload(); } catch (x) { alert(x.message); } };
+      $('#lockBar').innerHTML = `<div><b>${open ? 'Redigeringsmodus' : 'Gjennomført og låst'}</b><span>${open
+          ? (forever ? 'Låst opp til du låser igjen.' : 'Låst opp til ' + new Date(lock.unlocked_until).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.') + ' Verktøy, deltakere og tider kan endres som under planlegging. Alle endringer logges.'
+          : 'Tider, deltakere, etapper og verktøy kan ikke endres.' + (admin ? ' Slå på redigeringsmodus for å bruke verktøyene med 2026-tallene, eller dupliser arrangementet under Administrasjon.' : '')}</span></div>`
+        + (admin ? `<button class="btn sm" id="unlockBtn">${open ? 'Lås igjen' : 'Slå på redigeringsmodus'}</button>` : '');
+      if (admin) $('#unlockBtn').onclick = async () => {
+        if (!open && !confirm('Slå på redigeringsmodus? Arrangementet kan da endres til du låser det igjen. Alle endringer logges.')) return;
+        try { await P.api.unlockEvent(ev.id, open ? 0 : -1); location.reload(); } catch (x) { alert(x.message); } };
     }
 
     if (admin) {
       $('#admin').hidden = false;
+      // ---- Deltakere og betaling ----
+      const PAY = { gratis: 'Gratis', ikke_betalt: 'Ikke betalt', betalt: 'Betalt', fritatt: 'Fritatt' };
+      const SRC = { pamelding: 'Påmelding', admin: 'Manuell', import: 'Import 2026', kopi: 'Kopi' };
+      const ST = { confirmed: 'Påmeldt', pending_payment: 'Venter på betaling', pending_consent: 'Venter på samtykke', cancelled: 'Avmeldt', dns: 'Stilte ikke', dnf: 'Brøt' };
+      const evLocked = lock.past && lock.locked;
+      const clsName = k => ((ev.classes || []).find(c => c.key === k) || {}).name || k || '';
+      let pRegs = [], pCodes = [];
+      const pflash = (t, ok) => { const m = $('#pcMsg'); m.className = 'flash ' + (ok ? 'ok' : 'err'); m.textContent = t; m.hidden = false; };
+      async function loadPart() {
+        [pRegs, pCodes] = await Promise.all([P.api.eventRegistrations(ev.id), P.api.promoCodes(ev.id).catch(() => [])]);
+        renderPart(); renderPromo();
+      }
+      function renderPart() {
+        const act = pRegs.filter(r => r.status !== 'cancelled'), n = k => act.filter(r => r.payment_status === k).length;
+        $('#partSum').textContent = `${act.length} påmeldt · ${n('betalt')} betalt · ${n('fritatt')} fritatt · ${n('ikke_betalt')} ikke betalt${n('gratis') ? ' · ' + n('gratis') + ' gratis' : ''}`;
+        $('#partLocked').hidden = !evLocked; $('#pAddBox').hidden = evLocked;
+        const q = ($('#pSearch').value || '').trim().toLowerCase();
+        const list = pRegs.filter(r => !q || `${r.runners.first_name} ${r.runners.last_name}`.toLowerCase().includes(q)).sort((a, b) => (a.bib || 1e9) - (b.bib || 1e9));
+        $('#partTbl').innerHTML = `<tr><th>Nr</th><th>Løper</th><th>Klasse</th><th>Status</th><th>Betaling</th><th>Kode</th><th>Kilde</th></tr>` + (list.map(r => `
+          <tr><td class="num">${r.bib || ''}</td><td>${esc(r.runners.first_name)} ${esc(r.runners.last_name)}${r.nickname ? ` <span class="dim">«${esc(r.nickname)}»</span>` : ''}</td>
+          <td class="dim">${esc(clsName(r.class))}</td><td class="dim" style="font-size:13px">${ST[r.status] || esc(r.status)}</td>
+          <td><select data-pay="${r.id}" style="padding:6px 8px;font-size:13px"${evLocked ? ' disabled' : ''}>${Object.entries(PAY).map(([k, t]) => `<option value="${k}"${r.payment_status === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
+          <td class="dim">${r.promo_codes ? esc(r.promo_codes.code) : ''}</td><td class="dim" style="font-size:13px">${SRC[r.source] || ''}</td></tr>`).join('') || '<tr><td colspan="7" class="dim">Ingen påmeldte ennå.</td></tr>');
+      }
+      function renderPromo() {
+        $('#promoTbl').innerHTML = pCodes.length ? `<tr><th>Kode</th><th>Rabatt</th><th>Brukt</th><th>Merknad</th><th></th></tr>` + pCodes.map(c => {
+          const used = (c.registrations || []).filter(r => r.status !== 'cancelled').length;
+          return `<tr><td><b>${esc(c.code)}</b></td><td>${c.discount_pct} %</td><td>${used}${c.max_uses ? ' av ' + c.max_uses : ''}</td><td class="dim">${esc(c.note || '')}</td>
+            <td style="text-align:right">${used ? '' : `<button class="btn sm danger" data-pcdel="${c.id}">Slett</button>`}</td></tr>`; }).join('')
+          : '<tr><td class="dim">Ingen promokoder for dette arrangementet.</td></tr>';
+      }
+      $('#pSearch').addEventListener('input', renderPart);
+      $('#partTbl').addEventListener('change', async e => {
+        const sel = e.target.closest('select[data-pay]'); if (!sel) return;
+        try { await P.api.setPayment(sel.dataset.pay, sel.value); await loadPart(); }
+        catch (x) { alert(x.message); await loadPart(); }
+      });
+      $('#pAdd').onsubmit = async e => {
+        e.preventDefault(); const m = $('#paMsg'); m.textContent = 'Melder på …';
+        try {
+          const r = await P.api.adminRegister(ev.id, { first: $('#paFirst').value.trim(), last: $('#paLast').value.trim(), gender: $('#paGender').value,
+            email: $('#paEmail').value.trim(), birth: $('#paBirth').value, nickname: $('#paNick').value.trim(), bib: +$('#paBib').value || null,
+            code: $('#paCode').value.trim(), payment: $('#paPay').value });
+          m.textContent = `Påmeldt med startnummer ${r.bib} (${PAY[r.payment_status]}).`;
+          ['paFirst', 'paLast', 'paEmail', 'paBirth', 'paNick', 'paBib'].forEach(id => { $('#' + id).value = ''; }); $('#paFirst').focus();
+          await loadPart(); if (typeof loadGroups === 'function') loadGroups();
+        } catch (x) { m.textContent = x.message; }
+      };
+      $('#promoNew').onsubmit = async e => {
+        e.preventDefault();
+        const code = $('#pcCode').value.trim().toUpperCase();
+        if (!/^[A-Z0-9][A-Z0-9-]{1,30}$/.test(code)) return pflash('Koden kan ha store bokstaver, tall og bindestrek.', false);
+        try { await P.api.createPromoCode(ev.id, { code, discount_pct: +$('#pcPct').value, max_uses: +$('#pcMax').value || null, note: $('#pcNote').value.trim() || null });
+          $('#pcCode').value = ''; $('#pcNote').value = ''; $('#pcMax').value = ''; pflash('Koden er laget.', true); await loadPart(); }
+        catch (x) { pflash(/duplicate|unique/i.test(x.message) ? 'Koden finnes allerede for dette arrangementet.' : x.message, false); }
+      };
+      $('#promoTbl').addEventListener('click', async e => {
+        const b = e.target.closest('[data-pcdel]'); if (!b || !confirm('Slette promokoden?')) return;
+        try { await P.api.deletePromoCode(b.dataset.pcdel); await loadPart(); } catch (x) { pflash(x.message, false); }
+      });
+      loadPart();
       // ---- Dupliser som test (Løpernes Mester og andre enkeltarrangementer) ----
       if (!ev.series_id) {
         $('#dupForm').hidden = false;
@@ -384,7 +491,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           catch (x) { $('#dMsg').textContent = /duplicate|unique/i.test(x.message) ? 'Adressen er allerede i bruk.' : x.message; }
         };
       }
-      if (P.isPast(ev)) $('#lockCard').hidden = true;  // Ingen verktøy å låse på gjennomførte arrangementer
+      if (!showTools) $('#lockCard').hidden = true;  // Ingen verktøy å låse på gjennomførte og låste arrangementer
       // ---- Grupper ----
       const gMsg = $('#gMsg');
       const gflash = (t, ok) => { gMsg.className = 'flash ' + (ok ? 'ok' : 'err'); gMsg.innerHTML = t; gMsg.hidden = false; };

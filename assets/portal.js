@@ -400,9 +400,31 @@
         { id: 'r1', bib: 1, status: 'confirmed', nickname: 'Klatreren', runners: { first_name: 'Kari', last_name: 'Nordmann', gender: 'K' }, registration_groups: [] },
         { id: 'r2', bib: 2, status: 'confirmed', nickname: null, runners: { first_name: 'Ola', last_name: 'Nordmann', gender: 'M' }, registration_groups: [] },
         { id: 'r3', bib: 3, status: 'confirmed', nickname: 'Fjellgeita', runners: { first_name: 'Per', last_name: 'Hansen', gender: 'M' }, registration_groups: [] }]);
-      return must(await sb.from('registrations').select('id,bib,status,nickname,runners(first_name,last_name,gender),registration_groups(group_id)')
+      return must(await sb.from('registrations').select('id,bib,status,nickname,class,payment_status,source,promo_codes(code),runners(first_name,last_name,gender),registration_groups(group_id)')
         .eq('event_id', evId).order('created_at'));
     },
+    // Manuell påmelding, betaling og promokoder (bare URC)
+    async adminRegister(evId, f) {
+      if (DEMO) return { bib: 99, status: 'confirmed', payment_status: f.payment || 'gratis' };
+      return must(await sb.rpc('admin_register', { p_event: evId, p_first_name: f.first, p_last_name: f.last, p_gender: f.gender, p_email: f.email || null,
+        p_birth_date: f.birth || null, p_nickname: f.nickname || null, p_payment: f.payment || null, p_code: f.code || null, p_groups: f.groups || [], p_bib: f.bib || null }));
+    },
+    async setPayment(regId, status, code) {
+      if (DEMO) return { payment_status: status };
+      return must(await sb.rpc('set_payment', { p_registration: regId, p_status: status, p_code: code === undefined ? null : code }));
+    },
+    async promoCodes(evId) {
+      if (DEMO) return store.get('demo-promo:' + evId, []);
+      return must(await sb.from('promo_codes').select('id,code,discount_pct,max_uses,valid_until,note,registrations(id,status)').eq('event_id', evId).order('created_at'));
+    },
+    async createPromoCode(evId, row) {
+      if (DEMO) { const l = store.get('demo-promo:' + evId, []); l.push({ id: 'p' + Date.now(), ...row, registrations: [] }); store.set('demo-promo:' + evId, l); return; }
+      return must(await sb.from('promo_codes').insert({ event_id: evId, ...row }));
+    },
+    async deletePromoCode(id) { if (DEMO) return; return must(await sb.from('promo_codes').delete().eq('id', id)); },
+    // Sletting av relasjoner (grupper, partnere, ambassadører)
+    async relationUsage(kind, id) { if (DEMO) return { events: 0, runners: 0 }; return must(await sb.rpc('relation_usage', { p_kind: kind, p_id: id })); },
+    async deleteRelation(kind, id, moveTo) { if (DEMO) return; return must(await sb.rpc('delete_relation', { p_kind: kind, p_id: id, p_move_to: moveTo || null })); },
     async setRegistrationGroup(evId, regId, groupId, on) {
       if (DEMO) {
         const l = await api.eventRegistrations(evId);
@@ -804,13 +826,16 @@
       const row = await api.loadTool(ev.id, tool);
       const internal = isAdmin && tool === 'arrangementskalkulator' ? await api.loadInternal(ev.id) : undefined;
       const locked = !!(row && row.locked);
-      const readOnly = ev.role === 'partner' || (locked && !isAdmin);
+      // Gjennomført arrangement: Bare lesing, med mindre URC har slått på redigeringsmodus
+      const evLock = await api.lockState(ev.id).catch(() => ({ past: false, locked: false }));
+      const pastLocked = evLock.past && evLock.locked;
+      const readOnly = ev.role === 'partner' || (locked && !isAdmin) || pastLocked;
       const bar = mountBar(ev, tool, user);
       document.title = TOOLS[tool].name + ' · ' + ev.name;
 
       // Lagring med forsinkelse
       let last = row ? JSON.stringify(row.state) : null, pending = null, timer = null, paused = false, iTimer = null, iPending = null;
-      const okText = () => readOnly ? (ev.role === 'partner' ? 'Visning: Endringer lagres ikke' : 'Låst av URC: Endringer lagres ikke')
+      const okText = () => readOnly ? (ev.role === 'partner' ? 'Visning: Endringer lagres ikke' : pastLocked ? 'Gjennomført og låst: Endringer lagres ikke' : 'Låst av URC: Endringer lagres ikke')
         : row && row.updated_at ? 'Lagret ' + fmtStamp(row.updated_at) : 'Ikke lagret ennå';
       bar.status(readOnly ? 'view' : 'ok', okText());
 

@@ -96,15 +96,23 @@
 .grp h2{font-size:clamp(24px,2.6vw,30px);display:flex;align-items:baseline;gap:12px}
 .grp h2 small{font:600 14px var(--f-body);color:var(--dim);letter-spacing:0;text-transform:none}
 .grp .evs{margin-top:14px}
-/* Historikk: Falmet gråblå som passer mot navy */
-.ev.done{background:#16273d;border-color:#22364f;color:#aebcca}
-.ev.done::before{background:#7f95ab;opacity:.6}
-.ev.done h2{color:#c3cfdb}
-.ev.done .meta,.ev.done .cd small{color:#8597aa}
-.ev.done .go{color:#9fb4c8}
-.ev.done:hover{border-color:#34506f}
-.ev.mo::before{background:var(--sage)}
-.ev.lm::before{background:var(--gold)}
+/* Statusfarger: Kommende lysegrønn, pågående rosa (som «Prøv Mesterøkta» på urcsports.no), historikk lys blågrå */
+.ev.st-kommende{background:#1d3330;border-color:rgba(168,197,160,.45)}
+.ev.st-kommende::before{background:#a8c5a0}
+.ev.st-kommende:hover{border-color:#a8c5a0}
+.ev.st-pagaende{background:#3a2732;border-color:rgba(201,122,128,.6)}
+.ev.st-pagaende::before{background:#c97a80}
+.ev.st-pagaende:hover{border-color:#d98f95}
+.ev.st-pagaende .go{color:#f0b9bd}
+.ev.st-historikk{background:#2b3e55;border-color:#4b6483;color:#d5dee8}
+.ev.st-historikk::before{background:#9fb2c7}
+.ev.st-historikk h2{color:#e6edf4}
+.ev.st-historikk .meta,.ev.st-historikk .cd small,.ev.st-historikk .per small{color:#aebdcd}
+.ev.st-historikk .go{color:#c9d6e3}
+.ev.st-historikk:hover{border-color:#7690ad}
+.grp.g-kommende h2{color:#a8c5a0}
+.grp.g-pagaende h2{color:#e3a2a7}
+.grp.g-historikk h2{color:#aebdcd}
 .ev .per{font-family:var(--f-display);font-weight:700;font-size:22px;line-height:1.05}
 .ev .per small{display:block;font:600 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
 </style>
@@ -228,17 +236,17 @@
     const evStatus = e => !e.event_date ? 'kommende' : e.event_date > todayStr ? 'kommende' : e.event_date < todayStr ? 'historikk' : 'pagaende';
     const moStatus = x => { const st = x.start_date || x.season + '-01-01', en = x.end_date || (x.start_date ? x.start_date.slice(0, 4) : x.season) + '-12-31';
       return todayStr < st ? 'kommende' : todayStr > en ? 'historikk' : 'pagaende'; };
-    const GROUPS = [['pagaende', 'Pågående'], ['kommende', 'Kommende'], ['historikk', 'Historikk']];
+    const GROUPS = [['kommende', 'Kommende'], ['pagaende', 'Pågående'], ['historikk', 'Historikk']];
     const groupsHtml = (items, card, empty) => GROUPS.map(([k, t]) => {
       const list = items.filter(x => x._st === k);
       if (!list.length && k !== 'kommende') return '';
-      return `<section class="grp"><h2>${t} <small>${list.length || ''}</small></h2><div class="evs">${list.map(card).join('') || `<div class="card empty" style="grid-column:1/-1">${empty}</div>`}</div></section>`;
+      return `<section class="grp g-${k}"><h2>${t} <small>${list.length || ''}</small></h2><div class="evs">${list.map(card).join('') || `<div class="card empty" style="grid-column:1/-1">${empty}</div>`}</div></section>`;
     }).join('');
     const lmCard = e => {
       const done = e._st === 'historikk', d = P.daysTo(e.event_date);
       const cd = done ? `<div class="per">${P.fmtDate(e.event_date)}<small>Gjennomført</small></div>`
         : d === null ? '<span></span>' : d > 0 ? `<div class="cd num">${d}<small>dager igjen</small></div>` : `<div class="cd">I dag<small>løpsdag</small></div>`;
-      return `<a class="card ev lm${done ? ' done' : ''}" href="${P.href(e.slug)}">
+      return `<a class="card ev lm st-${e._st}" href="${P.href(e.slug)}">
         <div class="chips"><span class="chip ${e.role === 'admin' ? 'gold' : 'sage'}">${P.ROLE_LABEL[e.role]}</span>${e.is_test ? '<span class="chip plain">Test</span>' : ''}${done ? '' : `<span class="chip plain">${P.STATUS_LABEL[e.status] || e.status}</span>`}${e.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</div>
         <div><h2>${esc(e.name)}</h2><div class="meta">${esc(e.venue || 'Sted ikke satt')}${e.event_date ? ' · ' + P.fmtDate(e.event_date) : ''}</div></div>
         <div class="bottom">${cd}<span class="go">${done ? 'Resultater →' : 'Åpne arrangement →'}</span></div></a>`;
@@ -283,7 +291,7 @@
         const next = x._n.filter(e => e.event_date && e.event_date >= todayStr).sort((a, b) => a.event_date.localeCompare(b.event_date))[0];
         const per = x.start_date ? P.fmtDate(x.start_date) + (x.end_date ? ' til ' + P.fmtDate(x.end_date) : '') : 'Hele ' + x.season;
         const addr = x.path ? (done ? 'mo' + String(x.season).slice(2) + '/' : '') + x.path : '';
-        return `<a class="card ev mo${done ? ' done' : ''}" href="${P.page('mesterokta')}?s=${encodeURIComponent(x.slug)}">
+        return `<a class="card ev mo st-${x._st}" href="${P.page('mesterokta')}?s=${encodeURIComponent(x.slug)}">
           <div class="chips"><span class="chip plain">${P.KIND_LABEL[x.kind] || ''}</span>${x.is_public ? '' : '<span class="chip gold">Ikke offentlig</span>'}</div>
           <div><h2>${esc(x.name)}</h2><div class="meta">${esc(loc.name || '')}${loc.city && loc.city !== loc.name ? ', ' + esc(loc.city) : ''}${addr ? ' · mesterokta.no/' + esc(addr) : ''}</div></div>
           <div class="bottom"><div class="per">${per}<small>${x._n.length} ${x._n.length === 1 ? 'økt' : 'økter'}${next ? ' · Neste ' + P.fmtDate(next.event_date) : ''}</small></div><span class="go">Åpne →</span></div></a>`;
