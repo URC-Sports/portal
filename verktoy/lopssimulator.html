@@ -556,7 +556,20 @@ const DEFAULTS = {
 let S = JSON.parse(JSON.stringify(DEFAULTS));
 { const saved = window.PORTAL && PORTAL.state; if (saved && saved.cfg && saved.cfg.length === 5) S = Object.assign(S, JSON.parse(JSON.stringify(saved))); }
 if (window.PORTAL) { const e = PORTAL.event; $('#toolEyebrow').textContent = e.name + (e.venue ? ' · ' + e.venue : ''); }
-const save = () => { if (window.PORTAL) PORTAL.save(S); };
+// Lagrer også et ferdig program (puljer og starttider per etappe) og etappelinjene, så arrangementssiden kan vise dem
+function publicProgram() {
+  try {
+    const o = opts(), sch = SCH || makeSchedule(S.cfg, o);
+    return {
+      t0: S.t0, start: evStart(), end: evEnd(), size: S.size,
+      order: STAGE_META.map(m => m.id),
+      puljer: Array.from({ length: S.P }, (_, p) => ({ n: p + 1, jersey: (jerseyOf(p) || {}).id || null,
+        stages: S.cfg.map((c, k) => { const i = inst(S.cfg, k, p, o, sch); return { key: STAGE_META[k].id, start: Math.round(i.t0), end: Math.round(instEnd(i)) }; }) })),
+      lines: Object.fromEntries(STAGE_META.map(m => [m.id, (DATA.stages[m.id] || {}).v || []]))
+    };
+  } catch (e) { return null; }
+}
+const save = () => { if (window.PORTAL) PORTAL.save(Object.assign({}, S, { program: publicProgram() })); };
 const hidden = new Set();
 let T = H12, selZone = null, EV = [], TR = [], SCH = null;
 const opts = () => ({ adj: S.adj, buf: S.buf, warn: S.warn, P: S.P, factors: S.factors, pause: S.pause, t0: S.t0, iv: S.iv });

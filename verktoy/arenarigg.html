@@ -135,7 +135,19 @@ label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute
       const url = await P.api.eventFileUrl(act.path);
       $('#vName').textContent = label(act);
       $('#vMeta').textContent = (act.path === S.active ? 'Gjeldende' : 'Nyeste opplastet') + ' · ' + when(act);
-      $('#vActs').innerHTML = `<a class="btn sm" href="#" data-dl="${esc(act.path)}">Last ned</a>`;
+      const pub = S.public && S.public.from === act.path;
+      $('#vActs').innerHTML = `<a class="btn sm" href="#" data-dl="${esc(act.path)}">Last ned</a>`
+        + (canEdit && isImg(act) ? ` <button class="btn sm" type="button" id="vPub">${pub ? 'Vises på arrangementssiden ✓' : 'Vis på arrangementssiden'}</button>` : '');
+      // Arrangementssiden (lopernesmester.no) viser kartet: Bildet kopieres til det offentlige biblioteket
+      const pb = $('#vPub'); if (pb) pb.onclick = async () => {
+        pb.disabled = true; pb.textContent = 'Publiserer …';
+        try {
+          const blob = await (await fetch(url)).blob();
+          const ext = (act.name.match(/\.(png|jpe?g|webp)$/i) || ['', 'jpg'])[1].toLowerCase();
+          const path = await P.api.uploadPublicMedia('ev/' + ev.id + '/arena', new File([blob], 'arena.' + ext, { type: blob.type || 'image/' + ext }));
+          S.public = { path, from: act.path, name: label(act) }; X.save(S); render();
+        } catch (e) { pb.disabled = false; pb.textContent = 'Kunne ikke publisere'; }
+      };
       $('#viewer').innerHTML = isImg(act) ? `<img src="${esc(url)}" alt="${esc(label(act))}" id="vImg">` : `<iframe src="${esc(url)}" title="${esc(label(act))}"></iframe>`;
       const im = $('#vImg'); if (im) im.onclick = () => { const z = document.createElement('div'); z.className = 'zoom'; z.innerHTML = `<img src="${esc(url)}" alt="">`; z.onclick = () => z.remove(); document.body.append(z); };
     }
