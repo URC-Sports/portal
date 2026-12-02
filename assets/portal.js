@@ -411,6 +411,14 @@
       return must(await sb.from('registrations').select('id,bib,status,nickname,class,payment_status,source,promo_codes(code),runners(first_name,last_name,gender),registration_groups(group_id)')
         .eq('event_id', evId).order('created_at'));
     },
+    // Arrangementssiden (lopernesmester.no): nyheter
+    async eventNews(evId) { if (DEMO) return store.get('demo-news:' + evId, []); return must(await sb.from('event_news').select('*').eq('event_id', evId).order('created_at', { ascending: false })); },
+    async saveNews(row) {
+      if (DEMO) { const l = store.get('demo-news:' + row.event_id, []); if (row.id) Object.assign(l.find(x => x.id === row.id) || {}, row); else l.unshift({ id: 'n' + Date.now(), created_at: new Date().toISOString(), ...row }); store.set('demo-news:' + row.event_id, l); return; }
+      return row.id ? must(await sb.from('event_news').update(row).eq('id', row.id)) : must(await sb.from('event_news').insert(row));
+    },
+    async deleteNews(id) { if (DEMO) return; return must(await sb.from('event_news').delete().eq('id', id)); },
+    lmPageUrl(ev) { const y = /^lm(\d\d)$/.exec(ev.slug || ''); return 'https://lopernesmester-web.vercel.app/' + (y ? '20' + y[1] : ev.slug); },
     // Manuell påmelding, betaling og promokoder (bare URC)
     async adminRegister(evId, f) {
       if (DEMO) return { bib: 99, status: 'confirmed', payment_status: f.payment || 'gratis' };

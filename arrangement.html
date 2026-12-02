@@ -177,6 +177,27 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           <div id="mMsg" class="flash" style="margin-top:12px" hidden></div>
         </div>
 
+        <div class="card panel" id="pageCard" hidden>
+          <h3>Arrangementssiden</h3>
+          <p class="sub muted">Teksten, bildet og nyhetene vises på arrangementssiden (lopernesmester.no). Etapper, deltakere, resultater og partnere hentes automatisk.</p>
+          <div class="linkbox" style="margin:10px 0 14px"><code id="pgUrl"></code><a class="btn sm" id="pgOpen" target="_blank" rel="noopener">Åpne testsiden</a></div>
+          <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+            <div><div class="thumb" id="pgPhoto" style="width:180px;height:110px;border-radius:10px;background:#1a3157 center/cover"></div><button class="btn sm" type="button" id="pgUp" style="margin-top:8px">Last opp toppbilde</button></div>
+            <div style="flex:1;min-width:260px">
+              <label class="field">Om løpet (vises øverst)<textarea id="pgIntro" maxlength="4000" style="min-height:120px"></textarea></label>
+              <label class="field" style="margin-top:10px">Praktisk info<textarea id="pgPrac" maxlength="4000" style="min-height:90px" placeholder="Oppmøte, parkering, garderobe, startnummer …"></textarea></label>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="btn primary sm" type="button" id="pgSave">Lagre teksten</button><span class="muted" id="pgMsg"></span></div>
+            </div>
+          </div>
+          <h4 style="margin-top:22px">Siste nytt</h4>
+          <form id="nwNew" style="display:flex;flex-direction:column;gap:8px;max-width:640px">
+            <input id="nwTitle" maxlength="140" placeholder="Overskrift" required>
+            <textarea id="nwBody" maxlength="4000" placeholder="Tekst" style="min-height:80px"></textarea>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label class="switch"><input type="checkbox" id="nwPub" checked> Publiser nå</label><button class="btn sm" type="submit">Legg til nyhet</button></div>
+          </form>
+          <div class="scroll" style="margin-top:12px"><table class="tbl" id="nwTbl"></table></div>
+        </div>
+
         <div class="card panel" id="partCard">
           <h3>Deltakere og betaling</h3>
           <p class="sub muted" id="partSum">Henter deltakere …</p>
@@ -415,6 +436,47 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
 
     if (admin) {
       $('#admin').hidden = false;
+      // ---- Arrangementssiden (Løpernes Mester og andre enkeltarrangementer) ----
+      if (!ev.series_id) {
+        $('#pageCard').hidden = false;
+        const url = P.api.lmPageUrl(ev); $('#pgUrl').textContent = url; $('#pgOpen').href = url;
+        if (!ev.is_public) $('#pgUrl').textContent = url + ' (vises først når arrangementet er offentlig)';
+        $('#pgIntro').value = ev.page_intro || ''; $('#pgPrac').value = ev.page_practical || '';
+        const showPhoto = () => { $('#pgPhoto').style.backgroundImage = ev.photo_path ? `url('${P.api.publicUrl(ev.photo_path)}')` : ''; };
+        showPhoto();
+        $('#pgSave').onclick = async () => {
+          try { const patch = { page_intro: $('#pgIntro').value.trim() || null, page_practical: $('#pgPrac').value.trim() || null };
+            await P.api.updateEvent(ev.id, patch); Object.assign(ev, patch); $('#pgMsg').textContent = 'Lagret.'; }
+          catch (x) { $('#pgMsg').textContent = 'Kunne ikke lagre: ' + x.message; }
+        };
+        $('#pgUp').onclick = async () => {
+          const f = await P.pickFile('image/png,image/jpeg,image/webp'); if (!f) return;
+          try { const path = await P.api.uploadPublicMedia('ev/' + ev.id + '/forside', await P.shrinkImage(f, 1800)); await P.api.updateEvent(ev.id, { photo_path: path }); ev.photo_path = path; showPhoto(); }
+          catch (x) { alert('Kunne ikke laste opp: ' + x.message); }
+        };
+        let news = [];
+        const loadNews = async () => { news = await P.api.eventNews(ev.id).catch(() => []); renderNews(); };
+        const renderNews = () => {
+          $('#nwTbl').innerHTML = news.length ? `<tr><th>Nyhet</th><th>Status</th><th></th></tr>` + news.map(n => `<tr><td><b>${esc(n.title)}</b><div class="dim" style="font-size:13px">${esc((n.body || '').slice(0, 120))}${(n.body || '').length > 120 ? ' …' : ''}</div></td>
+            <td class="dim" style="font-size:13px">${n.published_at ? 'Publisert ' + P.fmtStamp(n.published_at) : 'Utkast'}</td>
+            <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-nwpub="${n.id}">${n.published_at ? 'Avpubliser' : 'Publiser'}</button> <button class="btn sm danger" data-nwdel="${n.id}">Slett</button></td></tr>`).join('')
+            : '<tr><td class="dim">Ingen nyheter ennå.</td></tr>';
+        };
+        $('#nwNew').onsubmit = async e => {
+          e.preventDefault();
+          try { await P.api.saveNews({ event_id: ev.id, title: $('#nwTitle').value.trim(), body: $('#nwBody').value.trim() || null, published_at: $('#nwPub').checked ? new Date().toISOString() : null });
+            $('#nwTitle').value = ''; $('#nwBody').value = ''; await loadNews(); }
+          catch (x) { alert('Kunne ikke lagre nyheten: ' + x.message); }
+        };
+        $('#nwTbl').addEventListener('click', async e => {
+          const p = e.target.closest('[data-nwpub]'), d = e.target.closest('[data-nwdel]');
+          try {
+            if (p) { const n = news.find(x => x.id === p.dataset.nwpub); await P.api.saveNews({ id: n.id, event_id: ev.id, published_at: n.published_at ? null : new Date().toISOString() }); await loadNews(); }
+            if (d && confirm('Slette nyheten?')) { await P.api.deleteNews(d.dataset.nwdel); await loadNews(); }
+          } catch (x) { alert(x.message); }
+        });
+        loadNews();
+      }
       // ---- Deltakere og betaling ----
       const PAY = { gratis: 'Gratis', ikke_betalt: 'Ikke betalt', betalt: 'Betalt', fritatt: 'Fritatt' };
       const SRC = { pamelding: 'Påmelding', admin: 'Manuell', import: 'Import 2026', kopi: 'Kopi' };
