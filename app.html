@@ -1777,7 +1777,6 @@ function openDelta(){
   document.getElementById('sessions2').innerHTML = sessionsHtml(up, 'data-sj') || '<p class="sub" style="margin:0">Ingen økter er åpne for påmelding akkurat nå.</p>';
   document.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => chooseSession(up[+b.dataset.sj]));
   show('delta');
-  if(up.length === 1 && up[0].open && !(up[0].capacity && up[0].taken >= up[0].capacity)) chooseSession(up[0]);
 }
 function chooseSession(e){
   chosen = e;
