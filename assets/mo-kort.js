@@ -5,7 +5,7 @@
 //   <div id="urc-mo-kort">(de faste kortene kan ligge her som reserve, de byttes ut når kortene er hentet)</div>
 //   <script src="https://portal.urcsports.no/assets/mo-kort.js" defer></script>
 // data-base: Adressen kortene lenker til, med adressen (path) til slutt. Standard er https://mesterokta.no/
-//            (dagens app). Når den nye appen tar over: data-base="https://portal.urcsports.no/app?m=".
+//            (Mesterøkta-appen, servert fra portalen via mesterokta-web). Alternativ: data-base="https://portal.urcsports.no/app?m=".
 // data-skip: Adresser som ikke skal vises her (komma mellom).
 (function () {
   const URL = 'https://imusgggkhhizaqlszgln.supabase.co';
@@ -31,7 +31,10 @@
     if (!list.length) return;
     if (!document.getElementById('urcmo-css')) { const s = document.createElement('style'); s.id = 'urcmo-css'; s.textContent = css; document.head.appendChild(s); }
     const name = l => (l.name || '').replace(/^(Mesterøkta|URC)\s+/i, '') || (l.location || {}).city || l.path;
-    el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(base + encodeURIComponent(l.path))}"${l.photo_path ? ` style="background-image:url('${esc(img(l.photo_path))}')"` : ''} title="${esc(l.card_text || l.name)}">
+    // Historiske kort lenker til arkivet for sesongen: mesterokta.no/moYY/<path>, eller &ar=<år> når base er portal-appen
+    const link = l => { const p = encodeURIComponent(l.path), y = l.status === 'historikk' && l.season ? String(l.season) : '';
+      return !y ? base + p : /=$/.test(base) ? base + p + '&ar=' + y : base + 'mo' + y.slice(2) + '/' + p; };
+    el.innerHTML = '<div class="urcmo-grid">' + list.map(l => `<a class="urcmo-card" href="${esc(link(l))}"${l.photo_path ? ` style="background-image:url('${esc(img(l.photo_path))}')"` : ''} title="${esc(l.card_text || l.name)}">
       ${l.status === 'kommende' ? '<span class="urcmo-tag">Kommer</span>' : l.status === 'historikk' ? `<span class="urcmo-tag" style="background:#1e3a5f">${esc(l.season)}</span>` : ''}<span class="urcmo-nm">${esc(name(l))}</span></a>`).join('') + '</div>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();

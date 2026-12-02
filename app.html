@@ -943,8 +943,13 @@ Estimert tidsbruk: ca. [X] timer med pauser mellom etappene
 const SUPABASE_URL = 'https://imusgggkhhizaqlszgln.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImltdXNnZ2draGhpemFxbHN6Z2xuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDM1MTUsImV4cCI6MjEwOTE3OTUxNX0.vxL3pIuIuPjjfBOsFHhxkZ4Q1zsVoQQWZLNDpcAtalU'; /* offentlig nøkkel, sikkerheten ligger i RLS */
 const QS = new URLSearchParams(location.search);
-const MO_PATH = (QS.get('m') || QS.get('event') || 'trondheim').trim().toLowerCase();   /* mesterokta.no/<path> */
-const MO_YEAR = +QS.get('ar') || null;                                                  /* mesterokta.no/mo26/<path> */
+/* Portalen: app?m=<path>&ar=<år>. På mesterokta.no (proxy): /<path> og /moYY/<path> */
+const ON_PORTAL = location.hostname === 'portal.urcsports.no' || /(^\/app|app\.html)$/.test(location.pathname) || location.protocol === 'file:';
+const PATH_M = ON_PORTAL ? null : location.pathname.match(/^\/(?:mo(\d\d)\/)?([a-z0-9-]+)\/?$/i);
+const MO_PATH = (QS.get('m') || QS.get('event') || (PATH_M ? PATH_M[2] : '') || 'trondheim').trim().toLowerCase();
+const MO_YEAR = +QS.get('ar') || (PATH_M && PATH_M[1] ? 2000 + +PATH_M[1] : null);
+const moHref = (path, year) => ON_PORTAL ? '?m=' + encodeURIComponent(path) + (year ? '&ar=' + year : '')
+                                         : '/' + (year ? 'mo' + String(year).slice(2) + '/' : '') + encodeURIComponent(path);
 const EVENT_CODE = MO_PATH;
 const PORTAL = 'https://portal.urcsports.no';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true } });
@@ -1729,8 +1734,8 @@ function renderGuide(){
   const active = (PAGE.editions || []).find(x => x.status !== 'historikk' && x.path);
   const older = (PAGE.editions || []).filter(x => x.status === 'historikk' && x.slug !== se.slug);
   const nt = document.getElementById('notice');
-  if(se.archive){ nt.hidden = false; nt.innerHTML = `Du ser arkivet: ${esc(se.name)} ${se.season}.` + (active ? ` <a href="?m=${encodeURIComponent(active.path)}">Til ${esc(active.name)} ${active.season} →</a>` : ''); }
-  else if(older.length){ nt.hidden = false; nt.innerHTML = 'Tidligere: ' + older.map(x => `<a href="?m=${encodeURIComponent(x.path)}&ar=${x.season}">${esc(x.name)} ${x.season}</a>`).join(' · '); }
+  if(se.archive){ nt.hidden = false; nt.innerHTML = `Du ser arkivet: ${esc(se.name)} ${se.season}.` + (active ? ` <a href="${moHref(active.path)}">Til ${esc(active.name)} ${active.season} →</a>` : ''); }
+  else if(older.length){ nt.hidden = false; nt.innerHTML = 'Tidligere: ' + older.map(x => `<a href="${moHref(x.path, x.season)}">${esc(x.name)} ${x.season}</a>`).join(' · '); }
   const intro = [ct.intro, se.description].filter(Boolean).join('\n\n');
   document.getElementById('g-intro').hidden = !intro; document.getElementById('guide-intro').textContent = intro;
   const up = upcomingSessions();
