@@ -265,9 +265,9 @@ document.getElementById('brandMark').innerHTML = LOGO_SVG;
       const when = esc(longDate(chosen)) + (chosen.starts_at ? ' kl. ' + time(chosen.starts_at) : '');
       $('#form').hidden = true; $('#done').hidden = false; window.scrollTo({ top: 0 });
       $('#doneBox').innerHTML = r.status === 'pending_consent'
-        ? `<h2>Nesten i mål, ${esc(v.first_name)}</h2><div class="bib">${r.bib}</div><div class="ses-sub">Startnummer</div>
+        ? `<h2>Nesten i mål, ${esc(v.first_name)}</h2>${r.bib ? `<div class="bib">${r.bib}</div><div class="ses-sub">Startnummer</div>` : ''}
            <p>Du er registrert til ${when}. Siden du er under 18 år, må en foresatt samtykke før du kan løpe. URC tar kontakt på ${esc(v.email)}.</p>`
-        : `<h2>Du er påmeldt, ${esc(v.first_name)}!</h2><div class="bib">${r.bib}</div><div class="ses-sub">Startnummer</div>
+        : `<h2>Du er påmeldt, ${esc(v.first_name)}!</h2>${r.bib ? `<div class="bib">${r.bib}</div><div class="ses-sub">Startnummer</div>` : ''}
            <p>Vi ses ${when}${chosen.venue ? ' på ' + esc(chosen.venue) : ''}. Kom i god tid, ta med løpesko for terreng og klær etter været.</p>`;
       // Husk e-posten på denne enheten, så Min side i Mesterøkta-appen åpnes direkte
       if (r.runner) { try { const m = JSON.parse(localStorage.getItem('urc-mo-me') || '{}'); m[r.runner] = v.email.toLowerCase(); localStorage.setItem('urc-mo-me', JSON.stringify(m)); } catch (x) {} }
