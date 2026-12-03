@@ -157,7 +157,20 @@
   /* calculator */
   .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   #view-calc.viewing .calc-grid{grid-template-columns:1fr;max-width:520px;margin:0 auto}
-  #view-calc.viewing .calc-grid>div:not(.panel){order:-1}
+  #view-calc.viewing .calc-grid>.card-col{order:-1}
+  .times-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  #view-calc.viewing #best-panel{order:-1}
+  #day-chips .reg-dates{margin:4px 0 10px}
+  #day-chips .chip small{font-size:11px;opacity:.75;margin-left:4px}
+  #day-chips .chip.add{border-style:dashed;color:var(--sage)}
+  .add-day{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .add-day[hidden]{display:none}
+  .add-day input{background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font:inherit}
+  .src-tag{display:inline-block;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:0 7px;margin-top:3px}
+  .void-note{display:block;font-size:11px;color:var(--rod-l);font-weight:600}
+  .void-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer;margin-left:4px}
+  .void-btn:hover{border-color:var(--rod-l);color:var(--rod-l)}
+  td.bdate{font-size:12.5px;color:var(--muted);white-space:nowrap}
   #view-calc.viewing .raceday-divider,#view-calc.viewing #times-tools{display:none}
   .time-ro{display:block;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
   @media(max-width:780px){.calc-grid{grid-template-columns:1fr}}
@@ -524,11 +537,13 @@
   <!-- ===== VIEW 2: INDIVIDUELL PRESTASJON ===== -->
   <section id="view-calc" class="view">
     <div class="panel" id="reg-panel"></div>
-    <div class="raceday-divider"><span>Løpsdag</span></div>
-    <p class="sub" id="calc-sub" style="margin:0 0 14px">Feltene under fylles inn på løpsdagen, etter at du har løpt hver etappe. Trykk «Rediger tider» for å skrive inn eller endre.</p>
+    <div class="raceday-divider"><span>Tider</span></div>
+    <p class="sub" id="calc-sub" style="margin:0 0 14px"></p>
     <div class="calc-grid">
-      <div class="panel">
-        <h2 id="times-h">Registrer tider</h2>
+      <div class="times-col">
+      <div class="panel" id="day-panel">
+        <h2 id="times-h">Tider</h2>
+        <div id="day-chips"></div>
         <p class="sub" id="times-fmt">Format: mm:ss eller mm:ss,f (f.eks. 07:30 eller 0:30,5)</p>
         <div class="times-tools" id="times-tools"></div>
         <table class="times">
@@ -536,7 +551,16 @@
           <tbody id="times-body"></tbody>
         </table>
       </div>
-      <div>
+      <div class="panel" id="best-panel">
+        <h2>Beste tider</h2>
+        <p class="sub">Beste tid per etappe i sesongen, uansett dato. Det er disse som gir Stat Cardet.</p>
+        <table class="times">
+          <thead><tr><th>Etappe</th><th style="text-align:center">Tid</th><th>Dato</th><th style="text-align:right">Poeng</th><th></th></tr></thead>
+          <tbody id="best-body"></tbody>
+        </table>
+      </div>
+      </div>
+      <div class="card-col">
         <div class="statcard" id="statcard"></div>
         <button class="btn primary" id="pngbtn" style="margin-top:12px;width:100%" onclick="exportPNG()">Last ned Stat Card (PNG)</button>
         <div class="png-opts">
@@ -699,6 +723,10 @@
 .ses{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;padding:14px;margin-top:10px;border:1px solid var(--border);border-radius:14px;background:var(--input)}
 #sessions,#sessions2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:10px;margin-top:10px}
 #sessions .ses,#sessions2 .ses{margin-top:0}
+.ses.own{border-style:dashed}
+.ses.own .ses-date b{color:var(--sage)}
+.own-date{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+.own-date input{background:var(--input);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font:inherit;text-transform:none}
 .ses-eye{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--sage)}
 .ses-side{text-align:right;align-self:start}
 .ses-price{display:block;font-family:'Barlow Condensed',sans-serif;font-size:20px;color:var(--sage)}
@@ -1120,7 +1148,7 @@ function persistParticipant(p){
 async function doPersistParticipant(p){
   const times = {};
   STAGES.forEach(st => {
-    const raw = (p.times[st.key] || '').trim(), t = parseTime(raw);
+    const raw = ((p.day || {})[st.key] || '').trim(), t = parseTime(raw);
     if(raw === '') times[st.key] = null; else if(t && !Number.isNaN(t)) times[st.key] = Math.round(t * 1000);
   });
   try{
@@ -1440,18 +1468,29 @@ function renderCalc(){
   const p = state.participants.find(x => x.id===currentId); if(!p) return;
   const tb = document.getElementById('times-body'); tb.innerHTML='';
   const ro = calcMode === 'view';   // andres Stat Card: tidene vises, men kan ikke endres
+  const r0 = curDay(p), admin = calcMode === 'admin';
+  if(!p.day) p.day = timesToStr({});
   document.getElementById('view-calc').classList.toggle('viewing', ro);
-  document.getElementById('times-h').textContent = ro ? 'Registrerte tider' : 'Registrer tider';
-  document.getElementById('times-fmt').hidden = ro;
+  const dDate = ro ? ((p._days || [])[p._dsel || 0] || {}).date : r0 && r0.event_date;
+  document.getElementById('times-h').textContent = ro ? (dDate ? 'Registrerte tider ' + fmtD(dDate) : 'Registrerte tider') : (dDate ? 'Tider ' + fmtD(dDate) : 'Tider');
+  document.getElementById('day-panel').hidden = ro && p._days && !p._days.length;
+  document.getElementById('times-fmt').hidden = ro || !timesEditing;
   document.getElementById('times-th').textContent = ro ? 'Tid' : 'Din tid';
+  const cs = document.getElementById('calc-sub');
+  cs.textContent = !r0 ? '' : r0.locked ? 'Økta er avsluttet og låst. Kontakt URC hvis en tid må rettes.'
+    : r0.own_date ? 'Egen økt: Løp etappene når det passer deg, alene eller med venner, og legg inn tidene etterpå med «Rediger tider». Har du løpt en annen dag, legger du til datoen med «+ Legg til dato».'
+    : 'Organisert Mesterøkt: Tidtakerne registrerer tidene underveis, og de kommer opp her etter hvert. Mangler en tid, kan du legge den inn selv med «Rediger tider».';
+  renderDayChips(p);
   STAGES.forEach(st => {
     const tr = document.createElement('tr');
+    const src = r0 && r0.src && r0.src[st.key], lockedByTimer = src === 'tidtaker' && !admin;
+    const isVoid = r0 && r0.void && r0.void[st.key];
     tr.innerHTML = `
-      <td class="stage-name"><span style="display:block">${st.name}</span>${stravaLineHTML(st.key)}</td>
-      <td>${ro ? `<span class="time-ro">${esc(p.times[st.key]) || '–'}</span>` : `<input class="time" type="text" inputmode="text" autocomplete="off" value="${esc(p.times[st.key])}"
-            oninput="setTime('${st.key}',this.value)" placeholder="–:–"${timesEditing ? '' : ' readonly'}>`}</td>
+      <td class="stage-name"><span style="display:block">${st.name}</span>${stravaLineHTML(st.key)}${src === 'tidtaker' ? '<span class="src-tag">Tidtaker</span>' : admin && src ? '<span class="src-tag">Selv</span>' : ''}</td>
+      <td>${ro ? `<span class="time-ro">${esc(p.day[st.key]) || '–'}</span>` : `<input class="time" type="text" inputmode="text" autocomplete="off" value="${esc(p.day[st.key])}"
+            oninput="setTime('${st.key}',this.value)" placeholder="–:–"${timesEditing && !lockedByTimer ? '' : ' readonly'}>${isVoid ? '<span class="void-note">Teller ikke</span>' : ''}`}</td>
       <td class="pts" id="pts-${st.key}">–</td>
-      <td class="jcell" id="j-${st.key}"></td>`;
+      <td class="jcell"><span id="j-${st.key}"></span>${admin && p.day[st.key] && r0 ? `<button class="void-btn" onclick="voidTime('${st.key}')">${isVoid ? 'Godkjenn' : 'Annuller'}</button>` : ''}</td>`;
     tb.appendChild(tr);
   });
   renderTimesTools(p);
@@ -1485,14 +1524,23 @@ function stravaLineHTML(key){
 function setTime(stage, val){
   const p = state.participants.find(x => x.id===currentId); if(!p || !timesEditing || calcMode === 'view') return;
   _editLock[p.id] = Date.now();
-  p.times[stage] = val; persistParticipant(p); recalcCalc();
+  p.day[stage] = val;
+  const r0 = curDay(p);
+  if(r0){
+    const t = parseTime(val); r0.times = Object.assign({}, r0.times);
+    if(String(val).trim() === '') delete r0.times[stage]; else if(t && !Number.isNaN(t)) r0.times[stage] = Math.round(t * 1000);
+    applyBest(p, p._own.regs);
+  }
+  persistParticipant(p); recalcCalc();
 }
 function recalcCalc(){
   const p = state.participants.find(x => x.id===currentId); if(!p) return;
   const wins = winsForParticipant(p);
-  const pts = pointsFor(p, wins);
+  const day = p.day || {}, r0 = curDay(p), vd = (r0 && r0.void) || {};
+  const pts = pointsFor(Object.assign({}, p, { times: day }), wins);   // valgt dato
+  Object.keys(vd).forEach(k => { delete pts[k]; });                     // annullerte tider gir ikke poeng
   STAGES.forEach(st => {
-    const t = parseTime(p.times[st.key]);
+    const t = parseTime(day[st.key]);
     const inp = document.querySelector(`#times-body input.time[oninput*="'${st.key}'"]`);
     const ptsCell = document.getElementById('pts-'+st.key);
     const jCell = document.getElementById('j-'+st.key);
@@ -1502,11 +1550,12 @@ function recalcCalc(){
       const ratio = t / wins[st.key];
       jCell.innerHTML = jerseyIcon(jerseyFor(ratio));
     } else {
-      ptsCell.innerHTML = (p.times[st.key] && Number.isNaN(t)) ? '<span style="color:var(--rod-l);font-size:11px">ugyldig</span>' : '–';
+      ptsCell.innerHTML = (day[st.key] && Number.isNaN(t)) ? '<span style="color:var(--rod-l);font-size:11px">ugyldig</span>' : '–';
       jCell.innerHTML = '';
     }
   });
-  renderStatcard(p, statsFor(pts));
+  renderStatcard(p, statsFor(pointsFor(p, wins)));   // Stat Card: beste tider
+  renderBest(p, wins);
 }
 /* etappe-ikonrad med trøyegrad under hver etappe */
 function stageIconRow(p){
@@ -1786,6 +1835,20 @@ function sessionsHtml(list, attr){
     </div>`;
   }).join('');
 }
+// «Løp på egen hånd»: Velg dag selv og registrer tidene etterpå (bare når sesongen pågår)
+const ownOpen = () => !!(PAGE && PAGE.series && PAGE.series.status === 'pagaende' && !PAGE.series.archive);
+const todayOslo = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
+function ownCardHtml(attr){
+  return `<div class="ses own"><div class="ses-date"><b>+</b><span>Dag</span></div>
+    <div class="ses-main"><div class="ses-title">Løp på egen hånd</div><div class="ses-sub">Velg dag selv, alene eller med venner, og registrer tidene etterpå.</div></div>
+    <div class="ses-side"><b class="ses-price">Gratis</b></div>
+    <div class="ses-cta"><span></span><button class="btn-go" ${attr}="own">Kom i gang</button></div></div>`;
+}
+function startOwn(){
+  const me = myRunner();
+  if(me){ openOwnPage(me, rememberedEmail(me)).then(ok => { if(ok) setTimeout(toggleAddDay, 50); }); return; }
+  chooseSession({ own: true });
+}
 function renderGuide(){
   if(!PAGE) return;
   const se = PAGE.series, l = PAGE.location || {}, ct = PAGE.content || {}, C = window.MoCourse;
@@ -1803,8 +1866,8 @@ function renderGuide(){
   document.getElementById('g-intro').hidden = !intro; document.getElementById('guide-intro').textContent = intro;
   const up = upcomingSessions();
   document.getElementById('g-sessions').hidden = !!se.archive;
-  document.getElementById('sessions').innerHTML = sessionsHtml(up, 'data-si') || '<p class="sub" style="margin:0">Ingen kommende økter er lagt ut ennå. Følg med på urcsports.no.</p>';
-  document.querySelectorAll('[data-si]').forEach(b => b.onclick = () => chooseSession(up[+b.dataset.si]));
+  document.getElementById('sessions').innerHTML = (sessionsHtml(up, 'data-si') + (ownOpen() ? ownCardHtml('data-si') : '')) || '<p class="sub" style="margin:0">Ingen kommende økter er lagt ut ennå. Følg med på urcsports.no.</p>';
+  document.querySelectorAll('[data-si]').forEach(b => b.onclick = () => b.dataset.si === 'own' ? startOwn() : chooseSession(up[+b.dataset.si]));
   const course = (ct.course || []).filter(c => c.key), route = ct.route || {};
   document.getElementById('g-course').hidden = !course.length;
   if(course.length){
@@ -1842,13 +1905,17 @@ function openDelta(){
   if(me){ openOwnPage(me, rememberedEmail(me)); return; }
   const up = upcomingSessions();
   document.getElementById('form').hidden = true; document.getElementById('done').hidden = true; document.getElementById('pick').hidden = false;
-  document.getElementById('sessions2').innerHTML = sessionsHtml(up, 'data-sj') || '<p class="sub" style="margin:0">Ingen økter er åpne for påmelding akkurat nå.</p>';
-  document.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => chooseSession(up[+b.dataset.sj]));
+  document.getElementById('sessions2').innerHTML = (sessionsHtml(up, 'data-sj') + (ownOpen() ? ownCardHtml('data-sj') : '')) || '<p class="sub" style="margin:0">Ingen økter er åpne for påmelding akkurat nå.</p>';
+  document.querySelectorAll('[data-sj]').forEach(b => b.onclick = () => b.dataset.sj === 'own' ? startOwn() : chooseSession(up[+b.dataset.sj]));
   show('delta');
 }
 function chooseSession(e){
   chosen = e;
-  document.getElementById('chosen').innerHTML = `<div><b>${esc(sLong(e))}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</b><div class="ses-sub">${esc(PAGE ? PAGE.series.name.replace(/\s*·.*$/, '') : '')}, ${esc(e.venue || '')}</div></div>`;
+  const se = PAGE ? PAGE.series : {};
+  document.getElementById('chosen').innerHTML = e.own
+    ? `<div><b>Løp på egen hånd</b><div class="ses-sub">${esc((se.name || '').replace(/\s*·.*$/, ''))}. Velg dagen du løp, eller dagen du skal løpe.</div>
+        <label class="own-date">Dato <input type="date" id="fOwnDate" min="${se.start_date || ''}" max="${todayOslo()}" value="${todayOslo()}"></label></div>`
+    : `<div><b>${esc(sLong(e))}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</b><div class="ses-sub">${esc(PAGE ? PAGE.series.name.replace(/\s*·.*$/, '') : '')}, ${esc(e.venue || '')}</div></div>`;
   const gs = (e.groups || []).filter(g => g.self_select);
   document.getElementById('grpBox').hidden = !gs.length;
   document.getElementById('grp').innerHTML = gs.map(g => `<label><input type="checkbox" value="${g.id}">${esc(g.name)}</label>`).join('');
@@ -1884,13 +1951,23 @@ document.addEventListener('submit', async ev => {
   if(!v.terms) return err('Du må godta vilkårene for å melde deg på.');
   $('#fGo').disabled = true; $('#fGo').textContent = 'Melder på …';
   try{
-    const r = await sb.rpc('mesterokt_register', { p_event: chosen.id, p_first_name: v.first, p_last_name: v.last, p_email: v.email, p_gender: v.gender,
+    let evId = chosen.id;
+    if(chosen.own){
+      const od = (document.getElementById('fOwnDate') || {}).value;
+      const o = await sb.rpc('mo_own_start', { p_series_slug: PAGE.series.slug, p_date: od || todayOslo() });
+      if(o.error) throw o.error; evId = o.data;
+    }
+    const r = await sb.rpc('mesterokt_register', { p_event: evId, p_first_name: v.first, p_last_name: v.last, p_email: v.email, p_gender: v.gender,
       p_birth_date: v.birth, p_nickname: v.nick, p_groups: v.groups, p_marketing: v.mkt, p_terms: v.terms });
     if(r.error) throw r.error;
-    const d = r.data, when = esc(sLong(chosen)) + (chosen.starts_at ? ' kl. ' + sTime(chosen.starts_at) : '');
+    const d = r.data, when = chosen.own ? 'på egen hånd' : esc(sLong(chosen)) + (chosen.starts_at ? ' kl. ' + sTime(chosen.starts_at) : '');
     if(d.runner) rememberMe(d.runner, v.email.toLowerCase());
     $('#form').hidden = true; $('#done').hidden = false; window.scrollTo({ top: 0 });
-    $('#doneBox').innerHTML = (d.status === 'pending_consent'
+    $('#doneBox').innerHTML = chosen.own && d.status !== 'pending_consent'
+      ? `<h2>Du er med, ${esc(v.first)}!</h2>
+         <p>Løp etappene når det passer deg. Etterpå legger du inn tidene på Min side. Har du løpt flere dager, legger du til hver dag der.</p>
+         <p style="margin-top:18px"><button class="btn primary" onclick="openOwnPage('${d.runner}', rememberedEmail('${d.runner}'))">Gå til Min side</button></p>`
+      : (d.status === 'pending_consent'
       ? `<h2>Nesten i mål, ${esc(v.first)}</h2>
          <p>Du er registrert til ${when}. Siden du er under 18 år, må en foresatt samtykke før du kan løpe. URC tar kontakt på ${esc(v.email)}.</p>`
       : `<h2>Du er påmeldt, ${esc(v.first)}!</h2>
@@ -2434,7 +2511,7 @@ async function openOwnPage(id, email, quiet){
   const today = new Date().toISOString().slice(0, 10);
   let sel = data.regs.findIndex(r => !r.event_date || r.event_date <= today);
   if(sel < 0) sel = data.regs.length - 1;
-  p._own = { regs: data.regs, sel, adult: data.adult, statcard_hidden: data.statcard_hidden };
+  p._own = { regs: data.regs, sel, adult: data.adult, statcard_hidden: data.statcard_hidden, season: data.season };
   p.sport = data.sport || p.sport;
   selectReg(p, sel);
   calcMode = adminActive && !email ? 'admin' : 'own';
@@ -2444,7 +2521,79 @@ async function openOwnPage(id, email, quiet){
 }
 function selectReg(p, i){
   p._own.sel = i; const r = p._own.regs[i];
-  p._token = r.token; p.times = timesToStr(r.times); p.nick = r.nick || p.nick || '';
+  p._token = r.token; p.day = timesToStr(r.times); p.nick = r.nick || p.nick || '';
+  applyBest(p, p._own.regs);
+}
+// Beste tid per etappe på tvers av datoene (annullerte teller ikke), med datoen den ble satt
+function applyBest(p, days){
+  const best = {}, when = {};
+  (days || []).forEach(d => STAGES.forEach(st => {
+    const ms = d.times && d.times[st.key];
+    if(ms && !(d.void && d.void[st.key]) && (best[st.key] == null || ms < best[st.key])){ best[st.key] = ms; when[st.key] = d.event_date || d.date; }
+  }));
+  p.times = timesToStr(best); p._bestDate = when;
+}
+function curDay(p){ return p && p._own ? p._own.regs[p._own.sel] : null; }
+// Stat Card for andre: Tidene per dato
+async function loadDays(p){
+  let days = [];
+  try{ const r = await sb.rpc('mo_runner_days', { p_path: MO_PATH, p_year: MO_YEAR, p_runner: p.id }); if(!r.error && r.data) days = r.data; }catch(e){}
+  p._days = days; p._dsel = 0; p.day = timesToStr(days[0] && days[0].times);
+  if(days.length) applyBest(p, days);
+  if(currentId === p.id && calcMode === 'view') renderCalc();
+}
+function pickDay(id, i){
+  const p = state.participants.find(x => x.id===id); if(!p) return;
+  if(calcMode !== 'view' && p._own){ changeReg(id, i); return; }
+  p._dsel = i; p.day = timesToStr(p._days[i] && p._days[i].times); renderCalc();
+}
+function toggleAddDay(){ const el = document.getElementById('add-day'); if(el){ el.hidden = !el.hidden; if(!el.hidden) document.getElementById('add-date').focus(); } }
+async function addDay(id){
+  const p = state.participants.find(x => x.id===id), d = (document.getElementById('add-date') || {}).value;
+  if(!p || !p._token || !d) return;
+  try{
+    const r = await sb.rpc('mo_self_add_date', { p_token: p._token, p_date: d }); if(r.error) throw r.error;
+    await openOwnPage(id, calcMode === 'admin' ? null : rememberedEmail(id), true);
+    const q = state.participants.find(x => x.id === id);
+    const i = q && q._own ? q._own.regs.findIndex(x => x.event_date === d && x.own_date) : -1;
+    if(i >= 0) changeReg(id, i);
+    toast('Datoen er lagt til. Trykk «Rediger tider» for å legge inn tidene.');
+  }catch(e){ toast(e.message || 'Kunne ikke legge til datoen'); }
+}
+async function voidTime(stage){
+  const p = state.participants.find(x => x.id===currentId), r0 = curDay(p); if(!r0) return;
+  const on = !(r0.void && r0.void[stage]);
+  try{
+    const r = await sb.rpc('mo_admin_void', { p_token: r0.token, p_stage: stage, p_void: on }); if(r.error) throw r.error;
+    r0.void = Object.assign({}, r0.void); if(on) r0.void[stage] = true; else delete r0.void[stage];
+    applyBest(p, p._own.regs); renderCalc(); toast(on ? 'Tiden er annullert og teller ikke' : 'Tiden teller igjen');
+  }catch(e){ toast(e.message || 'Kunne ikke endre'); }
+}
+function renderDayChips(p){
+  const el = document.getElementById('day-chips'); if(!el) return;
+  const own = calcMode !== 'view' && p._own;
+  const list = own ? p._own.regs.map(r => ({ d: r.event_date, own: r.own_date })) : (p._days || []).map(d => ({ d: d.date }));
+  const sel = own ? p._own.sel : (p._dsel || 0);
+  let h = list.map((x, i) => `<button type="button" class="chip${i === sel ? ' on' : ''}" onclick="pickDay('${p.id}',${i})">${esc(x.d ? fmtD(x.d) : 'Uten dato')}${calcMode === 'admin' && x.own ? '<small>egen dato</small>' : ''}</button>`).join('');
+  const se = own && p._own.season;
+  if(se && se.open){
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
+    const max = se.end < today ? se.end : today;
+    h += `<button type="button" class="chip add" onclick="toggleAddDay()">+ Legg til dato</button>
+      <span class="add-day" id="add-day" hidden><input type="date" id="add-date" min="${se.start}" max="${max}" value="${max}"><button class="btn primary" onclick="addDay('${p.id}')">Legg til</button></span>`;
+  }
+  el.innerHTML = h ? `<div class="reg-dates"><div class="chips">${h}</div></div>` : '';
+}
+function renderBest(p, wins){
+  const tb = document.getElementById('best-body'); if(!tb) return;
+  const pts = pointsFor(p, wins);
+  const short = d => { const [y, m, dd] = d.split('-').map(Number); return dd + '. ' + MND[m - 1].slice(0, 3); };
+  tb.innerHTML = STAGES.map(st => {
+    const has = pts[st.key] !== undefined, t = parseTime(p.times[st.key]);
+    return `<tr><td class="stage-name">${st.name}</td><td><span class="time-ro">${esc(p.times[st.key]) || '–'}</span></td>
+      <td class="bdate">${p._bestDate && p._bestDate[st.key] ? esc(short(p._bestDate[st.key])) : ''}</td>
+      <td class="pts">${has ? nb(pts[st.key]) : '–'}</td><td class="jcell">${has ? jerseyIcon(jerseyFor(t / wins[st.key])) : ''}</td></tr>`;
+  }).join('');
 }
 function changeReg(id, i){
   const p = state.participants.find(x => x.id===id); if(!p || !p._own) return;
@@ -2452,7 +2601,10 @@ function changeReg(id, i){
 }
 function viewCard(id){
   state.participants.forEach(x => { delete x._own; delete x._token; });
+  const p = state.participants.find(x => x.id === id);
+  if(p){ p._days = null; p._dsel = 0; p.day = timesToStr({}); p._bestDate = {}; }
   calcMode = 'view'; calcBack = currentView === 'calc' ? calcBack : currentView; openCalc(id);
+  if(p) loadDays(p);
 }
 
 /* ---------- registreringssone på Stat Card-siden ---------- */
@@ -2472,7 +2624,6 @@ function renderRegZone(p){
       ${SPORTS.map(([g,opts]) => `<optgroup label="${g}">${opts.map(([v,l]) => `<option value="${v}" ${p.sport===v?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')}
     </select>`;
   // Øktene løperen er påmeldt, som datoknapper. Valgt dato styrer hvilke tider som vises og registreres under.
-  const regSel = `<div class="reg-dates"><label>Økter</label><div class="chips">${own.regs.map((r, i) => `<button type="button" class="chip${i === own.sel ? ' on' : ''}" onclick="changeReg('${p.id}',${i})">${esc(r.event_date ? fmtD(r.event_date) : r.event)}</button>`).join('')}</div></div>`;
   const cardSwitch = own.adult ? '' : '<div class="reg-note">Stat Cardet ditt vises bare for deg, fordi du er under 18.</div>';
   const reg = own.regs[own.sel];
   panel.innerHTML = `
@@ -2482,7 +2633,6 @@ function renderRegZone(p){
       <div class="reg-field"><label>Kallenavn (valgfritt)</label><input type="text" maxlength="40" value="${esc(p.nick)}" onchange="setRegField('${p.id}','nick',this.value)"></div>
       <div class="reg-field"><label>Favorittsport</label>${sportSel}</div>
     </div>
-    ${regSel}
     ${cardSwitch}
     <div class="reg-note">Navn, e-post og fødselsdato endres ved å kontakte URC.</div>
     ${reg.locked ? '' : `<button class="danger-link" onclick="unregister('${p.id}')">Meld deg av økta</button>`}`;

@@ -483,7 +483,8 @@
     // Øktene i en sesong, med antall påmeldte
     async seriesEvents(seriesId) {
       if (DEMO) return demo.events().filter(e => e.series_id === seriesId).map(e => ({ ...e, taken: 0 }));
-      const evs = must(await sb.from('events').select('*').eq('series_id', seriesId).order('event_date', { ascending: true, nullsFirst: false }).order('starts_at'));
+      // Egne datoer (skjulte økter for tider løperne legger inn selv) vises ikke som økter
+      const evs = must(await sb.from('events').select('*').eq('series_id', seriesId).eq('own_date', false).order('event_date', { ascending: true, nullsFirst: false }).order('starts_at'));
       if (!evs.length) return evs;
       const regs = must(await sb.from('registrations').select('event_id,status').in('event_id', evs.map(e => e.id)));
       return evs.map(e => ({ ...e, taken: regs.filter(r => r.event_id === e.id && r.status !== 'cancelled').length }));
