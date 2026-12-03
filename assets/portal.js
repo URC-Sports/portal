@@ -98,7 +98,7 @@
     mo_side: { name: 'Øktside', lede: 'Delbar side for bedriften og laget', chip: 'I bruk',
       desc: 'Etter økta får bedriften eller laget en side de kan dele: Logoene til partner og bedrift, lagbilde, ambassadøren som ledet økta, intern resultatliste og lenker til alle. Klar for sosiale medier og QR-kode.' }
   };
-  const ROLE_LABEL = { admin: 'URC-admin', arrangor: 'Arrangør', partner: 'Partner' };
+  const ROLE_LABEL = { admin: 'URC-admin', arrangor: 'Arrangør', partner: 'Partner', tidtaker: 'Tidtaker' };
   const STATUS_LABEL = { planlegging: 'Planlegging', bekreftet: 'Bekreftet', gjennomfort: 'Gjennomført', arkivert: 'Arkivert' };
   const PAST = ['gjennomfort', 'arkivert'];
   const isPast = e => PAST.includes(e.status);
@@ -583,6 +583,15 @@
     async lockState(evId) {
       if (DEMO) return { past: false, locked: false };
       return must(await sb.rpc('event_lock_state', { p_event: evId })) || { past: false, locked: false };
+    },
+    // Generisk RPC (brukt av tidtakingen)
+    async rpc(fn, args) {
+      if (DEMO) throw new Error('Ikke tilgjengelig i demomodus');
+      return must(await sb.rpc(fn, args || {}));
+    },
+    async myTimingEvents() {
+      if (DEMO) return [];
+      return must(await sb.rpc('my_timing_events')) || [];
     },
     async unlockEvent(evId, minutes) {
       if (DEMO) return null;

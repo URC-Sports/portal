@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Tidtaking · URC Arrangementsportal</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1626">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="assets/portal.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/mo-icons.js"></script>
+<style>
+/* ===== Tidtaking: Mobil først, store trykkflater, flere telefoner samtidig ===== */
+body{-webkit-tap-highlight-color:transparent}
+.tt{max-width:680px;margin:0 auto;padding:14px var(--gut) 110px}
+.tt-top{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.tt-top .back{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap}
+.tt-top .back:hover{color:var(--fg)}
+.tt-top .sp{flex:1}
+.live{font:600 12px var(--f-body);padding:4px 10px;border-radius:99px;white-space:nowrap;border:1px solid var(--line-2);color:var(--muted)}
+.live.on{color:var(--good);border-color:rgba(95,211,154,.4)}
+.live.off{color:var(--bad);border-color:rgba(255,90,95,.45)}
+.live.wait{color:var(--gold);border-color:rgba(245,166,35,.45)}
+.evh .eyebrow{margin-bottom:6px}
+.evh h1{font-size:clamp(30px,8vw,46px)}
+.evh .meta{color:var(--muted);margin-top:6px;font-size:15px}
+.lockbar{margin:14px 0 0;padding:14px 16px;border:1px solid #5b4a2a;background:rgba(245,166,35,.07);border-radius:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lockbar b{display:block;font:700 16px var(--f-display);text-transform:uppercase;letter-spacing:.05em}
+.lockbar span{color:var(--muted);font-size:14px}
+.sect{font:600 13px var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:22px 2px 10px}
+
+.cta{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;color:var(--fg);cursor:pointer;font:inherit}
+.cta:active{transform:scale(.99)}
+.cta:hover{border-color:var(--line-2)}
+.cta .ic{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--panel-2)}
+.cta .ic svg{width:100%;height:100%}
+.cta .ic.chk{color:var(--sage);font-size:24px;font-weight:700}
+.cta .lb{flex:1;min-width:0}
+.cta .lb b{display:block;font:700 22px/1.05 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.cta .lb span{display:block;color:var(--muted);font-size:13.5px;margin-top:3px}
+.cta .cnt{font:700 16px var(--f-mono);color:var(--sage);background:rgba(168,197,160,.12);border-radius:99px;padding:4px 12px;min-width:44px;text-align:center}
+.cta .run{color:var(--gold);font:700 13px var(--f-mono);margin-top:3px;display:block}
+
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.bar h2{font-size:28px;flex:1;min-width:0}
+.bk{appearance:none;background:var(--panel);border:1px solid var(--line-2);color:var(--fg);border-radius:10px;padding:9px 13px;font:600 15px var(--f-body);cursor:pointer}
+.search{min-height:48px;font-size:16px!important;border-radius:11px!important}
+.sub2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 2px 12px;color:var(--muted);font-size:14px}
+
+.chkrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;min-height:60px;color:var(--fg);cursor:pointer;font:inherit}
+.chkrow .box{width:30px;height:30px;flex:0 0 30px;border:2px solid var(--line-2);border-radius:8px;display:grid;place-items:center;font-size:18px;color:#0b1626;font-weight:700}
+.chkrow .nm{flex:1;min-width:0;line-height:1.2}
+.chkrow .nm b{font-weight:600;font-size:16px}
+.chkrow .nm small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.nick{color:var(--sage);font-style:italic;font-weight:500}
+.chkrow .nr{font:700 18px var(--f-mono);color:var(--sage);min-width:34px;text-align:right}
+.chkrow.on{border-color:#3c5a49;background:rgba(168,197,160,.1)}
+.chkrow.on .box{background:var(--sage);border-color:var(--sage)}
+
+.addp{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.addp h3{font-size:20px;margin-bottom:4px}
+.addp .hint{color:var(--muted);font-size:13.5px;margin-bottom:10px}
+.pool{max-height:280px;overflow:auto;margin:10px -4px 0;padding:0 4px}
+.poolrow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.poolrow .nm{flex:1;min-width:0}
+.poolrow small{color:var(--muted);font-size:12.5px}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+.seg button{appearance:none;background:none;border:0;color:var(--muted);padding:10px 16px;font:600 15px var(--f-body);cursor:pointer}
+.seg button.on{background:var(--sage);color:#0b1626}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.frm .full{grid-column:1/-1}
+@media (max-width:420px){.frm{grid-template-columns:1fr}}
+
+.clock{background:var(--bg-2);border:1px solid var(--line-2);border-radius:16px;padding:16px;margin:0 0 14px;text-align:center}
+.clock .lb{font:600 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.clock .clk{font:700 clamp(46px,14vw,64px)/1 var(--f-mono);letter-spacing:.5px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.clock .clk.idle{color:var(--dim)}
+.go{width:100%;min-height:62px;border-radius:12px;background:var(--good);border:0;color:#0b1626;font:700 24px var(--f-display);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.go:active{filter:brightness(.92)}
+.crow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.crow .btn{font-size:13px;padding:8px 12px}
+.adjust{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+.adjust input{max-width:150px;text-align:center;font-family:var(--f-mono)}
+.heats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.heats button{appearance:none;background:none;border:1px solid var(--line-2);color:var(--muted);border-radius:99px;padding:8px 14px;font:600 14px var(--f-body);cursor:pointer}
+.heats button.on{border-color:var(--sage);color:var(--fg);background:rgba(168,197,160,.12)}
+
+.queue{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px dashed rgba(245,166,35,.55);border-radius:12px;background:rgba(245,166,35,.06)}
+.queue .ql{color:var(--gold);font-size:13.5px;font-weight:600;flex:1 1 100%}
+.queue .q{display:inline-flex;align-items:center;gap:6px;font:700 15px var(--f-mono);color:var(--fg);background:var(--panel-2);border:1px solid var(--line-2);border-radius:99px;padding:5px 6px 5px 12px}
+.queue .q:first-of-type{border-color:var(--gold)}
+.queue .q button{appearance:none;background:none;border:0;color:var(--muted);font-size:15px;cursor:pointer;padding:0 4px}
+.finish{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom));background:rgba(8,18,33,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.finish .in{max-width:680px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.finish button.fb{flex:1;min-height:58px;border-radius:12px;border:0;background:var(--gold);color:#0b1626;font:700 22px var(--f-display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.finish button.fb:active{filter:brightness(.9)}
+.finish .hint{color:var(--muted);font-size:12.5px;max-width:42%}
+
+.row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:8px 8px 8px 8px;min-height:62px}
+.row .num{font:700 20px var(--f-mono);background:rgba(168,197,160,.12);color:var(--sage);border-radius:9px;min-width:46px;height:42px;display:grid;place-items:center;flex:0 0 46px}
+.row .nm{flex:1;min-width:0;line-height:1.15}
+.row .nm b{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.row .nm small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.row .nm small.warn{color:var(--gold)}
+.row .tin{width:104px;flex:0 0 104px;min-height:46px;text-align:center;font:700 17px var(--f-mono);padding:6px;border-radius:10px}
+.row .st{flex:0 0 50px;width:50px;height:46px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--fg);font-size:22px;cursor:pointer;display:grid;place-items:center}
+.row .st:disabled{opacity:.3;cursor:not-allowed}
+.row .st.q{border-color:var(--gold);color:var(--gold)}
+.row.done{border-color:#3c5a49;background:rgba(168,197,160,.08)}
+.row.done .tin{border-color:#3c5a49;color:var(--sage)}
+.row.dnf .tin{color:var(--bad)}
+.row.pend .tin{border-style:dashed}
+.hintbox{color:var(--muted);font-size:14.5px;text-align:center;padding:26px 12px;background:var(--panel);border:1px dashed var(--line-2);border-radius:12px}
+.help{color:var(--dim);font-size:13px;margin:14px 4px 0;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--line-2);color:var(--fg);padding:11px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;max-width:88vw;text-align:center;pointer-events:none}
+#toast.show{opacity:1}
+#toast.err{border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<main><div class="tt" id="app"></div></main>
+<div class="finish" id="finish" hidden><div class="in"><button class="fb" id="finBtn">⏱ Mål</button><span class="hint">Trykk når en løper går i mål. Gi tiden til løperen etterpå.</span></div></div>
+<div id="toast"></div>
+<script>
+(async function () {
+  const P = window.Portal, esc = P.esc, $ = s => document.querySelector(s), app = $('#app');
+  const qs = new URLSearchParams(location.search);
+  const SLUG = (qs.get('e') || '').trim().toLowerCase();
+  const NAME = { gate: 'Gate', sprint: 'Sprint', teknisk: 'Teknisk', vertikal: 'Vertikal', utfor: 'Utfor' };
+  const ICON = window.MO_ICONS || {};
+  const OPS_KEY = 'tt-ops:' + SLUG, Q_KEY = 'tt-q:' + SLUG;
+
+  // ---------- Hjelpere ----------
+  const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+               set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const fullName = r => [r.first, r.last].filter(Boolean).join(' ');
+  const nameHtml = r => esc(fullName(r)) + (r.nick ? ` <span class="nick">«${esc(r.nick)}»</span>` : '');
+  // m:ss,cc (hundredeler), tid i millisekunder
+  function fmt(ms) {
+    if (ms == null) return '';
+    const cs = Math.max(0, Math.round(ms / 10)), h = Math.floor(cs / 360000), m = Math.floor(cs / 6000) % 60, s = Math.floor(cs / 100) % 60, r = cs % 100;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0') + ',' + String(r).padStart(2, '0');
+  }
+  function clockTxt(ms) {
+    const cs = Math.max(0, Math.floor(ms / 10)), h = Math.floor(cs / 360000), m = Math.floor(cs / 6000) % 60, s = Math.floor(cs / 100) % 60, r = cs % 100;
+    return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(r).padStart(2, '0');
+  }
+  // «5:23», «5:23,4», «18,45» (sekunder), «1:02:03», «dnf»
+  function parseTime(v) {
+    v = String(v || '').trim().toLowerCase();
+    if (!v) return { ms: null, st: 'ok' };
+    if (v === 'dnf' || v === 'brutt') return { ms: null, st: 'dnf' };
+    if (v === 'dq' || v === 'dsq') return { ms: null, st: 'dq' };
+    v = v.replace(',', '.');
+    const parts = v.split(':');
+    if (parts.length > 3 || parts.some(x => x.trim() === '' || isNaN(Number(x)))) return null;
+    const sec = parts.reduce((a, b) => a * 60 + Number(b), 0);
+    if (!(sec > 0) || sec >= 86400) return null;
+    return { ms: Math.round(sec * 1000), st: 'ok' };
+  }
+  let toastT;
+  function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, err ? 4200 : 2200); }
+  const isNet = e => !e || !e.code;   // nettverksfeil har ingen Postgres-kode
+
+  // ---------- Tilstand ----------
+  let D = null;                 // siste svar fra timing_open, med ventende endringer lagt over
+  let SRV = null;               // rått serversvar
+  let ops = ls.get(OPS_KEY, []); // ventende endringer (overlever at nettet faller ut og at siden lastes på nytt)
+  let queue = ls.get(Q_KEY, {}); // måltider som venter på løper, per etappe og pulje (bare på denne telefonen)
+  let skew = 0, bestRtt = Infinity, online = true, view = 'home', cur = null, heat = null, pool = null, addOpen = false;
+  let clockT = null;
+  const srvNow = () => Date.now() + skew;
+  const qKey = () => cur + ':' + (heat || '');
+
+  // ---------- Data ----------
+  async function load(first) {
+    const t0 = Date.now();
+    let res;
+    try { res = await P.api.rpc('timing_open', { p_slug: SLUG }); }
+    catch (e) { if (first) throw e; if (isNet(e)) setOnline(false); return; }
+    const t1 = Date.now(), rtt = t1 - t0;
+    // Klokka: Bruk målingen med kortest rundtur, den er mest presis
+    if (rtt <= bestRtt * 1.5 || first) { if (rtt < bestRtt) bestRtt = rtt; skew = Date.parse(res.now) - (t0 + t1) / 2; }
+    setOnline(true);
+    SRV = res; merge();
+    if (!first) rerender();
+  }
+  function merge() {
+    D = JSON.parse(JSON.stringify(SRV));
+    ops.forEach(applyOp);
+  }
+  function reg(id) { return D.regs.find(r => r.id === id); }
+  function applyOp(op) {
+    if (op.t === 'in') { const r = reg(op.reg); if (r) { r.in = op.on; r._pend = true; } }
+    if (op.t === 'set') {
+      const r = reg(op.reg); if (!r) return;
+      if (op.ms == null && op.st === 'ok') delete r.times[op.stage];
+      else r.times[op.stage] = { ms: op.ms, st: op.st, src: 'manual' };
+      r.in = true; r._pend = true; r._pst = (r._pst || {}); r._pst[op.stage] = true;
+    }
+    if (op.t === 'start') {
+      D.starts = D.starts.filter(s => !(s.stage === op.stage && (s.heat || null) === (op.heat || null)));
+      if (op.at) D.starts.push({ stage: op.stage, heat: op.heat || null, at: op.at });
+    }
+  }
+  function push(op) {
+    // Siste endring for samme felt erstatter tidligere ventende
+    ops = ops.filter(o => !(o.t === op.t && o.reg === op.reg && o.stage === op.stage && (o.heat || null) === (op.heat || null)));
+    ops.push(op); ls.set(OPS_KEY, ops);
+    merge(); rerender(); flush();
+  }
+  let flushing = false;
+  async function flush() {
+    if (flushing || !ops.length) { setOnline(online); return; }
+    flushing = true;
+    try {
+      while (ops.length) {
+        const op = ops[0];
+        try {
+          if (op.t === 'in') await P.api.rpc('timing_checkin', { p_reg: op.reg, p_on: op.on });
+          if (op.t === 'set') await P.api.rpc('timing_set', { p_reg: op.reg, p_stage: op.stage, p_ms: op.ms, p_status: op.st });
+          if (op.t === 'start') await P.api.rpc('timing_start', { p_event: D.event.id, p_stage: op.stage, p_heat: op.heat || null, p_at: op.at });
+        } catch (e) {
+          if (isNet(e)) { setOnline(false); break; }
+          console.error(e); toast('Ble ikke lagret: ' + (e.message || e), true);
+        }
+        ops.shift(); ls.set(OPS_KEY, ops);
+      }
+    } finally { flushing = false; }
+    await load().catch(() => {});
+    setOnline(online);
+  }
+  function setOnline(on) {
+    online = on;
+    const p = $('#live'); if (!p) return;
+    if (!on) { p.className = 'live off'; p.textContent = ops.length ? `Frakoblet, ${ops.length} venter` : 'Frakoblet'; }
+    else if (ops.length) { p.className = 'live wait'; p.textContent = `Lagrer ${ops.length} …`; }
+    else { p.className = 'live on'; p.textContent = '● Live'; }
+  }
+
+  // ---------- Utledet ----------
+  const present = () => D.regs.filter(r => r.in);
+  const inHeat = r => !heat || r.heat === heat;
+  function startOf(stage, h) { const s = D.starts.find(x => x.stage === stage && (x.heat || null) === (h || null)); return s ? Date.parse(s.at) : null; }
+  const doneCount = st => present().filter(r => r.times[st]).length;
+  const canEdit = () => !D.locked;
+
+  // ---------- Visning ----------
+  function render() {
+    clearInterval(clockT); clockT = null;
+    $('#finish').hidden = true;
+    const ev = D.event, s = ev.series;
+    const when = ev.starts_at ? P.fmtDate(ev.event_date) + ', kl. ' + new Date(ev.starts_at).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : P.fmtDate(ev.event_date);
+    const head = `<div class="tt-top"><a class="back" href="${P.page('arrangementer')}">← Mine arrangementer</a><span class="sp"></span><span class="live" id="live"></span></div>`;
+    const lock = D.locked ? `<div class="lockbar"><div><b>Låst</b><span>Økta er gjennomført og låst. ${D.admin ? 'Lås opp for å rette tider.' : 'URC kan låse opp for retting.'}</span></div>${D.admin ? '<button class="btn sm" id="unlock">Lås opp i 2 timer</button>' : ''}</div>` : '';
+    if (view === 'home') {
+      app.innerHTML = head + `<div class="evh"><div class="eyebrow">Tidtaking${s ? ', ' + esc(s.name) : ''}</div><h1>${esc(s ? when : ev.name)}</h1>
+        <div class="meta">${esc(s ? (ev.venue || '') : [ev.venue, when].filter(Boolean).join(', '))}</div></div>${lock}
+        <div class="sect">Før start</div>
+        <button class="cta" data-go="check"><span class="ic chk">✓</span><span class="lb"><b>Til stede i dag</b><span>Huk av hvem som er med, og legg til løpere som ikke har meldt seg på</span></span><span class="cnt" id="cntIn">${present().length}</span></button>
+        <div class="sect">Etapper</div>
+        <div id="stageList">${stageCards()}</div>
+        <p class="help">Flere kan ta tiden samtidig fra hver sin telefon. Alt lagres med en gang og vises live i Mesterøkta-appen. Faller nettet ut, lagres endringene på telefonen og sendes når nettet er tilbake.</p>`;
+      app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.st));
+      tickHome();
+    }
+    if (view === 'check') {
+      app.innerHTML = head + `<div class="bar"><button class="bk" id="bk">‹ Tilbake</button><h2>Til stede i dag</h2></div>${lock}
+        <input class="search" id="q" placeholder="Søk på navn eller startnummer" autocomplete="off">
+        <div class="sub2"><span id="inLine"></span><span>${D.regs.length} påmeldt</span></div>
+        <div id="chkList"></div>
+        <div class="addp" id="addp">${addPanel()}</div>`;
+      $('#bk').onclick = () => go('home');
+      $('#q').oninput = renderCheck;
+      bindAdd();
+      renderCheck();
+    }
+    if (view === 'stage') {
+      const heats = D.heats || [];
+      app.innerHTML = head + `<div class="bar"><button class="bk" id="bk">‹ Tilbake</button><h2>${NAME[cur]}</h2></div>${lock}
+        ${heats.length ? `<div class="heats" id="heats"><button data-h="" class="${!heat ? 'on' : ''}">Alle</button>${heats.map(h => `<button data-h="${h.id}" class="${heat === h.id ? 'on' : ''}">${esc(h.name)}</button>`).join('')}</div>` : ''}
+        <div class="clock" id="clock"></div>
+        <div id="queue"></div>
+        <div id="rows"></div>
+        <p class="help">⏱ stempler tiden siden start. Ligger det tider i målkøen, får løperen den eldste. Du kan også skrive tiden selv, for eksempel 5:23 eller 18,4 (sekunder), eller DNF.</p>`;
+      $('#bk').onclick = () => go('home');
+      if ($('#heats')) $('#heats').onclick = e => { const b = e.target.closest('button'); if (!b) return; heat = b.dataset.h || null; render(); };
+      $('#finish').hidden = !startOf(cur, heat) || !canEdit();
+      renderClock(); renderQueue(); renderRows();
+    }
+    if ($('#unlock')) $('#unlock').onclick = async () => {
+      try { await P.api.unlockEvent(D.event.id, 120); toast('Låst opp i 2 timer'); await load(); render(); } catch (e) { toast(e.message || e, true); }
+    };
+    setOnline(online);
+  }
+  function rerender() {
+    // Oppdater uten å ødelegge feltet man skriver i
+    const a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && a.closest('#rows')) { renderQueue(); updateRowsSoft(); return; }
+    if (view === 'home') { $('#stageList').innerHTML = stageCards(); app.querySelectorAll('#stageList [data-go]').forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.st)); $('#cntIn').textContent = present().length; }
+    if (view === 'check') renderCheck();
+    if (view === 'stage') { if (!(a && a.closest('#clock'))) renderClock(); renderQueue(); renderRows(); $('#finish').hidden = !startOf(cur, heat) || !canEdit(); }
+  }
+  function go(v, st) { view = v; if (st) cur = st; if (v !== 'stage') heat = null; addOpen = false; render(); window.scrollTo(0, 0); }
+
+  function stageCards() {
+    const n = present().length;
+    return D.stages.map(st => {
+      const running = D.starts.some(s => s.stage === st);
+      return `<button class="cta" data-go="stage" data-st="${st}"><span class="ic">${ICON[st] || ''}</span>
+        <span class="lb"><b>${NAME[st]}</b><span>${doneCount(st)} av ${n} har tid</span>${running ? `<span class="run" data-run="${st}"></span>` : ''}</span>
+        <span class="cnt">${doneCount(st)}</span></button>`;
+    }).join('');
+  }
+  function tickHome() {
+    const upd = () => app.querySelectorAll('[data-run]').forEach(el => { const t = startOf(el.dataset.run, null) || Math.max(...D.starts.filter(s => s.stage === el.dataset.run).map(s => Date.parse(s.at))); el.textContent = 'Startet, ' + clockTxt(srvNow() - t); });
+    upd(); clockT = setInterval(upd, 250);
+  }
+
+  // ---------- Til stede ----------
+  function renderCheck() {
+    const q = ($('#q') && $('#q').value || '').toLowerCase().trim();
+    let list = D.regs.slice();
+    if (q) list = list.filter(r => (fullName(r) + ' ' + (r.nick || '') + ' ' + (r.bib || '')).toLowerCase().includes(q));
+    list.sort((a, b) => (b.in - a.in) || ((a.bib || 9999) - (b.bib || 9999)) || fullName(a).localeCompare(fullName(b), 'nb'));
+    $('#inLine').textContent = present().length + ' til stede';
+    $('#chkList').innerHTML = list.length ? list.map(r => `<button class="chkrow ${r.in ? 'on' : ''}" data-r="${r.id}"${canEdit() ? '' : ' disabled'}>
+        <span class="box">${r.in ? '✓' : ''}</span><span class="nm"><b>${nameHtml(r)}</b><small>${r.gender === 'K' ? 'Kvinne' : 'Mann'}${r.status === 'pending_payment' ? ', ikke betalt' : ''}${r._pend ? ', lagrer …' : ''}</small></span>
+        <span class="nr">${r.in && r.bib ? r.bib : ''}</span></button>`).join('')
+      : `<div class="hintbox">${q ? 'Ingen traff søket. Legg til løperen under.' : 'Ingen er påmeldt ennå. Legg til løpere under.'}</div>`;
+    $('#chkList').onclick = e => { const b = e.target.closest('[data-r]'); if (!b || !canEdit()) return; const r = reg(b.dataset.r); push({ t: 'in', reg: r.id, on: !r.in }); };
+  }
+  function addPanel() {
+    if (!canEdit()) return '<h3>Legg til løper</h3><p class="hint">Økta er låst.</p>';
+    if (!addOpen) return `<h3>Legg til løper</h3><p class="hint">For løpere som ikke har meldt seg på. De blir påmeldt økta og huket av som til stede.</p><button class="btn" id="addOpen">+ Legg til løper</button>`;
+    return `<h3>Legg til løper</h3>
+      ${D.event.series ? `<p class="hint">Velg blant dem som har vært med i ${esc(D.event.series.name)} før, eller lag en ny løper.</p>
+        <input id="pq" placeholder="Søk blant tidligere deltakere" autocomplete="off"><div class="pool" id="pool"><p class="hint" style="padding:10px 0">Henter …</p></div>` : ''}
+      <div class="sect" style="margin-top:16px">Ny løper</div>
+      <div class="frm"><label class="field">Fornavn<input id="wF" autocomplete="off"></label><label class="field">Etternavn<input id="wL" autocomplete="off"></label>
+        <div class="field">Kjønn<div class="seg" id="wG"><button type="button" data-g="M">Mann</button><button type="button" data-g="K">Kvinne</button></div></div>
+        <label class="field">Kallenavn (valgfritt)<input id="wN" autocomplete="off"></label>
+        <label class="field full">E-post (valgfritt, gir tilgang til Min side)<input id="wE" type="email" inputmode="email" autocomplete="off"></label></div>
+      <div style="display:flex;gap:10px;margin-top:12px"><button class="btn primary" id="wGo">Legg til og huk av</button><button class="btn" id="addClose">Lukk</button></div>`;
+  }
+  function bindAdd() {
+    if ($('#addOpen')) $('#addOpen').onclick = () => { addOpen = true; $('#addp').innerHTML = addPanel(); bindAdd(); loadPool(); };
+    if ($('#addClose')) $('#addClose').onclick = () => { addOpen = false; $('#addp').innerHTML = addPanel(); bindAdd(); };
+    if ($('#pq')) $('#pq').oninput = renderPool;
+    let g = null;
+    if ($('#wG')) $('#wG').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $('#wG').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+    if ($('#wGo')) $('#wGo').onclick = async () => {
+      const f = $('#wF').value.trim(), l = $('#wL').value.trim();
+      if (!f || !l) return toast('Skriv fornavn og etternavn', true);
+      if (!g) return toast('Velg kjønn', true);
+      $('#wGo').disabled = true;
+      try {
+        await P.api.rpc('timing_walkin', { p_event: D.event.id, p_first_name: f, p_last_name: l, p_gender: g, p_email: $('#wE').value.trim() || null, p_nickname: $('#wN').value.trim() || null });
+        toast(f + ' er lagt til og til stede'); ['#wF', '#wL', '#wE', '#wN'].forEach(s => { $(s).value = ''; }); g = null; $('#wG').querySelectorAll('button').forEach(x => x.classList.remove('on'));
+        await load(); renderCheck(); pool = null; loadPool();
+      } catch (e) { toast(isNet(e) ? 'Krever nett. Prøv igjen når nettet er tilbake.' : (e.message || e), true); }
+      $('#wGo').disabled = false;
+    };
+  }
+  async function loadPool() {
+    if (!D.event.series || !$('#pool')) return;
+    try { pool = await P.api.rpc('timing_pool', { p_event: D.event.id }); } catch (e) { pool = []; }
+    renderPool();
+  }
+  function renderPool() {
+    const el = $('#pool'); if (!el || !pool) return;
+    const q = ($('#pq').value || '').toLowerCase().trim();
+    const list = pool.filter(r => !q || fullName(r).toLowerCase().includes(q)).slice(0, 60);
+    el.innerHTML = list.length ? list.map(r => `<div class="poolrow"><span class="nm"><b>${esc(fullName(r))}</b><br><small>${r.gender === 'K' ? 'Kvinne' : 'Mann'}, ${r.n} ${r.n === 1 ? 'økt' : 'økter'} før</small></span><button class="btn sm" data-add="${r.id}">Legg til</button></div>`).join('')
+      : `<p class="hint" style="padding:10px 0">${pool.length ? 'Ingen traff søket.' : 'Ingen andre i serien ennå.'}</p>`;
+    el.onclick = async e => {
+      const b = e.target.closest('[data-add]'); if (!b) return; b.disabled = true;
+      try { await P.api.rpc('timing_add', { p_event: D.event.id, p_runner: b.dataset.add }); pool = pool.filter(x => x.id !== b.dataset.add); renderPool(); await load(); renderCheck(); toast('Lagt til og til stede'); }
+      catch (err) { b.disabled = false; toast(isNet(err) ? 'Krever nett. Prøv igjen når nettet er tilbake.' : (err.message || err), true); }
+    };
+  }
+
+  // ---------- Etappe ----------
+  function renderClock() {
+    const el = $('#clock'); if (!el) return;
+    const st = startOf(cur, heat), n = present().filter(inHeat).length;
+    const hName = heat ? (D.heats.find(h => h.id === heat) || {}).name : '';
+    if (D.heats.length && !heat && !st) {
+      el.innerHTML = `<div class="lb">${NAME[cur]}, ${n} løpere</div><div class="clk idle">--:--,--</div><p class="muted" style="font-size:14px">Velg en pulje for å starte. Hver pulje har sin egen start.</p>`;
+      return;
+    }
+    if (st) {
+      el.innerHTML = `<div class="lb">${NAME[cur]}${hName ? ', ' + esc(hName) : ''}, ${n} løpere</div><div class="clk" id="clk">${clockTxt(srvNow() - st)}</div>
+        ${canEdit() ? `<div class="crow"><button class="btn sm" id="adjB">Juster starttid</button><button class="btn sm danger" id="rst">Nullstill start</button></div>
+        <div class="adjust" id="adj" hidden><input id="adjI" value="${new Date(st).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}" inputmode="numeric"><button class="btn sm primary" id="adjGo">Lagre</button></div>` : ''}`;
+      if (!clockT) clockT = setInterval(() => { const c = $('#clk'), s2 = startOf(cur, heat); if (c && s2) c.textContent = clockTxt(srvNow() - s2); }, 47);
+    } else {
+      clearInterval(clockT); clockT = null;
+      el.innerHTML = `<div class="lb">${NAME[cur]}${hName ? ', ' + esc(hName) : ''}, ${n} løpere</div><div class="clk idle">00:00,00</div>
+        ${canEdit() ? `<button class="go" id="goB">▶ Start ${NAME[cur]}</button><div class="crow" style="margin-top:10px"><button class="btn sm" id="adjB">Startet allerede? Sett starttid</button></div>
+        <div class="adjust" id="adj" hidden><input id="adjI" placeholder="tt:mm:ss" inputmode="numeric"><button class="btn sm primary" id="adjGo">Lagre</button></div>` : '<p class="muted">Ikke startet.</p>'}
+        ${!n ? '<p class="muted" style="margin-top:10px;font-size:14px">Ingen er huket av som til stede. Du kan likevel skrive inn tider, da blir løperen huket av.</p>' : ''}`;
+    }
+    if ($('#goB')) $('#goB').onclick = () => push({ t: 'start', stage: cur, heat, at: new Date(srvNow()).toISOString() });
+    if ($('#rst')) $('#rst').onclick = () => { if (confirm('Nullstille starten for ' + NAME[cur] + '? Registrerte tider beholdes.')) push({ t: 'start', stage: cur, heat, at: null }); };
+    if ($('#adjB')) $('#adjB').onclick = () => { $('#adj').hidden = !$('#adj').hidden; if (!$('#adj').hidden) $('#adjI').focus(); };
+    if ($('#adjGo')) $('#adjGo').onclick = () => {
+      const m = ($('#adjI').value || '').trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+      if (!m) return toast('Skriv klokkeslettet som tt:mm:ss, for eksempel 18:05:30', true);
+      const d = new Date(srvNow()); d.setHours(+m[1], +m[2], +(m[3] || 0), 0);
+      if (d.getTime() > srvNow() + 30000) return toast('Starttiden kan ikke være fram i tid', true);
+      push({ t: 'start', stage: cur, heat, at: d.toISOString() });
+    };
+  }
+  function queueList() { return queue[qKey()] || []; }
+  function saveQueue(list) { queue[qKey()] = list; ls.set(Q_KEY, queue); }
+  function renderQueue() {
+    const el = $('#queue'); if (!el) return;
+    const list = queueList(), st = startOf(cur, heat);
+    el.innerHTML = list.length ? `<div class="queue"><span class="ql">Målkø: ${list.length} ${list.length === 1 ? 'tid venter' : 'tider venter'} på løper. Trykk ⏱ på løperen som kom i mål, i rekkefølge.</span>
+      ${list.map((t, i) => `<span class="q">${st ? fmt(t - st) : '?'}<button data-qx="${i}" title="Fjern">✕</button></span>`).join('')}</div>` : '';
+    el.onclick = e => { const b = e.target.closest('[data-qx]'); if (!b) return; const l = queueList(); l.splice(+b.dataset.qx, 1); saveQueue(l); renderQueue(); renderRows(); };
+  }
+  $('#finBtn').onclick = () => {
+    if (!startOf(cur, heat)) return;
+    const l = queueList(); l.push(srvNow()); saveQueue(l);
+    if (navigator.vibrate) navigator.vibrate(30);
+    renderQueue(); renderRows();
+  };
+  function rowsList() {
+    const list = D.regs.filter(r => inHeat(r) && (r.in || r.times[cur]));
+    return list.sort((a, b) => ((a.bib || 9999) - (b.bib || 9999)) || fullName(a).localeCompare(fullName(b), 'nb'));
+  }
+  function rowHtml(r) {
+    const t = r.times[cur], st = startOf(cur, r.heat || heat), q = queueList().length;
+    const val = t ? (t.st === 'ok' ? fmt(t.ms) : t.st.toUpperCase()) : '';
+    const sub = [r.gender === 'K' ? 'K' : 'M', t && t.src === 'self' ? 'Egen tid, ikke fra tidtaker' : '', t && t.void ? 'Annullert' : '', r._pst && r._pst[cur] ? 'lagrer …' : ''].filter(Boolean).join(', ');
+    return `<div class="row ${t ? (t.st === 'ok' ? 'done' : 'dnf') : ''} ${r._pst && r._pst[cur] ? 'pend' : ''}" data-r="${r.id}">
+      <span class="num">${r.bib || '–'}</span><span class="nm"><b>${nameHtml(r)}</b><small class="${t && t.src === 'self' ? 'warn' : ''}">${sub}</small></span>
+      <input class="tin" value="${esc(val)}" placeholder="m:ss" inputmode="decimal" autocomplete="off" data-t="${r.id}"${canEdit() ? '' : ' disabled'}>
+      <button class="st ${q ? 'q' : ''}" data-s="${r.id}" title="${q ? 'Gi eldste tid i målkøen' : 'Stemple tiden nå'}"${st && canEdit() ? '' : ' disabled'}>⏱</button></div>`;
+  }
+  function renderRows() {
+    const el = $('#rows'); if (!el) return;
+    const list = rowsList();
+    el.innerHTML = list.length ? list.map(rowHtml).join('') : `<div class="hintbox">Ingen er huket av som til stede${heat ? ' i denne puljen' : ''}. <a href="#" id="toChk">Gå til «Til stede i dag»</a>.</div>`;
+    if ($('#toChk')) $('#toChk').onclick = e => { e.preventDefault(); go('check'); };
+    el.onclick = e => {
+      const b = e.target.closest('[data-s]'); if (!b || b.disabled) return;
+      const r = reg(b.dataset.s), st = startOf(cur, r.heat || heat); if (!st) return;
+      const l = queueList(), fromQ = l.length > 0, at = fromQ ? l[0] : srvNow(), t = r.times[cur];
+      if (t && t.st === 'ok' && !confirm(fullName(r) + ' har allerede ' + fmt(t.ms) + '. Erstatte med ' + fmt(at - st) + '?')) return;
+      if (fromQ) { l.shift(); saveQueue(l); }
+      if (navigator.vibrate) navigator.vibrate(20);
+      push({ t: 'set', reg: r.id, stage: cur, ms: Math.max(1, Math.round(at - st)), st: 'ok' });
+      renderQueue();
+    };
+    el.onchange = e => {
+      const i = e.target.closest('[data-t]'); if (!i) return;
+      const r = reg(i.dataset.t), p = parseTime(i.value);
+      if (!p) { toast('Ugyldig tid. Skriv for eksempel 5:23, 18,4 eller DNF.', true); i.value = r.times[cur] ? (r.times[cur].st === 'ok' ? fmt(r.times[cur].ms) : r.times[cur].st.toUpperCase()) : ''; return; }
+      const t = r.times[cur];
+      if (!t && p.ms == null && p.st === 'ok') return;
+      if (t && t.ms === p.ms && t.st === p.st) return;
+      push({ t: 'set', reg: r.id, stage: cur, ms: p.ms, st: p.st });
+    };
+    el.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('[data-t]')) e.target.blur(); };
+  }
+  function updateRowsSoft() {
+    // Oppdater radene unntatt den man skriver i
+    const a = document.activeElement;
+    rowsList().forEach(r => { const row = app.querySelector(`.row[data-r="${r.id}"]`); if (!row || row.contains(a)) return; const tmp = document.createElement('div'); tmp.innerHTML = rowHtml(r); row.replaceWith(tmp.firstElementChild); });
+  }
+  // ---------- Start (kalles nederst, når alle funksjonene er definert) ----------
+  async function boot() {
+  if (!SLUG) return P.message('Mangler økt', 'Åpne tidtakingen fra økta i portalen.', { href: P.page('arrangementer'), label: 'Til dine arrangementer' });
+  let user;
+  try { user = await P.requireUser(); } catch (e) { return; }
+  $('#demo').innerHTML = P.demoBanner();
+  try { await load(true); }
+  catch (e) {
+    console.error(e);
+    return P.message(e.code === '42501' ? 'Ingen tilgang' : 'Fant ikke økta', esc(e.message || e) + (e.code === '42501' ? '<br><br>Logget inn som ' + esc(user.email) + '. Tidtakingen er for URC, arrangører, tidtakere og ambassadøren som leder økta.' : ''),
+      { href: P.page('arrangementer'), label: 'Til dine arrangementer' });
+  }
+  document.title = 'Tidtaking · ' + D.event.name;
+  P.ready();
+  render();
+  flush();
+  setInterval(() => { if (document.visibilityState === 'visible') load().catch(() => {}); }, 3000);
+  setInterval(flush, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { load().catch(() => {}); flush(); } });
+  window.addEventListener('online', () => { flush(); load().catch(() => {}); });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

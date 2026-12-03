@@ -130,7 +130,7 @@
           ${h4('Lenker')}
           <div class="form-row">${LINKS.map(([k, t, ph]) => `<label class="field">${t}<input data-l="${k}" value="${esc(links[k] || '')}" placeholder="${ph}"></label>`).join('')}</div>
           ${h4('Løperprofil')}
-          <p class="hint" style="margin-bottom:8px">Kobles når ambassadøren også løper, for eksempel i Løpernes Mester. Resultatene følger da løperprofilen.</p>
+          <p class="hint" style="margin-bottom:8px">Kobles når ambassadøren også løper, for eksempel i Løpernes Mester. Resultatene følger da løperprofilen. Koblingen gir også tilgang til tidtakingen på øktene ambassadøren leder: Ambassadøren logger inn i portalen med e-posten til løperprofilen.</p>
           <div class="addrow"><input data-rq placeholder="Søk på navn" value=""><span data-rname class="hint" style="align-self:center">${runner ? 'Koblet til ' + esc(runner) : 'Ikke koblet'}</span>${a.runner_id ? '<button class="btn sm" data-unlink>Fjern kobling</button>' : ''}</div>
           <div data-rres></div>
           <div style="display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn primary sm" data-save>Lagre</button><span data-msg hidden></span>

@@ -132,6 +132,7 @@
     <div class="head" style="padding-bottom:8px">
       <div><div class="eyebrow" id="eyebrow">Arrangementer</div><h1 id="h1">Arrangementer</h1></div>
     </div>
+    <section id="ttBox" hidden style="margin:8px 0 26px"></section>
     <nav class="ptabs" id="tabs" hidden></nav>
 
     <!-- Løpernes Mester -->
@@ -193,7 +194,18 @@
     $('#who').textContent = user.email;
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
-    const all = events.filter(e => e.role);
+    const all = events.filter(e => e.role && e.role !== 'tidtaker');
+    // Tidtaking: Økter der du er tidtaker eller leder økta som ambassadør
+    const timing = admin ? [] : await P.api.myTimingEvents().catch(() => []);
+    if (timing.length) {
+      const tday = (() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })();
+      $('#ttBox').innerHTML = `<h2 style="margin-bottom:6px">Tidtaking</h2><p class="sub" style="color:var(--muted);margin-bottom:14px">Øktene du tar tiden på. Åpne økta på telefonen når den starter.</p>
+        <div class="evs">${timing.map(e => `<a class="card ev ${e.event_date === tday ? 'st-pagaende' : e.event_date > tday ? 'st-kommende' : 'st-historikk'}" href="${P.page('tidtaking')}?e=${encodeURIComponent(e.slug)}">
+          <div class="chips"><span class="chip sage">Tidtaking</span>${e.event_date === tday ? '<span class="chip plain">I dag</span>' : ''}${e.locked ? '<span class="chip plain">Låst</span>' : ''}</div>
+          <div><h2>${esc(e.name)}</h2><div class="meta">${esc(e.venue || '')}${e.starts_at ? ', kl. ' + new Date(e.starts_at).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : ''}</div></div>
+          <div class="bottom"><div class="per">${e.n}<small>påmeldt</small></div><span class="go">⏱ Åpne tidtakingen →</span></div></a>`).join('')}</div>`;
+      $('#ttBox').hidden = false;
+    }
     const isMo = e => e.series_id || e.kind === 'mesterokt' || e.kind === 'virtuell';
     const lmUp = all.filter(e => !isMo(e) && !P.isPast(e)), lmPast = all.filter(e => !isMo(e) && P.isPast(e));
     const moAll = all.filter(isMo);
@@ -206,6 +218,7 @@
     if (admin || moAll.length) tabs.push(['mo', 'Mesterøkta']);
     if (admin) tabs.push(['db', 'Relasjoner']);
     else if (partners.length) tabs.push(['db', partners.length > 1 ? 'Partnerprofiler' : 'Partnerprofil']);
+    if (!tabs.length && timing.length) { $('#h1').textContent = 'Tidtaking'; $('#ttBox h2').remove(); P.ready(); return; }
     if (!tabs.length) {
       $('#lmGroups').innerHTML = `<div class="card empty" style="grid-column:1/-1"><h2>Ingen arrangementer ennå</h2><p>Du er logget inn som ${esc(user.email)}, men er ikke lagt til i noen arrangementer. Ta kontakt med URC hvis du skal ha tilgang.</p></div>`;
       $('#tab-lm').hidden = false; P.ready(); return;

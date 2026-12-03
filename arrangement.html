@@ -142,6 +142,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
           <div class="chips" id="chips"></div>
           <h1 id="evName"></h1>
           <div class="meta" id="evMeta"></div>
+          <a class="btn primary" id="timingBtn" style="margin-top:14px" hidden>⏱ Tidtaking</a>
         </div>
         <div class="count" id="count"></div>
       </div>
@@ -171,7 +172,7 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
             <label class="field">E-post<input type="email" id="mEmail" placeholder="leder@klubb.no" required></label>
             <label class="field">Navn<input id="mName" placeholder="Fornavn Etternavn"></label>
             <label class="field">Organisasjon<input id="mOrg" placeholder="Klubb eller bedrift"></label>
-            <label class="field">Rolle<select id="mRole"><option value="arrangor">Arrangør</option><option value="partner">Partner</option></select></label>
+            <label class="field">Rolle<select id="mRole"><option value="arrangor">Arrangør</option><option value="partner">Partner</option><option value="tidtaker">Tidtaker</option></select></label>
             <button class="btn primary" type="submit">Legg til</button>
           </form>
           <div id="mMsg" class="flash" style="margin-top:12px" hidden></div>
@@ -312,7 +313,10 @@ a.t:hover{border-color:var(--sage);transform:translateY(-2px)}
     const slug = P.currentSlug();
     let ev = slug && await P.api.event(slug);
     if (!ev || !ev.role) return P.message('Ingen tilgang', 'Fant ikke arrangementet, eller du har ikke tilgang til det.', { href: P.page('arrangementer'), label: 'Til dine arrangementer' });
+    // Tidtakere har bare tilgang til tidtakingen
+    if (ev.role === 'tidtaker') { location.replace(P.page('tidtaking') + '?e=' + encodeURIComponent(ev.slug)); return; }
     const admin = ev.role === 'admin';
+    if (['admin', 'arrangor'].includes(ev.role)) { $('#timingBtn').href = P.page('tidtaking') + '?e=' + encodeURIComponent(ev.slug); $('#timingBtn').hidden = false; }
     document.title = ev.name + ' · URC Arrangementsportal';
 
     function renderHead() {

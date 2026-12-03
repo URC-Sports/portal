@@ -457,7 +457,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
         <tr><td class="d">${e.event_date ? P.fmtDate(e.event_date) : 'Hele perioden'}</td><td class="d">${hhmm(e.starts_at)}</td><td>${esc(e.venue || '')}</td>
           <td class="r num">${e.taken}${e.capacity ? ' / ' + e.capacity : ''}</td>
           <td>${P.isPast(e) ? `<span class="chip plain">${P.STATUS_LABEL[e.status]}</span>` : isOpen(e) ? '<span class="chip sage">Påmelding åpen</span>' : '<span class="chip gold">Påmelding stengt</span>'}${e.listed === false ? ' <span class="chip plain">Lukket</span>' : ''}${e.is_public ? '' : ' <span class="chip gold">Ikke offentlig</span>'}</td>
-          <td><div class="row-actions"><button class="btn sm" data-o="${e.id}">${open === e.id ? 'Lukk' : 'Oppsett'}</button><a class="btn sm" href="${P.href(e.slug)}">Deltakere og resultater →</a></div></td></tr>
+          <td><div class="row-actions"><button class="btn sm" data-o="${e.id}">${open === e.id ? 'Lukk' : 'Oppsett'}</button><a class="btn sm" href="${P.page('tidtaking')}?e=${encodeURIComponent(e.slug)}">⏱ Tidtaking</a><a class="btn sm" href="${P.href(e.slug)}">Deltakere og resultater →</a></div></td></tr>
         ${open === e.id ? `<tr class="ed"><td colspan="6" id="oEd"></td></tr>` : ''}`).join('') || '<tr><td colspan="6" class="empty">Ingen økter ennå. Legg til den første.</td></tr>') + '</tbody>';
       document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { open = open === b.dataset.o ? null : b.dataset.o; renderSessions(); });
       if (open) sessionEditor(sessions.find(e => e.id === open));
@@ -498,7 +498,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
             <select data-arole="${x.ambassador_id}">${[['leder', 'Leder økta'], ['deltaker', 'Løper med'], ['gjest', 'Gjest']].map(([k, t]) => `<option value="${k}"${k === x.role ? ' selected' : ''}>${t}</option>`).join('')}</select>
             <button class="btn sm danger" data-una="${x.ambassador_id}" title="Fjern">✕</button></div>`; }).join('') || '<p class="hint">Ingen ambassadør. Den som leder økta vises med bilde og lenker på øktsiden.</p>'}</div>
           <div class="addrow"><select id="aAdd"><option value="">Velg ambassadør …</option>${allAmb.filter(a => !eas.some(x => x.ambassador_id === a.id)).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><button class="btn sm" id="aAddBtn">Legg til</button></div>
-          <p class="hint" style="margin-top:6px">Partnere og ambassadører opprettes i Databank.</p>
+          <p class="hint" style="margin-top:6px">Partnere og ambassadører opprettes i Databank. Ambassadøren som leder økta får tilgang til tidtakingen, når ambassadøren er koblet til en løperprofil med e-post.</p>
         </div>
         <div class="edcol"><h4>Grupper</h4>
           <div>${egs.map(g => `<div class="li"><div class="thumb">${img(g.logo_path, 'group-media', g.name)}</div>
