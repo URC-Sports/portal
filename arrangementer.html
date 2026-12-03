@@ -195,7 +195,7 @@
     $('#out').onclick = async () => { await P.api.signOut(); location.href = P.page(''); };
     const [events, admin, myPartners] = await Promise.all([P.api.events(), P.api.isAdmin(), P.api.myPartners()]);
     const all = events.filter(e => e.role && e.role !== 'tidtaker');
-    // Tidtaking: Økter der du er tidtaker eller leder økta som ambassadør
+    // Tidtaking: Økter der du er tidtaker, eller ambassadør med «Tidtaker» koblet til økta
     const timing = admin ? [] : await P.api.myTimingEvents().catch(() => []);
     if (timing.length) {
       const tday = (() => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })();

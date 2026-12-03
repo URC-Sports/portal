@@ -106,7 +106,7 @@
         <div class="card scroll"><table class="tbl"><thead><tr><th></th><th>Navn</th><th>Type</th><th>Synlig</th><th></th></tr></thead><tbody>${list.map(a => `
           <tr><td style="width:60px"><div class="thumb round">${img(a.photo_path, 'public-media', a.name)}</div></td>
           <td><b>${esc(a.name)}</b><div class="hint">${esc(a.title || '')}</div></td><td>${AMB_KIND[a.kind] || a.kind}</td>
-          <td>${a.is_public ? '<span class="chip sage">Offentlig</span>' : '<span class="chip gold">Skjult</span>'}</td>
+          <td>${a.is_public ? '<span class="chip sage">Offentlig</span>' : '<span class="chip gold">Skjult</span>'}${a.timer ? ' <span class="chip plain">Tidtaker</span>' : ''}</td>
           <td class="r"><button class="btn sm" data-a="${a.id}">${open === a.id ? 'Lukk' : 'Rediger'}</button></td></tr>
           ${open === a.id ? `<tr class="ed"><td colspan="5" data-ed></td></tr>` : ''}`).join('') || '<tr><td colspan="5" class="empty">Ingen ambassadører ennå.</td></tr>'}</tbody></table></div>`;
       root.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { open = open === b.dataset.a ? null : b.dataset.a; render(); });
@@ -130,9 +130,13 @@
           ${h4('Lenker')}
           <div class="form-row">${LINKS.map(([k, t, ph]) => `<label class="field">${t}<input data-l="${k}" value="${esc(links[k] || '')}" placeholder="${ph}"></label>`).join('')}</div>
           ${h4('Løperprofil')}
-          <p class="hint" style="margin-bottom:8px">Kobles når ambassadøren også løper, for eksempel i Løpernes Mester. Resultatene følger da løperprofilen. Koblingen gir også tilgang til tidtakingen på øktene ambassadøren leder: Ambassadøren logger inn i portalen med e-posten til løperprofilen.</p>
+          <p class="hint" style="margin-bottom:8px">Kobles når ambassadøren også løper, for eksempel i Løpernes Mester. Resultatene følger da løperprofilen.</p>
           <div class="addrow"><input data-rq placeholder="Søk på navn" value=""><span data-rname class="hint" style="align-self:center">${runner ? 'Koblet til ' + esc(runner) : 'Ikke koblet'}</span>${a.runner_id ? '<button class="btn sm" data-unlink>Fjern kobling</button>' : ''}</div>
           <div data-rres></div>
+          ${h4('Tidtaking')}
+          <p class="hint" style="margin-bottom:8px">Huk av hvis ambassadøren skal ta tiden. Da får hen «Tidtaking» på øktene hen er koblet til, og logger inn i portalen med e-posten under. E-posten vises ikke offentlig. Står den tom, brukes e-posten til løperprofilen.</p>
+          <div class="form-row"><label class="switch" style="align-self:center"><input type="checkbox" data-timer${a.timer ? ' checked' : ''}> Tidtaker</label>
+            <label class="field">E-post for innlogging<input data-f="email" type="email" value="${esc(a.email || '')}" placeholder="navn@eksempel.no"></label></div>
           <div style="display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn primary sm" data-save>Lagre</button><span data-msg hidden></span>
             <label class="switch"><input type="checkbox" data-pub${a.is_public ? ' checked' : ''}> Offentlig på øktsiden</label><button class="btn sm danger" data-del style="margin-left:auto">Slett ambassadør</button></div>
           <div data-delbox hidden></div>
@@ -146,9 +150,12 @@
         const v = k => $(`[data-f="${k}"]`).value.trim();
         const l = {}; el.querySelectorAll('[data-l]').forEach(i => { if (i.value.trim()) l[i.dataset.l] = i.value.trim(); });
         if (l.web && !/^https?:\/\//i.test(l.web)) l.web = 'https://' + l.web;
-        const patch = { name: v('name'), kind: v('kind'), title: v('title') || null, bio: v('bio') || null, links: l, is_public: $('[data-pub]').checked };
+        const email = v('email').toLowerCase() || null;
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return flash($('[data-msg]'), 'Sjekk e-postadressen');
+        const patch = { name: v('name'), kind: v('kind'), title: v('title') || null, bio: v('bio') || null, links: l, is_public: $('[data-pub]').checked, timer: $('[data-timer]').checked, email };
+        if (patch.timer && !email && !a.runner_id) return flash($('[data-msg]'), 'En tidtaker trenger e-post for å logge inn');
         try { await P.api.updateAmbassador(a.id, patch); Object.assign(a, patch); flash($('[data-msg]'), 'Lagret', true); }
-        catch (e) { flash($('[data-msg]'), 'Kunne ikke lagre: ' + e.message); }
+        catch (e) { flash($('[data-msg]'), /ambassadors_email_key|duplicate/i.test(e.message) ? 'E-posten brukes allerede av en annen ambassadør' : 'Kunne ikke lagre: ' + e.message); }
       };
       let tmr;
       $('[data-rq]').oninput = e => {

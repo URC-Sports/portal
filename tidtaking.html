@@ -485,7 +485,7 @@ body{-webkit-tap-highlight-color:transparent}
   try { await load(true); }
   catch (e) {
     console.error(e);
-    return P.message(e.code === '42501' ? 'Ingen tilgang' : 'Fant ikke økta', esc(e.message || e) + (e.code === '42501' ? '<br><br>Logget inn som ' + esc(user.email) + '. Tidtakingen er for URC, arrangører, tidtakere og ambassadøren som leder økta.' : ''),
+    return P.message(e.code === '42501' ? 'Ingen tilgang' : 'Fant ikke økta', esc(e.message || e) + (e.code === '42501' ? '<br><br>Logget inn som ' + esc(user.email) + '. Tidtakingen er for URC, arrangører, tidtakere og ambassadører med «Tidtaker» huket av som er koblet til økta.' : ''),
       { href: P.page('arrangementer'), label: 'Til dine arrangementer' });
   }
   document.title = 'Tidtaking · ' + D.event.name;

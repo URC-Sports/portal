@@ -498,7 +498,7 @@ tr.ed>td{background:var(--bg-2);padding:18px}
             <select data-arole="${x.ambassador_id}">${[['leder', 'Leder økta'], ['deltaker', 'Løper med'], ['gjest', 'Gjest']].map(([k, t]) => `<option value="${k}"${k === x.role ? ' selected' : ''}>${t}</option>`).join('')}</select>
             <button class="btn sm danger" data-una="${x.ambassador_id}" title="Fjern">✕</button></div>`; }).join('') || '<p class="hint">Ingen ambassadør. Den som leder økta vises med bilde og lenker på øktsiden.</p>'}</div>
           <div class="addrow"><select id="aAdd"><option value="">Velg ambassadør …</option>${allAmb.filter(a => !eas.some(x => x.ambassador_id === a.id)).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select><button class="btn sm" id="aAddBtn">Legg til</button></div>
-          <p class="hint" style="margin-top:6px">Partnere og ambassadører opprettes i Databank. Ambassadøren som leder økta får tilgang til tidtakingen, når ambassadøren er koblet til en løperprofil med e-post.</p>
+          <p class="hint" style="margin-top:6px">Partnere og ambassadører opprettes i Databank. Ambassadører med «Tidtaker» huket av i Databank får tilgang til tidtakingen på øktene de er koblet til.</p>
         </div>
         <div class="edcol"><h4>Grupper</h4>
           <div>${egs.map(g => `<div class="li"><div class="thumb">${img(g.logo_path, 'group-media', g.name)}</div>
