@@ -514,7 +514,6 @@
 
   <!-- ===== VIEW 2: INDIVIDUELL PRESTASJON ===== -->
   <section id="view-calc" class="view">
-    <button class="btn" style="margin-bottom:14px" onclick="show(calcBack)">← Tilbake</button>
     <div class="panel" id="reg-panel"></div>
     <div class="raceday-divider"><span>Løpsdag</span></div>
     <p class="sub" id="calc-sub" style="margin:0 0 14px">Feltene under fylles inn på løpsdagen, etter at du har løpt hver etappe. Trykk «Rediger tider» for å skrive inn eller endre.</p>
@@ -566,7 +565,6 @@
 
   <!-- ===== VIEW 5: ETAPPE-RESULTAT ===== -->
   <section id="view-stage" class="view">
-    <button class="btn" style="margin-bottom:14px" onclick="show('results')">← Tilbake til resultatliste</button>
     <div class="panel" id="stage-panel">
       <div class="panel-head">
         <div class="panel-head-left">
@@ -1358,6 +1356,8 @@ document.addEventListener('click', function(e){
 /* ---------- view switching ---------- */
 // Tilbake: Fra Informasjon til forsiden med alle stedene, ellers til Informasjon
 function goBack(){
+  if(currentView === 'calc'){ show(calcBack || 'list'); return; }
+  if(currentView === 'stage'){ show('results'); return; }
   if(currentView !== 'guide'){ show('guide'); return; }
   location.href = ON_PORTAL ? 'https://urcsports.no/mesterokta/' : '/';
 }
@@ -1751,7 +1751,6 @@ function upcomingSessions(){
 }
 function sessionsHtml(list, attr){
   const logo = p => `<span class="lg">${p.logo_path ? `<img src="${esc(logoUrl(p.logo_path))}" alt="${esc(p.name)}">` : `<i>${esc(p.name)}</i>`}</span>`;
-  const place = (PAGE && PAGE.series && PAGE.series.name || '').replace(/\s*·.*$/, '');
   return list.map((e, i) => {
     const full = e.capacity && e.taken >= e.capacity;
     const why = full ? 'Fullt' : e.open ? '' : (e.opens_at && new Date(e.opens_at) > new Date() ? 'Åpner ' + new Date(e.opens_at).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Stengt');
@@ -1759,12 +1758,11 @@ function sessionsHtml(list, attr){
     const wd = d ? d.toLocaleDateString('nb-NO', { weekday: 'long' }) : '';
     const price = e.price_ore === 0 ? 'Gratis' : e.price_ore ? Math.round(e.price_ore / 100) + ' kr' : '';
     const spots = e.capacity ? `${Math.max(0, e.capacity - e.taken)} av ${e.capacity} ledige` : `${e.taken} påmeldt`;
-    const tags = (e.partners || []).map(p => `<span class="ses-tag pt">${logo(p)}${esc(p.name)}</span>`).join('')
+    const tags = (e.partners || []).map(p => `<span class="ses-tag pt">${p.logo_path ? logo(p) : ''}${esc(p.name)}</span>`).join('')
       + (e.groups || []).map(g => `<span class="ses-tag">${esc(g.name)}</span>`).join('');
     return `<div class="ses">
       <div class="ses-date">${d ? `<b>${d.getDate()}</b><span>${d.toLocaleDateString('nb-NO', { month: 'short' }).replace('.', '')}</span>` : '<b>–</b>'}</div>
       <div class="ses-main">
-        ${place ? `<div class="ses-eye">${esc(place)}</div>` : ''}
         <div class="ses-title">${esc(wd ? wd[0].toUpperCase() + wd.slice(1) : e.name)}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</div>
         <div class="ses-sub">${esc(e.venue || '')}</div>
       </div>
