@@ -340,6 +340,15 @@
 .raceday-divider::before,.raceday-divider::after{content:"";flex:1;height:1px;background:var(--border,#1e3a5f)}
 .raceday-divider span{font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;font-size:13px;color:var(--sage,#a8c5a0);font-weight:600}
 .reg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reg-who{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:-2px 0 14px}
+.reg-who b{font-family:'Barlow Condensed',sans-serif;font-size:22px;letter-spacing:.5px}
+.reg-who span{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.reg-dates{margin-top:14px}
+.reg-dates label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.reg-dates .chips{display:flex;flex-wrap:wrap;gap:6px}
+.reg-dates .chip{background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:999px;padding:7px 14px;font:600 14px 'Barlow',sans-serif;cursor:pointer}
+.reg-dates .chip.on{background:var(--sage);border-color:var(--sage);color:var(--bg)}
+@media (max-width:560px){.reg-grid{grid-template-columns:1fr}}
 .reg-field label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
 .reg-field input,.reg-field select{width:100%;background:var(--input,#0d1b2e);border:1px solid var(--border,#1e3a5f);border-radius:8px;color:var(--text,#e8f0e8);padding:9px 11px;font-size:15px}
 .reg-field input:focus,.reg-field select:focus{outline:none;border-color:var(--sage,#a8c5a0)}
@@ -782,12 +791,14 @@ header.top .theme-sw.theme-sw-bla.active{box-shadow:0 0 0 2px #1a3157}
 header.top .theme-sw.theme-sw-gronn.active{box-shadow:0 0 0 2px #5f7d57}
 header.top .theme-sw.theme-sw-rosa.active{box-shadow:0 0 0 2px #d8b3b3}
 nav.tabs{flex-wrap:nowrap;align-items:center}
+nav.tabs button{white-space:nowrap}
+#reg-panel .reg-note{margin-top:12px}
 nav.tabs .nav-sp{flex:1}
 nav.tabs .tab-back{display:inline-flex;align-items:center;gap:6px}
 nav.tabs .tab-back .arr{font-size:16px;line-height:1}
 nav.tabs .tab-delta{background:var(--pink);color:#fff;border-color:var(--pink);font-weight:700;letter-spacing:1.5px}
 nav.tabs .tab-delta:hover{color:#fff;border-color:var(--pink);filter:brightness(1.1)}
-nav.tabs .tab-delta.active{outline:2px solid var(--text);outline-offset:1px}
+nav.tabs button.tab-delta.active{background:var(--pink);color:#fff;border-color:var(--pink);outline:2px solid var(--text);outline-offset:1px}
 @media (max-width:520px){
   nav.tabs{gap:6px}
   nav.tabs button{padding:8px 10px;font-size:13px;letter-spacing:.5px}
@@ -2460,20 +2471,18 @@ function renderRegZone(p){
       <option value="">– sport –</option>
       ${SPORTS.map(([g,opts]) => `<optgroup label="${g}">${opts.map(([v,l]) => `<option value="${v}" ${p.sport===v?'selected':''}>${l}</option>`).join('')}</optgroup>`).join('')}
     </select>`;
-  const regSel = own.regs.length > 1
-    ? `<div class="reg-field"><label>Økt</label><select onchange="changeReg('${p.id}',this.value)">${own.regs.map((r, i) => `<option value="${i}"${i === own.sel ? ' selected' : ''}>${esc(r.event_date ? fmtD(r.event_date) : r.event)}</option>`).join('')}</select></div>`
-    : `<div class="reg-field"><label>Økt</label><input type="text" value="${esc(own.regs[0].event_date ? fmtD(own.regs[0].event_date) : own.regs[0].event)}" readonly></div>`;
+  // Øktene løperen er påmeldt, som datoknapper. Valgt dato styrer hvilke tider som vises og registreres under.
+  const regSel = `<div class="reg-dates"><label>Økter</label><div class="chips">${own.regs.map((r, i) => `<button type="button" class="chip${i === own.sel ? ' on' : ''}" onclick="changeReg('${p.id}',${i})">${esc(r.event_date ? fmtD(r.event_date) : r.event)}</button>`).join('')}</div></div>`;
   const cardSwitch = own.adult ? '' : '<div class="reg-note">Stat Cardet ditt vises bare for deg, fordi du er under 18.</div>';
   const reg = own.regs[own.sel];
   panel.innerHTML = `
     <h2>Min side${calcMode === 'admin' ? ' <span style="font-size:13px;color:var(--gold)">(URC-admin)</span>' : ''}</h2>
+    <div class="reg-who"><b>${esc(fullName(p))}</b><span>${p.gender==='k' ? 'Kvinner' : 'Menn'}</span></div>
     <div class="reg-grid">
-      <div class="reg-field"><label>Navn</label><input type="text" value="${esc(fullName(p))}" readonly></div>
-      <div class="reg-field"><label>Klasse</label><input type="text" value="${p.gender==='k' ? 'Kvinner' : 'Menn'}" readonly></div>
       <div class="reg-field"><label>Kallenavn (valgfritt)</label><input type="text" maxlength="40" value="${esc(p.nick)}" onchange="setRegField('${p.id}','nick',this.value)"></div>
       <div class="reg-field"><label>Favorittsport</label>${sportSel}</div>
-      ${regSel}
     </div>
+    ${regSel}
     ${cardSwitch}
     <div class="reg-note">Navn, e-post og fødselsdato endres ved å kontakte URC.</div>
     ${reg.locked ? '' : `<button class="danger-link" onclick="unregister('${p.id}')">Meld deg av økta</button>`}`;
