@@ -40,7 +40,7 @@
     --gul-d:#7a5e00; --gul-l:#d4a020;
     --hvit-d:#cfcfcf; --hvit-l:#888;
     --bg-grad:#11243b; --row-hover:#11253c; --bronze:#c98b4a;
-    --skill-bar-2:#cfe3c8;
+    --skill-bar-2:#cfe3c8; --pink:#a8585d;
   }
   /* rosa tema (dempet, basert på Beslutningsport-boksen i Roadmap). Brukes på
      <html> for hele siden og scopet på .statcard[data-theme="rosa"] for PNG-eksport.
@@ -156,6 +156,10 @@
 
   /* calculator */
   .calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  #view-calc.viewing .calc-grid{grid-template-columns:1fr;max-width:520px;margin:0 auto}
+  #view-calc.viewing .calc-grid>div:not(.panel){order:-1}
+  #view-calc.viewing .raceday-divider,#view-calc.viewing #times-tools{display:none}
+  .time-ro{display:block;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
   @media(max-width:780px){.calc-grid{grid-template-columns:1fr}}
   .person-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
   .person-head .pname{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;letter-spacing:.5px;color:var(--text)}
@@ -347,8 +351,8 @@
 .admin-box{border:1px dashed var(--border,#1e3a5f);border-radius:10px;padding:12px;margin-top:14px}
 .admin-box h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--sage,#a8c5a0)}
 .danger-link{background:none;border:0;color:var(--rod-l,#e08080);cursor:pointer;text-decoration:underline;font-size:13px;padding:10px 0 0;margin-top:8px}
-.class-pills{display:flex;gap:8px;margin:2px 0 14px;flex-wrap:wrap}
-.pill{background:var(--input,#0d1b2e);border:1px solid var(--border,#1e3a5f);color:var(--muted);border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.class-pills{display:inline-flex;margin:2px 0 14px;border:1px solid var(--border,#1e3a5f);border-radius:999px;overflow:hidden}
+.pill{background:none;border:0;color:var(--muted);border-radius:0;padding:8px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Barlow',sans-serif}
 .pill.active{background:var(--sage,#a8c5a0);color:var(--bg,#0d1b2e);border-color:var(--sage,#a8c5a0)}
 .rlist th.st-col,.rlist td.st-col{width:34px;text-align:center;padding-left:2px;padding-right:2px}
 .rlist td.st-col .jersey-ic{width:18px;height:18px}
@@ -463,16 +467,17 @@
   </g>
 </svg></span></a>Mesterøkta</h1>
     <div class="mo-sub" id="mo-sub"></div>
+    <span class="theme-picker" role="group" aria-label="Velg fargetema">
+      <button class="theme-sw theme-sw-bla" onclick="setTheme('bla')" aria-label="Blått tema" title="Blått tema"></button>
+      <button class="theme-sw theme-sw-gronn" onclick="setTheme('gronn')" aria-label="Grønt tema" title="Grønt tema"></button>
+      <button class="theme-sw theme-sw-rosa" onclick="setTheme('rosa')" aria-label="Rosa tema" title="Rosa tema"></button>
+    </span>
     <nav class="tabs">
-      <button id="tab-guide" class="active" onclick="show('guide')">Informasjon</button>
+      <button id="tab-back" class="tab-back" onclick="goBack()" aria-label="Tilbake" title="Tilbake"><span class="arr">←</span><span class="lbl">Tilbake</span></button>
       <button id="tab-list" onclick="show('list')">Deltakere</button>
       <button id="tab-results" onclick="show('results')">Resultater</button>
+      <span class="nav-sp"></span>
       <button id="tab-delta" class="tab-delta" onclick="openDelta()">Delta</button>
-      <span class="theme-picker" role="group" aria-label="Velg fargetema">
-        <button class="theme-sw theme-sw-bla" onclick="setTheme('bla')" aria-label="Blått tema" title="Blått tema"></button>
-        <button class="theme-sw theme-sw-gronn" onclick="setTheme('gronn')" aria-label="Grønt tema" title="Grønt tema"></button>
-        <button class="theme-sw theme-sw-rosa" onclick="setTheme('rosa')" aria-label="Rosa tema" title="Rosa tema"></button>
-      </span>
     </nav>
   </header>
 
@@ -515,11 +520,11 @@
     <p class="sub" id="calc-sub" style="margin:0 0 14px">Feltene under fylles inn på løpsdagen, etter at du har løpt hver etappe. Trykk «Rediger tider» for å skrive inn eller endre.</p>
     <div class="calc-grid">
       <div class="panel">
-        <h2>Registrer tider</h2>
-        <p class="sub">Format: mm:ss eller mm:ss,f (f.eks. 07:30 eller 0:30,5)</p>
+        <h2 id="times-h">Registrer tider</h2>
+        <p class="sub" id="times-fmt">Format: mm:ss eller mm:ss,f (f.eks. 07:30 eller 0:30,5)</p>
         <div class="times-tools" id="times-tools"></div>
         <table class="times">
-          <thead><tr><th>Etappe</th><th style="text-align:center">Din tid</th><th style="text-align:right">Poeng</th><th></th></tr></thead>
+          <thead><tr><th>Etappe</th><th style="text-align:center" id="times-th">Din tid</th><th style="text-align:right">Poeng</th><th></th></tr></thead>
           <tbody id="times-body"></tbody>
         </table>
       </div>
@@ -543,7 +548,7 @@
           <h2>Resultater</h2>
           <div class="info-wrap">
             <button class="info-btn" onclick="toggleInfo('info-results')" title="Info">i</button>
-            <div class="info-popup" id="info-results">Rangert på totalscore fra 0–100 (gjennomsnitt for alle etapper). Klikk på en rad for å se etappedetaljer, eller på et etappe-ikon i toppen for å se resultatene for den enkelte etappen. Statcard vises når alle etappetider er registrert. Bruk liggende format på mobilen for å se hele resultatlista.</div>
+            <div class="info-popup" id="info-results">Rangert på totalscore fra 0 til 100 (gjennomsnitt for alle etapper). Klikk på en rad for å se etappedetaljer, eller på et etappe-ikon i toppen for å se resultatene for den enkelte etappen. Statcard vises når alle etappetider er registrert. Bruk liggende format på mobilen for å se hele resultatlista.</div>
           </div>
         </div>
         <div class="export-btns" id="results-export">
@@ -586,7 +591,7 @@
     <div id="notice" class="notice" hidden></div>
     <div class="panel" id="g-intro" hidden><p class="hero-desc" id="guide-intro" style="margin:0"></p></div>
     <div class="panel" id="g-sessions" hidden>
-      <div class="panel-head"><h2>Velg økt</h2></div>
+      <div class="panel-head"><h2>Kommende Mesterøkter</h2></div>
       <div id="sessions"></div>
     </div>
     <div class="panel" id="g-course" hidden>
@@ -684,13 +689,22 @@
 .hero-season{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(30px,7vw,50px);text-transform:uppercase;letter-spacing:1px;line-height:1}
 .hero-meta{color:var(--sage);font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;font-size:15px;margin-top:8px}
 .hero-desc{margin:14px 0 0;max-width:66ch;line-height:1.55;opacity:.92;white-space:pre-line}
-.ses{display:grid;grid-template-columns:auto 1fr auto;gap:16px 20px;align-items:center;padding:18px 0;border-top:1px solid var(--border)}
+.ses{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;padding:14px;margin-top:10px;border:1px solid var(--border);border-radius:14px;background:var(--input)}
+.ses-eye{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--sage)}
+.ses-side{text-align:right;align-self:start}
+.ses-price{display:block;font-family:'Barlow Condensed',sans-serif;font-size:20px;color:var(--sage)}
+.ses-side small{display:block;color:var(--muted);font-size:12px;white-space:nowrap}
+.ses-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.ses-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--text);background:var(--card)}
+.ses-tag .lg{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:4px;overflow:hidden}
+.ses-tag .lg img{max-width:100%;max-height:100%}
+.ses-tag .lg i{display:none}
 .ses:first-child{border-top:0;padding-top:4px}
-.ses-date{width:74px;text-align:center;border:1px solid var(--border);border-radius:12px;padding:8px 0;background:var(--input)}
-.ses-date b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:34px;line-height:1;color:var(--gold)}
+.ses-date{width:62px;text-align:center;border:1px solid var(--border);border-radius:12px;padding:8px 0;background:var(--input)}
+.ses-date b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:28px;line-height:1;color:var(--gold)}
 .ses-date span{display:block;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
 .ses-main{min-width:0}
-.ses-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
+.ses-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.5px;line-height:1.1}
 .ses-sub{color:var(--muted);font-size:14px;margin-top:3px}
 .ses-ptn{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px}
 .ptn{display:flex;align-items:center;gap:8px;font-size:13px}
@@ -700,15 +714,14 @@
 .ptn small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
 .ses-groups{margin-top:8px;font-size:13px;color:var(--muted)}
 .ses-groups span{display:inline-block;border:1px solid var(--border);border-radius:99px;padding:1px 9px;margin:3px 4px 0 0;color:var(--text)}
-.ses-cta{text-align:right}
-.ses-cta small{display:block;color:var(--muted);font-size:12px;margin-top:6px;white-space:nowrap}
-.btn-go{appearance:none;background:var(--sage);color:var(--bg);border:0;border-radius:10px;padding:11px 18px;font:700 15px 'Barlow',sans-serif;cursor:pointer;white-space:nowrap}
+.ses-cta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.btn-go{appearance:none;background:var(--pink);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 15px 'Barlow',sans-serif;cursor:pointer;white-space:nowrap}
 .btn-go:hover{filter:brightness(1.06)}
 .btn-go[disabled]{background:var(--input);color:var(--muted);border:1px solid var(--border);cursor:not-allowed;filter:none}
 .btn-ghost{appearance:none;background:none;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font:600 14px 'Barlow',sans-serif;cursor:pointer}
-.spots{height:5px;border-radius:3px;background:var(--input);margin-top:8px;overflow:hidden;width:130px;margin-left:auto}
+.spots{height:5px;border-radius:3px;background:var(--card);overflow:hidden;flex:1;max-width:220px}
 .spots span{display:block;height:100%;background:var(--sage)}
-@media (max-width:640px){.ses{grid-template-columns:auto 1fr}.ses-cta{grid-column:1/-1;text-align:left;display:flex;align-items:center;gap:14px}.ses-cta small{margin:0}.spots{margin:0}}
+@media (max-width:640px){.ses{padding:12px}.ses-title{font-size:18px}.btn-go{padding:10px 16px;font-size:14px}}
 .frm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .frm .full{grid-column:1/-1}
 .frm label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
@@ -757,8 +770,32 @@ details.terms p{margin:8px 0 0;line-height:1.5}
 @media (max-width:560px){.frm{grid-template-columns:1fr}}
 
 .stg b .sic{width:26px;height:26px;border-radius:50%;background:#1a3157;display:inline-flex;overflow:hidden;flex:none}
-nav.tabs .tab-delta{background:var(--sage);color:var(--bg);border-color:var(--sage);font-weight:700}
+/* Navigasjon (samme stil som urcsports.no): Én rad, rosa knapp for Min side og påmelding */
+header.top{position:relative}
+header.top .theme-picker{position:absolute;top:6px;right:0;display:inline-flex;gap:7px;align-items:center}
+header.top .theme-sw{width:22px;height:22px;padding:0;border-radius:6px;cursor:pointer;transition:.15s}
+header.top .theme-sw:hover{transform:translateY(-1px)}
+header.top .theme-sw.theme-sw-bla{background:#0d1b2e;border:1.5px solid #1a3157}
+header.top .theme-sw.theme-sw-gronn{background:#9cb594;border:1.5px solid #5f7d57}
+header.top .theme-sw.theme-sw-rosa{background:#faf2f1;border:1.5px solid #d8b3b3}
+header.top .theme-sw.theme-sw-bla.active{box-shadow:0 0 0 2px #1a3157}
+header.top .theme-sw.theme-sw-gronn.active{box-shadow:0 0 0 2px #5f7d57}
+header.top .theme-sw.theme-sw-rosa.active{box-shadow:0 0 0 2px #d8b3b3}
+nav.tabs{flex-wrap:nowrap;align-items:center}
+nav.tabs .nav-sp{flex:1}
+nav.tabs .tab-back{display:inline-flex;align-items:center;gap:6px}
+nav.tabs .tab-back .arr{font-size:16px;line-height:1}
+nav.tabs .tab-delta{background:var(--pink);color:#fff;border-color:var(--pink);font-weight:700;letter-spacing:1.5px}
+nav.tabs .tab-delta:hover{color:#fff;border-color:var(--pink);filter:brightness(1.1)}
 nav.tabs .tab-delta.active{outline:2px solid var(--text);outline-offset:1px}
+@media (max-width:520px){
+  nav.tabs{gap:6px}
+  nav.tabs button{padding:8px 10px;font-size:13px;letter-spacing:.5px}
+  nav.tabs .tab-back .lbl{display:none}
+  nav.tabs .tab-delta{letter-spacing:.8px}
+  header.top .theme-picker{top:2px}
+  header.top .theme-sw{width:18px;height:18px}
+}
 .mine{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);font-size:14px}
 .mine input{background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font:400 15px Barlow,sans-serif;min-width:220px}
 #view-guide .jlegend{margin:8px 0 12px}
@@ -1054,9 +1091,9 @@ function renderHead(){
   if(!MO) return;
   const s = MO.series, loc = s.location || {};
   const per = s.start_date && s.end_date ? fmtD(s.start_date) + ' til ' + fmtD(s.end_date) : 'Hele ' + s.season;
-  document.getElementById('mo-sub').textContent = [s.name.replace(/^Mesterøkta\s*/i, '') || loc.city, per].filter(Boolean).join(' · ')
-    + (s.status === 'historikk' ? ' · Avsluttet' : s.status === 'kommende' ? ' · Kommer' : '');
-  document.title = s.name + ' · URC Mesterøkta';
+  document.getElementById('mo-sub').textContent = [s.name.replace(/^Mesterøkta\s*/i, '').replace(/\s*·.*$/, '') || loc.city, per].filter(Boolean).join(', ')
+    + (s.status === 'historikk' ? '. Avsluttet' : s.status === 'kommende' ? '. Kommer' : '');
+  document.title = s.name.replace(/\s*·.*$/, '') + ', URC Mesterøkta';
 }
 const MND = ['jan.', 'feb.', 'mars', 'april', 'mai', 'juni', 'juli', 'aug.', 'sep.', 'okt.', 'nov.', 'des.'];
 function fmtD(d){ if(!d) return ''; const [y, m, day] = d.split('-').map(Number); return day + '. ' + MND[m - 1] + ' ' + y; }
@@ -1319,13 +1356,17 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- view switching ---------- */
+// Tilbake: Fra Informasjon til forsiden med alle stedene, ellers til Informasjon
+function goBack(){
+  if(currentView !== 'guide'){ show('guide'); return; }
+  location.href = ON_PORTAL ? 'https://urcsports.no/mesterokta/' : '/';
+}
 function show(view){
   currentView = view;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-'+view).classList.add('active');
   document.getElementById('tab-list').classList.toggle('active', view==='list');
   document.getElementById('tab-results').classList.toggle('active', view==='results');
-  document.getElementById('tab-guide').classList.toggle('active', view==='guide');
   document.getElementById('tab-delta').classList.toggle('active', view==='delta' || (view==='calc' && calcMode!=='view'));
   if(view==='list') renderList();
   if(view==='results') renderResults();
@@ -1380,18 +1421,22 @@ function openCalc(id){
   document.getElementById('view-calc').classList.add('active');
   document.getElementById('tab-list').classList.remove('active');
   document.getElementById('tab-results').classList.remove('active');
-  document.getElementById('tab-guide').classList.remove('active');
   window.scrollTo(0,0);
 }
 function renderCalc(){
   const p = state.participants.find(x => x.id===currentId); if(!p) return;
   const tb = document.getElementById('times-body'); tb.innerHTML='';
+  const ro = calcMode === 'view';   // andres Stat Card: tidene vises, men kan ikke endres
+  document.getElementById('view-calc').classList.toggle('viewing', ro);
+  document.getElementById('times-h').textContent = ro ? 'Registrerte tider' : 'Registrer tider';
+  document.getElementById('times-fmt').hidden = ro;
+  document.getElementById('times-th').textContent = ro ? 'Tid' : 'Din tid';
   STAGES.forEach(st => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="stage-name"><span style="display:block">${st.name}</span>${stravaLineHTML(st.key)}</td>
-      <td><input class="time" type="text" inputmode="text" autocomplete="off" value="${esc(p.times[st.key])}"
-            oninput="setTime('${st.key}',this.value)" placeholder="–:–"${timesEditing ? '' : ' readonly'}></td>
+      <td>${ro ? `<span class="time-ro">${esc(p.times[st.key]) || '–'}</span>` : `<input class="time" type="text" inputmode="text" autocomplete="off" value="${esc(p.times[st.key])}"
+            oninput="setTime('${st.key}',this.value)" placeholder="–:–"${timesEditing ? '' : ' readonly'}>`}</td>
       <td class="pts" id="pts-${st.key}">–</td>
       <td class="jcell" id="j-${st.key}"></td>`;
     tb.appendChild(tr);
@@ -1405,7 +1450,7 @@ function renderTimesTools(p){
   if(opts) opts.style.display = calcMode === 'view' ? 'none' : '';
   const el = document.getElementById('times-tools'); if(!el) return;
   const own = p._own, reg = own && own.regs[own.sel];
-  if(calcMode === 'view' || !reg){ el.innerHTML = calcMode === 'view' ? '<span class="mo-note">Tidene registreres av løperen selv på Min side.</span>' : ''; return; }
+  if(calcMode === 'view' || !reg){ el.innerHTML = ''; return; }
   if(reg.locked){ el.innerHTML = '<span class="mo-note">Økta er gjennomført og låst. Kontakt URC hvis en tid må rettes.</span>'; return; }
   el.innerHTML = timesEditing
     ? '<button class="btn primary" onclick="toggleTimes()">Ferdig</button><span class="mo-note" id="saved-state"></span>'
@@ -1425,7 +1470,7 @@ function stravaLineHTML(key){
     : `<span class="strava-link" style="color:var(--muted);cursor:default">Strava-segment: ikke lagt inn</span>`;
 }
 function setTime(stage, val){
-  const p = state.participants.find(x => x.id===currentId); if(!p || !timesEditing) return;
+  const p = state.participants.find(x => x.id===currentId); if(!p || !timesEditing || calcMode === 'view') return;
   _editLock[p.id] = Date.now();
   p.times[stage] = val; persistParticipant(p); recalcCalc();
 }
@@ -1502,7 +1547,7 @@ function renderStatcard(p, s){
   const skillHead = `<div class="sc-skillhead">
       <span>Ferdigheter</span>
       <span class="info-wrap"><button class="info-btn" data-html2canvas-ignore="true" onclick="toggleInfo('info-skills')" aria-label="Hva betyr forkortelsene?">i</button>
-        <span class="info-popup" id="info-skills" data-html2canvas-ignore="true">UTH = Utholdenhet · STR = Styrke · ØKO = Løpsøkonomi · FLX = Fleksibilitet · FRT = Fart · MOT = Motstandsevne</span></span>
+        <span class="info-popup" id="info-skills" data-html2canvas-ignore="true">UTH = Utholdenhet, STR = Styrke, ØKO = Løpsøkonomi, FLX = Fleksibilitet, FRT = Fart, MOT = Motstandsevne</span></span>
     </div>`;
 
   el.innerHTML = head
@@ -1706,20 +1751,27 @@ function upcomingSessions(){
 }
 function sessionsHtml(list, attr){
   const logo = p => `<span class="lg">${p.logo_path ? `<img src="${esc(logoUrl(p.logo_path))}" alt="${esc(p.name)}">` : `<i>${esc(p.name)}</i>`}</span>`;
+  const place = (PAGE && PAGE.series && PAGE.series.name || '').replace(/\s*·.*$/, '');
   return list.map((e, i) => {
     const full = e.capacity && e.taken >= e.capacity;
-    const why = full ? 'Fullt' : e.open ? '' : (e.opens_at && new Date(e.opens_at) > new Date() ? 'Åpner ' + new Date(e.opens_at).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Påmeldingen er stengt');
+    const why = full ? 'Fullt' : e.open ? '' : (e.opens_at && new Date(e.opens_at) > new Date() ? 'Åpner ' + new Date(e.opens_at).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) : 'Stengt');
     const d = e.event_date ? sDay(e.event_date) : null;
+    const wd = d ? d.toLocaleDateString('nb-NO', { weekday: 'long' }) : '';
+    const price = e.price_ore === 0 ? 'Gratis' : e.price_ore ? Math.round(e.price_ore / 100) + ' kr' : '';
+    const spots = e.capacity ? `${Math.max(0, e.capacity - e.taken)} av ${e.capacity} ledige` : `${e.taken} påmeldt`;
+    const tags = (e.partners || []).map(p => `<span class="ses-tag pt">${logo(p)}${esc(p.name)}</span>`).join('')
+      + (e.groups || []).map(g => `<span class="ses-tag">${esc(g.name)}</span>`).join('');
     return `<div class="ses">
       <div class="ses-date">${d ? `<b>${d.getDate()}</b><span>${d.toLocaleDateString('nb-NO', { month: 'short' }).replace('.', '')}</span>` : '<b>–</b>'}</div>
       <div class="ses-main">
-        <div class="ses-title">${esc(sLong(e) || e.name)}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</div>
+        ${place ? `<div class="ses-eye">${esc(place)}</div>` : ''}
+        <div class="ses-title">${esc(wd ? wd[0].toUpperCase() + wd.slice(1) : e.name)}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</div>
         <div class="ses-sub">${esc(e.venue || '')}</div>
-        ${(e.partners || []).length ? `<div class="ses-ptn">${e.partners.map(p => `<div class="ptn">${logo(p)}<div><small>${TIER[p.tier] || 'Partner'}</small>${esc(p.name)}</div></div>`).join('')}</div>` : ''}
-        ${(e.groups || []).length ? `<div class="ses-groups">Med på økta: ${e.groups.map(g => `<span>${esc(g.name)}</span>`).join('')}</div>` : ''}
       </div>
-      <div class="ses-cta"><button class="btn-go" ${attr}="${i}"${why ? ' disabled' : ''}>${why || 'Meld deg på'}</button>
-        ${e.capacity ? `<small>${Math.max(0, e.capacity - e.taken)} av ${e.capacity} plasser ledig</small><div class="spots"><span style="width:${Math.min(100, e.taken / e.capacity * 100)}%"></span></div>` : `<small>${e.taken} påmeldt</small>`}</div>
+      <div class="ses-side">${price ? `<b class="ses-price">${price}</b>` : ''}<small>${spots}</small></div>
+      ${tags ? `<div class="ses-tags">${tags}</div>` : ''}
+      <div class="ses-cta">${e.capacity ? `<div class="spots"><span style="width:${Math.min(100, e.taken / e.capacity * 100)}%"></span></div>` : '<span></span>'}
+        <button class="btn-go" ${attr}="${i}"${why ? ' disabled' : ''}>${why || 'Meld deg på'}</button></div>
     </div>`;
   }).join('');
 }
@@ -1729,13 +1781,13 @@ function renderGuide(){
   const cover = document.getElementById('cover');
   if(ct.photo_path) cover.style.backgroundImage = `url('${mediaUrl(ct.photo_path)}')`;
   const per = se.start_date ? sDay(se.start_date).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' }) + (se.end_date ? ' til ' + sDay(se.end_date).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '') : String(se.season);
-  document.getElementById('cMeta').textContent = [l.name, per].filter(Boolean).join(' · ');
+  document.getElementById('cMeta').textContent = [l.name, per].filter(Boolean).join(', ');
   document.getElementById('cName').textContent = se.name;
   const active = (PAGE.editions || []).find(x => x.status !== 'historikk' && x.path);
   const older = (PAGE.editions || []).filter(x => x.status === 'historikk' && x.slug !== se.slug);
   const nt = document.getElementById('notice');
   if(se.archive){ nt.hidden = false; nt.innerHTML = `Du ser arkivet: ${esc(se.name)} ${se.season}.` + (active ? ` <a href="${moHref(active.path)}">Til ${esc(active.name)} ${active.season} →</a>` : ''); }
-  else if(older.length){ nt.hidden = false; nt.innerHTML = 'Tidligere: ' + older.map(x => `<a href="${moHref(x.path, x.season)}">${esc(x.name)} ${x.season}</a>`).join(' · '); }
+  else if(older.length){ nt.hidden = false; nt.innerHTML = 'Tidligere: ' + older.map(x => `<a href="${moHref(x.path, x.season)}">${esc(x.name)} ${x.season}</a>`).join(', '); }
   const intro = [ct.intro, se.description].filter(Boolean).join('\n\n');
   document.getElementById('g-intro').hidden = !intro; document.getElementById('guide-intro').textContent = intro;
   const up = upcomingSessions();
@@ -1746,11 +1798,11 @@ function renderGuide(){
   document.getElementById('g-course').hidden = !course.length;
   if(course.length){
     document.getElementById('courseSub').innerHTML = esc(route.note || 'Fem etapper i den rekkefølgen de løpes. Trykk på en etappe i kartet for detaljer.')
-      + (route.strava_url ? ` <a href="${esc(route.strava_url)}" target="_blank" rel="noopener" style="color:var(--sage);font-weight:600">Hele løypa på Strava ↗</a>` : '');
+      + (route.strava_url ? ` <a href="${esc(route.strava_url)}" target="_blank" rel="noopener" style="color:var(--strava);font-weight:600">Hele løypa på Strava ↗</a>` : '');
     const ic = k => `<span class="sic">${(window.MO_ICONS || {})[k] || ''}</span>`;
     document.getElementById('stg').innerHTML = course.map(c => `<div><b>${ic(c.key)}${C.NAME[c.key]}</b><span>${esc(c.description || C.TAG[c.key])}</span>
-      ${c.distance_m ? `<em>${C.fmtLen(c.distance_m)}${c.climb_m ? ' · ' + c.climb_m + ' hm' : ''}</em>` : ''}
-      ${c.strava_url ? `<a href="${esc(c.strava_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--sage);font-weight:600">${/strava\.com/.test(c.strava_url) ? 'Strava-segment' : 'Se traséen'} ↗</a>` : ''}</div>`).join('');
+      ${c.distance_m ? `<em>${C.fmtLen(c.distance_m)}${c.climb_m ? ', ' + c.climb_m + ' hm' : ''}</em>` : ''}
+      ${c.strava_url ? `<a href="${esc(c.strava_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:13px;color:var(--strava);font-weight:600">${/strava\.com/.test(c.strava_url) ? 'Strava-segment' : 'Se traséen'} ↗</a>` : ''}</div>`).join('');
     const hasMap = course.some(c => c.start || (c.line && c.line.length > 1)) || (route.line && route.line.length > 1);
     document.getElementById('map').hidden = !hasMap || !window.L;
     if(hasMap && window.L && !_map){
@@ -1785,7 +1837,7 @@ function openDelta(){
 }
 function chooseSession(e){
   chosen = e;
-  document.getElementById('chosen').innerHTML = `<div><b>${esc(sLong(e))}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</b><div class="ses-sub">${esc(PAGE ? PAGE.series.name : '')} · ${esc(e.venue || '')}</div></div>`;
+  document.getElementById('chosen').innerHTML = `<div><b>${esc(sLong(e))}${e.starts_at ? ' kl. ' + sTime(e.starts_at) : ''}</b><div class="ses-sub">${esc(PAGE ? PAGE.series.name.replace(/\s*·.*$/, '') : '')}, ${esc(e.venue || '')}</div></div>`;
   const gs = (e.groups || []).filter(g => g.self_select);
   document.getElementById('grpBox').hidden = !gs.length;
   document.getElementById('grp').innerHTML = gs.map(g => `<label><input type="checkbox" value="${g.id}">${esc(g.name)}</label>`).join('');
@@ -2399,7 +2451,7 @@ function renderRegZone(p){
   const own = p._own;
   if(calcMode === 'view' || !own){
     panel.innerHTML = `<h2>${esc(fullName(p))}${p.nick ? ` <i style="color:var(--sage);font-weight:400">«${esc(p.nick)}»</i>` : ''}</h2>
-      <p class="sub" style="margin:0">${p.sport ? esc(SPORT_LABEL[p.sport] || '') + ' · ' : ''}${p.gender === 'k' ? 'Kvinner' : 'Menn'}. Beste tid per etappe i Mesterøkta.</p>`;
+      <p class="sub" style="margin:0">${p.sport ? esc(SPORT_LABEL[p.sport] || '') + ', ' : ''}${p.gender === 'k' ? 'Kvinner' : 'Menn'}. Beste tid per etappe i Mesterøkta.</p>`;
     document.getElementById('calc-sub').hidden = true;
     return;
   }
